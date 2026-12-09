@@ -89,5 +89,5 @@ function dsThanhHoa_(thang) {
       { t: 'Theo sản phẩm', cot: ['Sản phẩm', 'SL bán', 'SL tặng', 'Tiền (đ)'], thanh: 3, dong: sapXep_(sp, 'tien').map(function (k) { return [k, sp[k].sl, sp[k].tang, sp[k].tien]; }) },
       { t: 'Theo thanh toán', cot: ['Thanh toán', 'Đơn', 'Tiền (đ)'], thanh: 2, dong: sapXep_(ttoan, 'tien').map(function (k) { return [k, ttoan[k].don, ttoan[k].tien]; }) },
       { t: 'Top 20 khách', cot: ['Khách', 'Đơn', 'Tiền (đ)'], thanh: 2, dong: sapXep_(kh, 'tien').slice(0, 20).map(function (k) { return [k, kh[k].don, kh[k].tien]; }) }],
-    gc: 'Nguồn: sổ bán lẻ Thanh Hóa (tab BL-YYYY-MM, Sheet kho TH), chép mỗi 30 phút. Doanh số = tổng tiền đơn; hàng tặng không tính tiền. Chưa gồm siêu thị / đại lý ở Thanh Hóa giao qua hóa đơn vận đơn.' };
+    gc: 'Nguồn: sổ bán lẻ Thanh Hóa (tab BL-YYYY-MM, Sheet kho TH), chép mỗi 30 phút. Doanh số = tổng tiền đơn; hàng tặng không tính tiền. Thanh Hóa không bán siêu thị nên đây là toàn bộ doanh số chi nhánh (anh xác nhận 09/12).' };
 }

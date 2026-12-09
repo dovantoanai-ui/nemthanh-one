@@ -141,3 +141,7 @@ td.tb{position:relative;min-width:90px}td.tb i{position:absolute;left:4px;top:25
 .gl0{grid-column:1;text-align:left;border:0;background:none;padding:4px 8px 4px 20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border-bottom:1px solid #f0f3f1;font:inherit}
 .gr{grid-column:2/-1;display:grid;grid-template-columns:repeat(14,minmax(0,1fr));border-bottom:1px solid #f0f3f1;align-items:center;height:26px;position:relative}
 .gr>*{grid-row:1}.gcn{background:#f3f6f4;height:100%}.gnay{border-left:2px solid #d64545;height:100%;justify-self:center;width:0}.gb{height:10px;border-radius:5px;cursor:pointer;z-index:1}
+table.vhl td,table.vhl th{vertical-align:top;font-size:12px}table.vhl th.hn{color:#d64545}
+.vho{min-width:92px;border-left:1px solid #eef2ef}.vho.ok{background:#f1f9f4}.vho.cb{background:#fff7ea}.vho.vg{background:#fdeeee}.vho.tl{background:#fafbfa}
+.vht{display:inline-block;font-size:10px;background:#fde3c3;color:#8a4b00;border-radius:3px;padding:0 4px;margin:1px 2px 0 0}
+tr.vhk td{background:#eaf5ee;font-weight:700}
