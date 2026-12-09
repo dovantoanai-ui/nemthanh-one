@@ -102,6 +102,20 @@ function doiChieu_(ngay) {
     them('3. Giao hàng ' + nhanNgay_(ngay) + ' theo người', 'TỔNG', tong.cu.map(soVN_).join(' · '), tong.moi.map(soVN_).join(' · '), lt.length ? '🔴' : '✅', lt.length ? 'Lệch: ' + lt.join(', ') : 'Khớp');
   } catch (e) { them('3. Giao hàng theo người', 'hoa_don', '', '', '⚠️', 'Lỗi khi kiểm: ' + String(e && e.message || e).slice(0, 150)); }
 
+  // 4. Chấm công song song (2 tuần đầu anh chốt 09/12: chấm cả app cũ lẫn One) — ai đã chấm trên One
+  try {
+    var src = ccNguon_();
+    docBang_('NT1', 'nhan_vien').filter(phaiCham_).forEach(function (x) {
+      var ls = ccLuot_(x, ngay, ngay, src)[ngay] || [], ok = ls.filter(function (l) { return l.ok; });
+      var cu = ok.filter(function (l) { return l.nguon === 'app cũ'; }), mo = ok.filter(function (l) { return l.nguon === 'One'; });
+      var ta = function (a) { return a.map(function (l) { return (l.kieu === 'vao' ? 'vào ' : 'ra ') + l.gio; }).join(', '); };
+      if (!cu.length && !mo.length) { if (new Date(ngay + 'T00:00:00').getDay() !== 0) them('4. Chấm công song song ' + nhanNgay_(ngay), x.ten_goi || x.ten, '—', '—', '⚠️', 'Không chấm ở cả hai app'); return; }
+      var kq = cu.length && mo.length ? '✅' : '⚠️', gc = cu.length && mo.length ? 'Chấm cả hai' : mo.length ? 'Chỉ chấm trên One' : 'Chưa chấm trên One';
+      var tuChoi = ls.filter(function (l) { return !l.ok && l.nguon === 'One'; }); if (tuChoi.length) gc += ' · One từ chối ' + tuChoi.length + ' lần: ' + tuChoi[0].canh_bao.slice(0, 80);
+      them('4. Chấm công song song ' + nhanNgay_(ngay), x.ten_goi || x.ten, ta(cu) || '—', ta(mo) || '—', kq, gc);
+    });
+  } catch (e) { them('4. Chấm công song song', 'cham_cong', '', '', '⚠️', 'Lỗi khi kiểm: ' + String(e && e.message || e).slice(0, 150)); }
+
   // ghi lịch sử (giữ 30 lần gần nhất)
   var cu = docBangSheet_('NT8', 'doi_chieu'), lans = {};
   cu.forEach(function (r) { lans[r.lan] = 1; });

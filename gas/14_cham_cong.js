@@ -70,7 +70,8 @@ function ccCham_(nv, p) {
     var anh = String(p.anh || ''), coAnh = /^data:image\/jpeg;base64,/.test(anh) && anh.length <= CC.ANH_TOI_DA;
     if (!coAnh) canh.push('không có ảnh selfie');
     // trùng lượt
-    var luot = ccLuot_(nv, nay, nay)[nay] || [], daVao = luot.some(function (x) { return x.kieu === 'vao' && x.ok; });
+    // 2 tuần đầu chấm song song app cũ + One (anh chốt 09/12): chỉ xét trùng trong các lượt trên One
+    var luot = (ccLuot_(nv, nay, nay)[nay] || []).filter(function (x) { return x.nguon === 'One'; }), daVao = luot.some(function (x) { return x.kieu === 'vao' && x.ok; });
     if (p.kieu === 'vao' && daVao) canh.push('vào ca lần 2');
     if (p.kieu === 'ra' && !daVao) canh.push('kết ca khi chưa vào ca');
     var ma = 'CC' + Utilities.formatDate(new Date(), ONE_TZ_(), 'yyMMddHHmmss') + Math.floor(Math.random() * 90 + 10);
@@ -86,7 +87,7 @@ function ccCham_(nv, p) {
 /** Gom các lượt chấm (cũ + One) của 1 người theo ngày: {ngay: [{gio, kieu:'vao'|'ra', ok, noi, nguon, canh_bao, ma}]} */
 function ccLuot_(nv, tu, den, sanCo) {
   var ra = {}, khoa = [bo_dau_(nv.ten_goi), bo_dau_(nv.ten)].filter(String);
-  var cua = function (ten) { var a = bo_dau_(ten); return a && khoa.some(function (k) { return a === k || (' ' + k + ' ').indexOf(' ' + a + ' ') >= 0 && a.length > 3; }); };
+  var cua = function (ten) { var a = bo_dau_(ten); return a && khoa.indexOf(a) >= 0; }; // khớp ĐÚNG tên gọi / họ tên (tránh 'Quang' lọt vào 'Nguyễn Quang Huy')
   var them = function (d, x) { (ra[d] = ra[d] || []).push(x); };
   var src = sanCo || ccNguon_();
   src.cu.forEach(function (r) {
