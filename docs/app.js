@@ -102,7 +102,7 @@ async function manDangNhap(khoiTao) {
     $('#vao').disabled = false;
     if (!kq.ok) { pin = ''; ve(); $('#loi').textContent = kq.loi || 'Lỗi'; return; }
     localStorage.setItem('one_nv', nv);
-    S.tok = kq.token; S.toi = kq.toi; localStorage.setItem(K.tok, S.tok); localStorage.setItem(K.toi, JSON.stringify(S.toi));
+    S.tok = kq.token; S.toi = kq.toi; localStorage.setItem(K.tok, S.tok); localStorage.setItem(K.toi, JSON.stringify(S.toi)); if (kq.phong_ban) localStorage.setItem('one_pb', JSON.stringify(kq.phong_ban));
     if (kq.phai_doi) return doiPin(true);
     batDau();
   };

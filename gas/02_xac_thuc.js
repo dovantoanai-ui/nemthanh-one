@@ -65,7 +65,7 @@ function dangNhap_(p) {
     var nv = timNV_(p.nv_id);
     if (!nv || nv.trang_thai === 'nghi') return { ok: false, loi: 'Tài khoản đã ngừng.' };
     nhatKyDN_(nv.id, 'dang_nhap');
-    return { ok: true, token: taoToken_(nv), toi: hoSo_(nv), phai_doi: String(r.phai_doi) === 'true' || r.phai_doi === true };
+    return { ok: true, token: taoToken_(nv), toi: hoSo_(nv), phong_ban: docPB_(), phai_doi: String(r.phai_doi) === 'true' || r.phai_doi === true };
   } finally { lock.releaseLock(); }
 }
 
