@@ -18,16 +18,21 @@ function chayDongBo(epTatCa) {
       .filter(function (x) { return epTatCa === true || Date.now() - x.cuoi >= x.j.phut * 60000; })
       .sort(function (a, b) { return a.cuoi - b.cuoi; });
     for (var i = 0; i < viec.length; i++) {
+      var j = viec[i].j, uoc = Number(p.getProperty('ONE_DBT_' + j.ma) || 30000) * 1.3;
+      if (i > 0 && Date.now() - batDau + uoc > 300000) continue; // không đủ giờ cho việc này → để lượt sau
       if (Date.now() - batDau > DB_NGAN_SACH_MS) break;
-      var j = viec[i].j, t0 = Date.now(), n = 0, loi = ''; _CT = '';
-      try { n = chayViec_(j); p.setProperty('ONE_DB_' + j.ma, String(Date.now())); }
+      var t0 = Date.now(), n = 0, loi = ''; _CT = '';
+      p.setProperty('ONE_DB_' + j.ma, String(Date.now())); // đánh dấu TRƯỚC: lỡ bị cắt thì việc này xuống cuối hàng, không chặn việc khác
+      p.setProperty('ONE_DBT_' + j.ma, String(400000));  // nếu bị cắt, lần sau coi như việc rất lâu
+      try { n = chayViec_(j); }
       catch (e) { loi = String(e && e.message || e); }
+      p.setProperty('ONE_DBT_' + j.ma, String(Date.now() - t0));
       var dongLog = [bayGio_(), j.ma, j.nguon + '!' + j.tab, j.so + '.' + j.dich, n, Math.round((Date.now() - t0) / 1000), loi, _CT];
       log.appendRow(dongLog); SpreadsheetApp.flush(); ketQua.push(dongLog); // ghi ngay từng việc, lượt bị cắt vẫn còn dấu
     }
   } finally {
     p.deleteProperty('ONE_DB_DANG_CHAY');
-    if (ketQua.length) { try { homNayDH_(); } catch (e) {} } // tính sẵn màn Hôm nay cho lần mở kế
+    if (ketQua.length) { _memoBang = {}; try { homNayDH_(); } catch (e) {} if (Date.now() - batDau < 300000) tinhSanTongQuan_(); } // tính sẵn màn Hôm nay cho lần mở kế
     if (log.getLastRow() > 5000) log.deleteRows(2, log.getLastRow() - 4000);
   }
   return ketQua.length + ' việc';
@@ -78,7 +83,7 @@ function dbGuong_(j) {
   }
   var p = PropertiesService.getScriptProperties(), kDu = 'ONE_DB_DU_' + j.ma;
   var n = dong.length;
-  var canDu = !j.ganDay || Date.now() - Number(p.getProperty(kDu) || 0) > 24 * 3600 * 1000;
+  var canDu = !j.chiGanDay && (!j.ganDay || Date.now() - Number(p.getProperty(kDu) || 0) > 24 * 3600 * 1000);
   if (canDu) { ghiBang_(j.so, j.dich, tieuDe, dong); if (j.ganDay) p.setProperty(kDu, String(Date.now())); }
   _CT += ', ghi du ' + (canDu ? Math.round((Date.now() - t0) / 1000) + 's' : 'bo qua');
   if (j.ganDay) {

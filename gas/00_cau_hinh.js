@@ -3,7 +3,7 @@
  * NGUYÊN TẮC: Sheet CŨ chỉ ĐỌC (openById + getValues). Mọi ghi chỉ vào 8 sổ NT mới.
  */
 var ONE = {
-  PHIEN_BAN: '0.2.0',
+  PHIEN_BAN: '0.3.1',
   SO: {            // 8 sổ mới (Drive "NemThanh One — Dữ liệu")
     NT1: '1zBmuqX3sWTAXopc05IHxMz05I9FfrqkA4jz56U7ptWU', // danh mục
     NT2: '1x3_FNwkOJ27bvIqPsbesrHYrug1sS-SeJpupPySkWSQ', // bán hàng
@@ -67,7 +67,7 @@ var DONG_BO = [
   { ma:'chuong_trinh',nguon:'VDS',    tab:'ChuongTrinh',   so:'NT2', dich:'chuong_trinh', kieu:'guong', phut:60 },
   { ma:'don_dat_hang',nguon:'PB',     tab:'DonDatHang',    so:'NT2', dich:'don_dat_hang', kieu:'guong', phut:10 },
   // NT3 giao vận
-  { ma:'hoa_don',     nguon:'VDS',    tab:'HoaDon',        so:'NT3', dich:'hoa_don',   kieu:'guong', phut:20, ganDay:'ngay' },
+  { ma:'hoa_don',     nguon:'VDS',    tab:'HoaDon',        so:'NT3', dich:'hoa_don',   kieu:'guong', phut:15, ganDay:'ngay', chiGanDay:true }, // 54k dòng: chỉ chép 62 ngày gần đây (lịch sử ở Sheet cũ),
   { ma:'loi_hoa_don', nguon:'VDS',    tab:'LoiHoaDon',     so:'NT3', dich:'loi_hoa_don', kieu:'guong', phut:10 },
   { ma:'trang_thai_giao',nguon:'VDS', tab:'TrangThaiGiao', so:'NT3', dich:'trang_thai_giao', kieu:'guong', phut:10 },
   { ma:'sua_hoa_don', nguon:'VDS',    tab:'SuaHoaDon',     so:'NT3', dich:'sua_hoa_don', kieu:'guong', phut:30 },

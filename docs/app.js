@@ -21,15 +21,15 @@ const svg = (k) => `<svg viewBox="0 0 24 24" class="sv"><path d="${ICO[k] || ICO
 const MENU = {
   'dieu-hanh': [['Hôm nay', 'hom_nay'], ['Việc', 'bang', 'viec'], ['Đề xuất', 'bang', 'de_xuat'], ['Kế hoạch', 'bang', 'ke_hoach'],
     ['Cảnh báo', 'bang', 'canh_bao'], ['Nhận xét', 'bang', 'nhan_xet'], ['Chấm công', 'bang', 'cham_cong'], ['Đồng bộ dữ liệu', 'bang', 'log_dong_bo'], ['Danh mục', 'danh_muc', null, true]],
-  'kinh-doanh': [['Đơn đặt', 'bang', 'don_dat_hang'], ['Đơn phát sinh', 'bang', 'don_phat_sinh'], ['Ghé thăm', 'bang', 'ghe_tham'],
+  'kinh-doanh': [['Tổng quan', 'tong_quan'], ['Đơn đặt', 'bang', 'don_dat_hang'], ['Đơn phát sinh', 'bang', 'don_phat_sinh'], ['Ghé thăm', 'bang', 'ghe_tham'],
     ['Cửa hàng', 'bang', 'cua_hang'], ['Nhật ký cửa hàng', 'bang', 'ch_nhat_ky'], ['KPI tháng', 'bang', 'kpi_thang']],
-  'giao-van': [['Hóa đơn', 'bang', 'hoa_don'], ['Lỗi hóa đơn', 'bang', 'loi_hoa_don'], ['Trạng thái giao', 'bang', 'trang_thai_giao'],
+  'giao-van': [['Tổng quan', 'tong_quan'], ['Hóa đơn', 'bang', 'hoa_don'], ['Lỗi hóa đơn', 'bang', 'loi_hoa_don'], ['Trạng thái giao', 'bang', 'trang_thai_giao'],
     ['Đơn phát sinh', 'bang', 'don_phat_sinh'], ['Chấm công', 'bang', 'cham_cong']],
-  'kho': [['Kho Hà Nội', 'bang', 'kho_ha_noi'], ['Kho Thanh Hóa', 'bang', 'kho_thanh_hoa'], ['Sản lượng', 'bang', 'san_luong'],
+  'kho': [['Tổng quan', 'tong_quan'], ['Kho Hà Nội', 'bang', 'kho_ha_noi'], ['Kho Thanh Hóa', 'bang', 'kho_thanh_hoa'], ['Sản lượng', 'bang', 'san_luong'],
     ['Gửi Hà Nội', 'bang', 'gui_ha_noi'], ['Bán lẻ Thanh Hóa', 'bang', 'ban_le_th'], ['Chấm công', 'bang', 'cham_cong']],
-  'ke-toan': [['Công nợ – giao dịch', 'bang', 'cong_no_giao_dich'], ['Sổ quỹ HN', 'bang', 'so_quy_hn'], ['Quỹ tiền mặt', 'bang', 'quy_tien_mat'],
+  'ke-toan': [['Tổng quan', 'tong_quan'], ['Công nợ – giao dịch', 'bang', 'cong_no_giao_dich'], ['Sổ quỹ HN', 'bang', 'so_quy_hn'], ['Quỹ tiền mặt', 'bang', 'quy_tien_mat'],
     ['Đề xuất chi', 'bang', 'de_xuat_chi'], ['Hóa đơn', 'bang', 'hoa_don'], ['Chấm công', 'bang', 'cham_cong']],
-  'cskh': [['Nhật ký cửa hàng', 'bang', 'ch_nhat_ky'], ['Cửa hàng', 'bang', 'cua_hang'], ['Chấm công', 'bang', 'cham_cong']]
+  'cskh': [['Tổng quan', 'tong_quan'], ['Nhật ký cửa hàng', 'bang', 'ch_nhat_ky'], ['Cửa hàng', 'bang', 'cua_hang'], ['Chấm công', 'bang', 'cham_cong']]
 };
 const NHAN_COT = { ngay: 'Ngày', cua_hang: 'Cửa hàng', nguoi_giao: 'Người giao', san_pham: 'Sản phẩm', so_luong: 'SL', thanh_tien: 'Thành tiền',
   tinh_trang: 'Tình trạng', trang_thai: 'Trạng thái', ghi_chu: 'Ghi chú', nhan_vien: 'Nhân viên', nv: 'NV', sale: 'Sale', noi_dung: 'Nội dung' };
@@ -138,6 +138,7 @@ async function batDau() {
 }
 function veCong() {
   const cua = S.pb.filter((p) => p.trang_thai !== 'dong' && S.toi.phong_ban.includes(p.id));
+  taiNgam(cua);
   if (cua.length === 1 && S.toi.vai !== 'chu') return moPB(cua[0].id);
   manCong(cua);
 }
@@ -149,6 +150,12 @@ function manCong(cua) {
       <h1>${chao}, ${esc(S.toi.ten_goi)}</h1><p class="sub">${esc(vaiTen(S.toi.vai))} · chọn phòng ban để làm việc</p></div>
     <div class="grid">${cua.map((p) => `<button class="card" onclick="moPB('${esc(p.id)}')"><div class="ic">${svg(p.id)}</div><b>${esc(p.ten)}</b><span>${esc(p.mo_ta || '')}</span></button>`).join('') || '<div class="panel">Tài khoản chưa được gán phòng ban. Nhờ anh Toàn gán ở Danh mục.</div>'}</div>
     <div class="chan">Dữ liệu đọc từ 8 sổ NemThanh One, đồng bộ từ hệ cũ mỗi 10–30 phút. · <a href="${BAN_CU}" target="_blank" rel="noopener">Mở hệ cũ</a></div></div>`;
+}
+/* Tải ngầm số tổng quan các phòng có quyền (lần bấm vào phòng hiện ngay). Mỗi phiên chỉ 1 lần / 5 phút. */
+let _taiNgamLuc = 0;
+function taiNgam(cua) {
+  if (Date.now() - _taiNgamLuc < 300000) return; _taiNgamLuc = Date.now();
+  cua.forEach((p) => { if (p.id === 'dieu-hanh') apiDem('hom_nay', {}, () => {}); else if ((MENU[p.id] || []).some((m) => m[1] === 'tong_quan')) apiDem('tong_quan', { pb: p.id }, () => {}); });
 }
 const vaiTen = (v) => ({ chu: 'Chủ', ql: 'Quản lý', nv: 'Nhân viên' }[v] || 'Nhân viên');
 
@@ -175,6 +182,7 @@ function chonMan(menu, i) {
   body.innerHTML = '<div class="tai">Đang tải…</div>';
   if (m[1] === 'hom_nay') return manHomNay(body);
   if (m[1] === 'danh_muc') return manDanhMuc(body);
+  if (m[1] === 'tong_quan') return manTongQuan(body, S.dang);
   return manBang(body, m[0], m[2]);
 }
 
@@ -220,6 +228,23 @@ function veHomNay(body, r, cu) {
    <div class="two"><div class="panel"><h3>Tiền hàng giao 7 ngày (đ)</h3><div class="bars">${bay.map((x) => `<div style="height:${Math.round((x.tien_giao / max) * 100)}%"><em>${x.tien_giao ? soVN(Math.round(x.tien_giao / 1e6)) + 'tr' : ''}</em><span>${x.ngay.slice(8)}/${x.ngay.slice(5, 7)}</span></div>`).join('')}</div>
       <p class="mut">Cộng thành tiền các dòng tình trạng “giao” trong hóa đơn. Số để so với hệ cũ khi chạy song song.</p></div>
      <div class="panel"><h3>Đề xuất chờ anh quyết (${soVN(r.de_xuat_cho.length)})</h3>${r.de_xuat_cho.length ? `<table><tbody>${r.de_xuat_cho.map((d) => `<tr><td>${esc(d.nguoi)}</td><td title="${esc(d.noi_dung)}">${esc(d.noi_dung)}</td></tr>`).join('')}</tbody></table>` : '<div class="trong">Không có đề xuất chờ.</div>'}</div></div>`;
+}
+
+/* ---------- TỔNG QUAN PHÒNG (tính sẵn ở máy chủ) ---------- */
+async function manTongQuan(body, pb) {
+  const ten = (S.pb.find((p) => p.id === pb) || {}).ten || pb;
+  await apiDem('tong_quan', { pb }, (r, cu) => { if ($('#body') === body && S.dang === pb) veTongQuan(body, ten, r, cu); });
+}
+const gtri = (v, k) => (k === 'tien' ? soVN(v) + ' đ' : typeof v === 'number' ? soVN(v) : esc(v));
+function veTongQuan(body, ten, r, cu) {
+  if (!r.ok) { body.innerHTML = `<div class="panel bad">${esc(r.loi)}</div>`; return; }
+  const b = r.bieu, max = b ? Math.max(1, ...b.cot) : 1;
+  body.innerHTML = `<h2 class="t">Tổng quan · ${esc(ten)}</h2>
+   <p class="mut">${cu ? '<span class="st s4">đang cập nhật…</span> ' : ''}Tính lúc ${esc(String(r.tinh_luc || '').replace('T', ' ').slice(0, 16))} từ sổ NemThanh One${r.chi_cua_toi ? ' · chỉ số của anh/chị' : ''}</p>
+   <div class="kpis">${(r.the || []).map((t) => `<div class="k"><small>${esc(t.n)}</small><b class="${t.k === 'warn' ? 'warn' : t.k === 'ok' ? 'ok' : ''}" style="${t.k === 'tien' ? 'font-size:21px' : ''}">${gtri(t.v, t.k)}</b></div>`).join('')}</div>
+   ${b && b.cot.length ? `<div class="panel"><h3>${esc(b.t)}</h3><div class="bars">${b.cot.map((v, i) => `<div style="height:${Math.round((v / max) * 100)}%"><em>${v ? soVN(v) : ''}</em><span>${esc(b.nhan[i])}</span></div>`).join('')}</div></div>` : ''}
+   ${(r.bang || []).map((t) => `<div class="panel"><h3>${esc(t.t)}</h3>${t.dong.length ? `<div class="cuon"><table><thead><tr>${t.cot.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.dong.map((d) => `<tr>${d.map((v) => (typeof v === 'number' ? `<td class="so">${soVN(v)}</td>` : `<td title="${esc(v)}">${esc(v)}</td>`)).join('')}</tr>`).join('')}</tbody></table></div>` : '<div class="trong">Chưa có số.</div>'}${t.gc ? `<p class="mut">${esc(t.gc)}</p>` : ''}</div>`).join('')}
+   ${r.gc ? `<p class="mut">${esc(r.gc)}</p>` : ''}`;
 }
 
 /* ---------- DANH MỤC (Chủ) ---------- */

@@ -19,6 +19,7 @@ function ONE_TZ_() { return 'Asia/Ho_Chi_Minh'; }
 /** Giá trị ô → chuỗi ngày ISO nếu là Date; số giữ nguyên. */
 function giaTri_(v) {
   if (v instanceof Date) {
+    if (v.getFullYear() < 1901) return Utilities.formatDate(v, ONE_TZ_(), 'HH:mm');
     var h = v.getHours() + v.getMinutes() + v.getSeconds();
     return Utilities.formatDate(v, ONE_TZ_(), h ? "yyyy-MM-dd'T'HH:mm:ss" : 'yyyy-MM-dd');
   }
@@ -46,23 +47,29 @@ function tabMoi_(soMa, ten) {
 
 /** Ghi đè cả bảng (tiêu đề + dữ liệu) vào tab sổ mới. */
 function ghiBang_(soMa, ten, tieuDe, dong) {
+  var t = Date.now(), ct = [];
+  var lap = function (x) { ct.push(x + ' ' + ((Date.now() - t) / 1000).toFixed(1)); t = Date.now(); };
   var sh = tabMoi_(soMa, ten);
   var cot = tieuDe.length, n = dong.length + 1;
-  sh.clearContents();
+  sh.clearContents(); lap('xoa');
   if (sh.getMaxColumns() < cot) sh.insertColumnsAfter(sh.getMaxColumns(), cot - sh.getMaxColumns());
   if (sh.getMaxRows() < n) sh.insertRowsAfter(sh.getMaxRows(), n - sh.getMaxRows());
-  sh.getRange(1, 1, n, cot).setNumberFormat('@'); // giữ nguyên chữ: không để Sheet tự đổi ngày/số (đọc lại nhanh hơn nhiều)
+  lap('mo_rong');
+  sh.getRange(1, 1, n, cot).setNumberFormat('@'); lap('dinh_dang'); // giữ nguyên chữ: không để Sheet tự đổi ngày/số (đọc lại nhanh hơn nhiều)
   var bang = [tieuDe].concat(dong.map(function (r) { var x = r.slice(0, cot).map(function (v) { return v == null ? '' : String(v); }); while (x.length < cot) x.push(''); return x; }));
   // ghi theo khối 20.000 dòng để tránh quá tải một lần gọi
   for (var i = 0; i < bang.length; i += 20000) {
     var khoi = bang.slice(i, i + 20000);
     sh.getRange(i + 1, 1, khoi.length, cot).setValues(khoi);
   }
+  lap('ghi');
   // cắt dòng thừa (giữ sổ gọn, tránh chạm 10 triệu ô)
   var thua = sh.getMaxRows() - n;
   if (thua > 50) sh.deleteRows(n + 1, thua - 10);
-  sh.setFrozenRows(1);
+  sh.setFrozenRows(1); lap('cat');
+  if (typeof _CT !== 'undefined') _CT += ' [' + ten + ': ' + ct.join(', ') + ']';
   demMoi_(soMa + '.' + ten);
+  if (typeof _memoBang !== 'undefined') delete _memoBang[soMa + '.' + ten];
   return n - 1;
 }
 
