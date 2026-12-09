@@ -1,7 +1,8 @@
 /** Tiện ích chung. */
 var _soCache = {};
 function soMoi_(ma) { if (!_soCache[ma]) _soCache[ma] = SpreadsheetApp.openById(ONE.SO[ma]); return _soCache[ma]; }
-function soCu_(ma) { return SpreadsheetApp.openById(ONE.CU[ma]); } // CHỈ ĐỌC
+var _cuCache = {};
+function soCu_(ma) { if (!_cuCache[ma]) _cuCache[ma] = SpreadsheetApp.openById(ONE.CU[ma]); return _cuCache[ma]; } // CHỈ ĐỌC
 
 /** "Gio cham (chuan)" → "gio_cham_chuan" ; "Mã NV" → "ma_nv" */
 function slug_(s) {
@@ -50,7 +51,8 @@ function ghiBang_(soMa, ten, tieuDe, dong) {
   sh.clearContents();
   if (sh.getMaxColumns() < cot) sh.insertColumnsAfter(sh.getMaxColumns(), cot - sh.getMaxColumns());
   if (sh.getMaxRows() < n) sh.insertRowsAfter(sh.getMaxRows(), n - sh.getMaxRows());
-  var bang = [tieuDe].concat(dong.map(function (r) { var x = r.slice(0, cot); while (x.length < cot) x.push(''); return x; }));
+  sh.getRange(1, 1, n, cot).setNumberFormat('@'); // giữ nguyên chữ: không để Sheet tự đổi ngày/số (đọc lại nhanh hơn nhiều)
+  var bang = [tieuDe].concat(dong.map(function (r) { var x = r.slice(0, cot).map(function (v) { return v == null ? '' : String(v); }); while (x.length < cot) x.push(''); return x; }));
   // ghi theo khối 20.000 dòng để tránh quá tải một lần gọi
   for (var i = 0; i < bang.length; i += 20000) {
     var khoi = bang.slice(i, i + 20000);
@@ -60,6 +62,7 @@ function ghiBang_(soMa, ten, tieuDe, dong) {
   var thua = sh.getMaxRows() - n;
   if (thua > 50) sh.deleteRows(n + 1, thua - 10);
   sh.setFrozenRows(1);
+  demMoi_(soMa + '.' + ten);
   return n - 1;
 }
 
@@ -69,7 +72,7 @@ function docBang_(soMa, ten) {
   if (!sh || sh.getLastRow() < 1) return [];
   var v = sh.getDataRange().getValues();
   var h = v.shift();
-  return v.map(function (r) { var o = {}; for (var i = 0; i < h.length; i++) if (h[i]) o[h[i]] = giaTri_(r[i]); return o; });
+  return v.map(function (r) { var o = {}; for (var i = 0; i < h.length; i++) if (h[i]) { var x = r[i]; o[h[i]] = x instanceof Date ? giaTri_(x) : x; } return o; });
 }
 
 /** Ghi mảng object vào tab theo danh sách cột cố định. */
@@ -84,3 +87,21 @@ function nhatKy_(ai, viec, bang, id, cu, moi) {
 }
 
 function jsonOut_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+/** Bộ nhớ đệm (CacheService) cho kết quả đã tính — chia khúc 90 KB, tối đa 6 giờ. */
+function demLay_(k) {
+  var c = CacheService.getScriptCache(), n = c.get(k + ':n'); if (!n) return null;
+  var ks = []; for (var i = 0; i < Number(n); i++) ks.push(k + ':' + i);
+  var m = c.getAll(ks), s = '';
+  for (var j = 0; j < ks.length; j++) { if (m[ks[j]] == null) return null; s += m[ks[j]]; }
+  try { return JSON.parse(s); } catch (e) { return null; }
+}
+function demGhi_(k, o, giay) {
+  var s = JSON.stringify(o); if (s.length > 900000) return;
+  var m = {}, n = 0; for (var i = 0; i < s.length; i += 90000) m[k + ':' + (n++)] = s.slice(i, i + 90000);
+  m[k + ':n'] = String(n);
+  try { CacheService.getScriptCache().putAll(m, giay || 600); } catch (e) {}
+}
+/** Đổi "phiên bản dữ liệu" của 1 bảng → mọi đệm cũ của bảng đó tự bỏ. */
+function demBan_(tab) { return PropertiesService.getScriptProperties().getProperty('ONE_PB_' + tab) || '0'; }
+function demMoi_(tab) { PropertiesService.getScriptProperties().setProperty('ONE_PB_' + tab, String(Date.now())); }

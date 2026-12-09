@@ -55,17 +55,34 @@ function khopNguoi_(gt, nv) {
 function docMan_(nv, p) {
   var cfg = BANG[p.bang]; if (!cfg) return { ok: false, loi: 'Bảng không có: ' + p.bang };
   var q = duocXem_(nv, cfg); if (!q.ok) return { ok: false, loi: 'Không có quyền xem.' };
+  var gh = Math.min(Number(p.gioi_han) || 200, 1000);
+  var khoa = ['b', p.bang, demBan_(cfg.so + '.' + cfg.tab), q.loc ? nv.id : 'all', p.tu || '', p.den || '', bo_dau_(p.tim || ''), gh].join('|');
+  var dem = demLay_(Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, khoa)));
+  if (dem) return dem;
+  var kq = docManTinh_(nv, p, cfg, q, gh);
+  demGhi_(Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, khoa)), kq, 1800);
+  return kq;
+}
+function docManTinh_(nv, p, cfg, q, gh) {
   var ds = docBang_(cfg.so, cfg.tab);
   if (q.loc) ds = ds.filter(function (r) { return khopNguoi_(r[cfg.nguoi], nv); });
   if (cfg.ngay && (p.tu || p.den)) ds = ds.filter(function (r) { var d = ngayISO_(r[cfg.ngay]); return d && (!p.tu || d >= p.tu) && (!p.den || d <= p.den); });
   if (p.tim) { var t = bo_dau_(p.tim); ds = ds.filter(function (r) { return Object.keys(r).some(function (k) { return bo_dau_(r[k]).indexOf(t) >= 0; }); }); }
   if (cfg.ngay) ds.sort(function (a, b) { var x = ngayISO_(a[cfg.ngay]), y = ngayISO_(b[cfg.ngay]); return x < y ? 1 : x > y ? -1 : 0; });
-  var tong = ds.length, gh = Math.min(Number(p.gioi_han) || 300, 2000);
+  var tong = ds.length;
   return { ok: true, bang: p.bang, tong: tong, loc_theo_nguoi: q.loc, dong: ds.slice(0, gh) };
 }
 
 /** Màn "Hôm nay" (Điều hành) — số đếm từ sổ mới; nguồn ghi rõ để so với app cũ. */
 function homNayDH_(nv) {
+  var khoa = 'hn|' + homNay_() + '|' + ['NT3.hoa_don_gan_day', 'NT6.cham_cong_gan_day', 'NT7.viec', 'NT7.de_xuat', 'NT3.loi_hoa_don'].map(demBan_).join('|');
+  var dem = demLay_(Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, khoa)));
+  if (dem) return dem;
+  var kq = homNayTinh_();
+  demGhi_(Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, khoa)), kq, 1800);
+  return kq;
+}
+function homNayTinh_() {
   var nay = homNay_();
   var hd = docBang_('NT3', 'hoa_don_gan_day');
   var ngay7 = []; for (var i = 6; i >= 0; i--) ngay7.push(Utilities.formatDate(new Date(Date.now() - i * 86400000), ONE_TZ_(), 'yyyy-MM-dd'));

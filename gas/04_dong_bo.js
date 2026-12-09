@@ -2,7 +2,8 @@
  * Đồng bộ Sheet CŨ → 8 sổ MỚI. Sheet cũ CHỈ ĐỌC. Chạy theo lịch 10 phút (caiDat).
  * Mỗi lượt tối đa ~4,5 phút; việc nào chưa tới chu kỳ thì bỏ qua.
  */
-var DB_NGAN_SACH_MS = 270000;
+var _CT = ''; // chi tiết thời gian của việc vừa chạy (ghi vào log)
+var DB_NGAN_SACH_MS = 170000; // không mở việc mới sau 170 giây (giới hạn 1 lượt là 360 giây)
 
 function chayDongBo(epTatCa) {
   var batDau = Date.now(), p = PropertiesService.getScriptProperties();
@@ -10,25 +11,24 @@ function chayDongBo(epTatCa) {
   if (dangChay && Date.now() - Number(dangChay) < 6 * 60000) return 'đang có lượt khác chạy';
   p.setProperty('ONE_DB_DANG_CHAY', String(Date.now()));
   var ketQua = [];
+  var log = tabMoi_('NT8', 'log_dong_bo');
+  if (log.getLastRow() === 0) log.appendRow(['luc', 'viec', 'nguon_cu', 'dich_moi', 'so_dong', 'giay', 'loi', 'chi_tiet']);
   try {
     var viec = DONG_BO.map(function (j) { return { j: j, cuoi: Number(p.getProperty('ONE_DB_' + j.ma) || 0) }; })
       .filter(function (x) { return epTatCa === true || Date.now() - x.cuoi >= x.j.phut * 60000; })
       .sort(function (a, b) { return a.cuoi - b.cuoi; });
     for (var i = 0; i < viec.length; i++) {
       if (Date.now() - batDau > DB_NGAN_SACH_MS) break;
-      var j = viec[i].j, t0 = Date.now(), n = 0, loi = '';
+      var j = viec[i].j, t0 = Date.now(), n = 0, loi = ''; _CT = '';
       try { n = chayViec_(j); p.setProperty('ONE_DB_' + j.ma, String(Date.now())); }
       catch (e) { loi = String(e && e.message || e); }
-      ketQua.push([bayGio_(), j.ma, j.nguon + '!' + j.tab, j.so + '.' + j.dich, n, Math.round((Date.now() - t0) / 1000), loi]);
+      var dongLog = [bayGio_(), j.ma, j.nguon + '!' + j.tab, j.so + '.' + j.dich, n, Math.round((Date.now() - t0) / 1000), loi, _CT];
+      log.appendRow(dongLog); SpreadsheetApp.flush(); ketQua.push(dongLog); // ghi ngay từng việc, lượt bị cắt vẫn còn dấu
     }
   } finally {
     p.deleteProperty('ONE_DB_DANG_CHAY');
-    if (ketQua.length) {
-      var sh = tabMoi_('NT8', 'log_dong_bo');
-      if (sh.getLastRow() === 0) sh.appendRow(['luc', 'viec', 'nguon_cu', 'dich_moi', 'so_dong', 'giay', 'loi']);
-      sh.getRange(sh.getLastRow() + 1, 1, ketQua.length, 7).setValues(ketQua);
-      if (sh.getLastRow() > 5000) sh.deleteRows(2, sh.getLastRow() - 4000);
-    }
+    if (ketQua.length) { try { homNayDH_(); } catch (e) {} } // tính sẵn màn Hôm nay cho lần mở kế
+    if (log.getLastRow() > 5000) log.deleteRows(2, log.getLastRow() - 4000);
   }
   return ketQua.length + ' việc';
 }
@@ -61,7 +61,10 @@ function docCu_(j) {
 }
 
 function dbGuong_(j) {
+  var t0 = Date.now();
   var v = docCu_(j);
+  _CT = 'doc ' + Math.round((Date.now() - t0) / 1000) + 's (' + v.length + 'x' + (v[0] ? v[0].length : 0) + ')';
+  t0 = Date.now();
   if (!v.length) return 0;
   var ten = chuanTieuDe_(v[0]);
   var giu = []; ten.forEach(function (t, i) { if (t) giu.push(i); });
@@ -73,7 +76,11 @@ function dbGuong_(j) {
     if (!co) continue;
     x.push(r + 1); dong.push(x);
   }
-  var n = ghiBang_(j.so, j.dich, tieuDe, dong);
+  var p = PropertiesService.getScriptProperties(), kDu = 'ONE_DB_DU_' + j.ma;
+  var n = dong.length;
+  var canDu = !j.ganDay || Date.now() - Number(p.getProperty(kDu) || 0) > 24 * 3600 * 1000;
+  if (canDu) { ghiBang_(j.so, j.dich, tieuDe, dong); if (j.ganDay) p.setProperty(kDu, String(Date.now())); }
+  _CT += ', ghi du ' + (canDu ? Math.round((Date.now() - t0) / 1000) + 's' : 'bo qua');
   if (j.ganDay) {
     var iN = tieuDe.indexOf(j.ganDay);
     if (iN >= 0) {

@@ -52,13 +52,25 @@ async function api(loai, d = {}) {
   if (r.can_dang_nhap) { thoat(true); }
   return r;
 }
+/* Hiện ngay kết quả lần trước (lưu trên máy), đồng thời hỏi máy chủ bản mới rồi vẽ lại. */
+async function apiDem(loai, d, ve) {
+  const k = 'one_dem|' + ((S.toi && S.toi.id) || '') + '|' + loai + '|' + JSON.stringify(d);
+  let cu = null; try { cu = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) {}
+  if (cu) ve(cu, true);
+  const r = await api(loai, d);
+  if (r.ok) { try { localStorage.setItem(k, JSON.stringify(r)); } catch (e) { donDem(); } }
+  if (r.ok || !cu) ve(r, false); else bao(r.loi || 'Chưa cập nhật được, đang hiện số lần trước.');
+  return r;
+}
+function donDem() { Object.keys(localStorage).filter((x) => x.startsWith('one_dem|')).forEach((x) => localStorage.removeItem(x)); }
 function bao(t) { const b = $('#bao'); b.textContent = t; b.hidden = false; clearTimeout(bao._t); bao._t = setTimeout(() => (b.hidden = true), 3200); }
 function hop(html) { const h = $('#hop'); h.innerHTML = `<div class="k2">${html}</div>`; h.hidden = false; h.onclick = (e) => { if (e.target === h) dongHop(); }; }
 function dongHop() { $('#hop').hidden = true; $('#hop').innerHTML = ''; }
-function thoat(hetHan) { localStorage.removeItem(K.tok); localStorage.removeItem(K.toi); S.tok = ''; S.toi = null; if (hetHan) bao('Phiên đã hết, mời đăng nhập lại.'); manDangNhap(); }
+function thoat(hetHan) { donDem(); localStorage.removeItem(K.tok); localStorage.removeItem(K.toi); S.tok = ''; S.toi = null; if (hetHan) bao('Phiên đã hết, mời đăng nhập lại.'); manDangNhap(); }
 
 /* ---------- ĐĂNG NHẬP ---------- */
 async function manDangNhap(khoiTao) {
+  localStorage.removeItem('one_pb');
   $('#app').innerHTML = `<div class="lg"><div class="l"><div class="logo"><i>NT</i>NemThanh One</div>
     <div><h1>Một app cho cả công ty.</h1><p>Điều hành · Kinh doanh · Giao vận · Kho &amp; Sản xuất · Kế toán · CSKH — chung một chỗ đăng nhập, chung một bộ dữ liệu.</p></div>
     <p class="mut" style="color:#7fa892">Hệ cũ vẫn chạy song song.</p></div>
@@ -117,9 +129,14 @@ function doiPin(batBuoc) {
 async function batDau() {
   document.onkeydown = null;
   if (!S.tok) return manDangNhap();
+  const pbLuu = JSON.parse(localStorage.getItem('one_pb') || 'null');
+  if (S.toi && pbLuu) { S.pb = pbLuu; veCong(); api('toi').then((r) => { if (r.ok) { S.toi = r.toi; S.pb = r.phong_ban || []; localStorage.setItem(K.toi, JSON.stringify(S.toi)); localStorage.setItem('one_pb', JSON.stringify(S.pb)); } }); return; }
   const r = await api('toi');
   if (!r.ok) return;
-  S.toi = r.toi; S.pb = r.phong_ban || []; localStorage.setItem(K.toi, JSON.stringify(S.toi));
+  S.toi = r.toi; S.pb = r.phong_ban || []; localStorage.setItem(K.toi, JSON.stringify(S.toi)); localStorage.setItem('one_pb', JSON.stringify(S.pb));
+  veCong();
+}
+function veCong() {
   const cua = S.pb.filter((p) => p.trang_thai !== 'dong' && S.toi.phong_ban.includes(p.id));
   if (cua.length === 1 && S.toi.vai !== 'chu') return moPB(cua[0].id);
   manCong(cua);
@@ -175,24 +192,26 @@ async function manBang(body, ten, bang, loc) {
   $('#loc').onclick = chay; $('#tim').onkeydown = (e) => e.key === 'Enter' && chay();
   $('#l7').onclick = () => { $('#tu').value = truNgay(6); $('#den').value = homNay(); chay(); };
   $('#lhn').onclick = () => { $('#tu').value = $('#den').value = homNay(); chay(); };
-  const r = await api('bang', { bang, tu: loc.tu, den: loc.den, tim: loc.tim, gioi_han: 500 });
+  await apiDem('bang', { bang, tu: loc.tu, den: loc.den, tim: loc.tim, gioi_han: 200 }, (r, cu) => veBang(r, cu));
+}
+function veBang(r, cu) {
   const kq = $('#kq'); if (!kq) return;
   if (!r.ok) { kq.innerHTML = `<div class="trong bad">${esc(r.loi)}</div>`; return; }
   if (!r.dong.length) { kq.innerHTML = '<div class="trong">Chưa có dòng nào. Nếu vừa cài, đợi lượt đồng bộ đầu (≤ 10 phút).</div>'; return; }
   const cot = Object.keys(r.dong[0]).filter((c) => !c.startsWith('_'));
   const laSo = (c) => /tien|so_luong|^sl|gia|tong/.test(c);
-  kq.innerHTML = `<p class="mut">${soVN(r.tong)} dòng${r.tong > r.dong.length ? ` · hiện ${soVN(r.dong.length)} dòng mới nhất` : ''}${r.loc_theo_nguoi ? ' · chỉ dòng của anh/chị' : ''}</p>
+  kq.innerHTML = `<p class="mut">${cu ? '<span class="st s4">đang cập nhật…</span> ' : ''}${soVN(r.tong)} dòng${r.tong > r.dong.length ? ` · hiện ${soVN(r.dong.length)} dòng mới nhất` : ''}${r.loc_theo_nguoi ? ' · chỉ dòng của anh/chị' : ''}</p>
     <div class="cuon"><table><thead><tr>${cot.map((c) => `<th>${esc(NHAN_COT[c] || c.replace(/_/g, ' '))}</th>`).join('')}</tr></thead>
     <tbody>${r.dong.map((d) => `<tr>${cot.map((c) => (laSo(c) && d[c] !== '' && !isNaN(d[c]) ? `<td class="so">${soVN(d[c])}</td>` : `<td title="${esc(d[c])}">${esc(d[c])}</td>`)).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
 /* ---------- HÔM NAY (Điều hành) ---------- */
-async function manHomNay(body) {
-  const r = await api('hom_nay');
+async function manHomNay(body) { await apiDem('hom_nay', {}, (r, cu) => { if ($('#body') === body && S.dang === 'dieu-hanh') veHomNay(body, r, cu); }); }
+function veHomNay(body, r, cu) {
   if (!r.ok) { body.innerHTML = `<div class="panel bad">${esc(r.loi)}</div>`; return; }
   const bay = r.bay_ngay || []; const nay = bay[bay.length - 1] || {};
   const max = Math.max(1, ...bay.map((x) => x.tien_giao));
-  body.innerHTML = `<h2 class="t">Hôm nay · ${esc(r.ngay.split('-').reverse().join('/'))}</h2><p class="mut">Đồng bộ lần cuối: ${esc(r.dong_bo_cuoi || 'chưa có')}</p>
+  body.innerHTML = `<h2 class="t">Hôm nay · ${esc(r.ngay.split('-').reverse().join('/'))}</h2><p class="mut">${cu ? '<span class="st s4">đang cập nhật…</span> ' : ''}Đồng bộ lần cuối: ${esc(r.dong_bo_cuoi || 'chưa có')}</p>
    <div class="kpis"><div class="k"><small>Hóa đơn hôm nay</small><b>${soVN(nay.so_hd)}</b></div>
      <div class="k"><small>Cửa hàng được giao</small><b>${soVN(nay.so_ch)}</b></div>
      <div class="k"><small>Đã chấm công</small><b>${soVN(r.cham_cong.so_nguoi)}</b></div>
