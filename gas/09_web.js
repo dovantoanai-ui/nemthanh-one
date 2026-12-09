@@ -16,7 +16,6 @@ function xuLy_(p) {
     case 'ds_dang_nhap': return { ok: true, ds: dsDangNhap_(), co_chu: coChu_() };
     case 'dang_nhap': return dangNhap_(p);
     case 'khoi_tao': return khoiTao_(p);
-    case 'luong_xem': return luongXem_(p); // 13_luong.js — không cần token, có khóa sai PIN riêng
   }
   var nv = kiemToken_(p.token);
   if (!nv) return { ok: false, can_dang_nhap: true, loi: 'Phiên hết hạn, đăng nhập lại.' };
@@ -31,6 +30,7 @@ function xuLy_(p) {
     case 'ds_chon': return dsChon_();
     case 'so_ngay': return soNgay_(nv, p.ngay);
     case 'viec_moi': return { ok: true, so: viecMoiCuaToi_(nv) };
+    case 'luong_cua_toi': return luongCuaToi_(nv, p); // 13_luong.js — cuống lương của người đang đăng nhập
     case 'crm_tim': return crmTim_(nv, p.tim);
     case 'crm_ho_so': return crmHoSo_(nv, p.sdt);
     case 'crm_viec': return crmViec_(nv);
