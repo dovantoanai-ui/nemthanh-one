@@ -21,7 +21,7 @@ const svg = (k) => `<svg viewBox="0 0 24 24" class="sv"><path d="${ICO[k] || ICO
 /* Menu mỗi phòng: [nhãn, loại màn, khóa bảng, chỉ Chủ?] */
 const MENU = {
   'dieu-hanh': [['Hôm nay', 'hom_nay'], ['Doanh số mở mới', 'bao_cao', 'ds_mo_moi'], ['Doanh số Thanh Hóa', 'bao_cao', 'ds_thanh_hoa'], ['Vận hành', 'van_hanh'], ['Việc', 'nhap', 'viec', 'viec_one'], ['Đề xuất', 'de_xuat'], ['Việc của tôi', 'viec_toi'], ['Sổ ngày', 'so_ngay'], ['Kế hoạch', 'bang', 'ke_hoach'],
-    ['Cảnh báo', 'bang', 'canh_bao'], ['Nhận xét', 'bang', 'nhan_xet'], ['Chấm công', 'bang', 'cham_cong'], ['Đồng bộ dữ liệu', 'bang', 'log_dong_bo'], ['Danh mục', 'danh_muc', null, true], ['Hạ tầng', 'ha_tang', null, true]],
+    ['Cảnh báo', 'bang', 'canh_bao'], ['Nhận xét', 'bang', 'nhan_xet'], ['Chấm công', 'bang', 'cham_cong'], ['Đồng bộ dữ liệu', 'bang', 'log_dong_bo'], ['Danh mục', 'danh_muc', null, true], ['Đối chiếu hệ cũ', 'doi_chieu', null, true], ['Hạ tầng', 'ha_tang', null, true]],
   'kinh-doanh': [['Tổng quan', 'tong_quan'], ['Đơn đặt (nhập mới)', 'nhap', 'don_dat_one', 'don_dat_one'], ['Ghé thăm (nhập mới)', 'nhap', 'ghe_tham_one', 'ghe_tham_one'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt', 'bang', 'don_dat_hang'], ['Đơn phát sinh', 'bang', 'don_phat_sinh'], ['Ghé thăm', 'bang', 'ghe_tham'],
     ['Cửa hàng', 'bang', 'cua_hang'], ['Nhật ký cửa hàng', 'bang', 'ch_nhat_ky'], ['KPI tháng', 'bang', 'kpi_thang']],
   'giao-van': [['Tổng quan', 'tong_quan'], ['Hóa đơn giao (nhập mới)', 'nhap', 'hoa_don_one', 'hoa_don_one'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt trên One', 'nhap', 'don_dat_one', 'don_dat_one'], ['Hóa đơn', 'bang', 'hoa_don'], ['Lỗi hóa đơn', 'bang', 'loi_hoa_don'], ['Trạng thái giao', 'bang', 'trang_thai_giao'],
@@ -198,6 +198,7 @@ function chonMan(menu, i) {
   if (m[1] === 'ha_tang') return manHaTang(body);
   if (m[1] === 'bao_cao') return manBaoCao(body, m[0], m[2]);
   if (m[1] === 'van_hanh') return manVanHanh(body);
+  if (m[1] === 'doi_chieu') return manDoiChieu(body);
   if (m[1] === 'crm_viec') return manCrmViec(body);
   return manBang(body, m[0], m[2]);
 }
@@ -826,4 +827,25 @@ async function manVanHanh(body) {
       if (st) VH_S.ngay = congNgayJ(d, st * +b.dataset.lui); else { const t = new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1 + +b.dataset.lui, 1)); VH_S.ngay = t.toISOString().slice(0, 10); } lai(); }));
     $('#vhng').onchange = () => { VH_S.ngay = $('#vhng').value; lai(); };
   });
+}
+
+/* ---------- ĐỐI CHIẾU One với hệ cũ (chỉ Chủ) ---------- */
+async function manDoiChieu(body, chay) {
+  body.innerHTML = `<h2 class="t">Đối chiếu One với hệ cũ</h2><div class="panel"><div class="tai">${chay ? 'Đang đối chiếu lại (1–3 phút)…' : 'Đang tải…'}</div></div>`;
+  const r = await api('doi_chieu', chay ? { chay } : {});
+  if ($('#body') !== body) return;
+  if (!r.ok) { body.innerHTML = `<div class="panel bad">${esc(r.loi)}</div>`; return; }
+  const d = r.dem || {}, nhom = {};
+  (r.muc || []).forEach((m) => (nhom[m.nhom] = nhom[m.nhom] || []).push(m));
+  const thu = { '🔴': 0, '⚠️': 1, '✅': 2 };
+  body.innerHTML = `<div class="loc" style="margin-top:0"><h2 class="t" style="margin:0">Đối chiếu One với hệ cũ</h2><span class="sp"></span>
+      <label>Ngày kiểm<input type="date" class="o" id="dcng" value="${esc(r.ngay_kiem || truNgay(1))}"></label><button class="btn p" id="dcchay">Chạy lại ngay</button></div>
+    <p class="mut">${r.chua ? 'Chưa có lần đối chiếu nào — bấm Chạy lại ngay.' : `Lần ${esc(r.lan)} · kiểm số ngày ${esc(ddmmJ(String(r.ngay_kiem)))} · chạy lúc ${esc(String(r.luc).replace('T', ' ').slice(0, 16))}${r.giay ? ` · ${r.giay} giây` : ''}. Tự chạy 6h30 mỗi sáng (kiểm số ngày hôm qua).`}</p>
+    <div class="kpis"><div class="k"><small>Khớp</small><b class="ok">${d['✅'] || 0}</b></div><div class="k"><small>Để mắt</small><b class="warn">${d['⚠️'] || 0}</b></div><div class="k"><small>Lệch / lỗi</small><b class="${d['🔴'] ? 'bad' : 'ok'}">${d['🔴'] || 0}</b></div></div>
+    ${Object.keys(nhom).sort().map((n) => `<div class="panel"><h3>${esc(n)}</h3><div class="cuon"><table><thead><tr><th></th><th>Mục</th><th class="so">Hệ cũ</th><th class="so">One</th><th>Ghi chú</th></tr></thead><tbody>
+      ${nhom[n].sort((a, b) => thu[a.ket_qua] - thu[b.ket_qua]).map((m) => `<tr><td>${esc(m.ket_qua)}</td><td><b>${esc(m.muc)}</b></td><td class="so">${esc(m.cu)}</td><td class="so">${esc(m.moi)}</td><td class="mut">${esc(m.ghi_chu)}</td></tr>`).join('')}</tbody></table></div></div>`).join('')}
+    ${n3(r)}
+    ${(r.lich || []).length ? `<div class="panel"><h3>Các lần gần đây</h3><table><thead><tr><th>Lần</th><th>Ngày kiểm</th><th class="so">🔴</th><th class="so">⚠️</th></tr></thead><tbody>${r.lich.map((l) => `<tr><td>${esc(l.lan)}</td><td>${esc(ddmmJ(String(l.ngay_kiem)))}</td><td class="so ${l.do ? 'bad' : ''}">${l.do}</td><td class="so">${l.vang}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+  $('#dcchay').onclick = () => manDoiChieu(body, $('#dcng').value || truNgay(1));
+  function n3() { return '<p class="mut">Nhóm 3: cửa hàng · SL giao · SL đổi · doanh thu — tính từ Sheet hóa đơn cũ so với bảng chép trên One (doanh thu trừ thu hồi, giống app cũ).</p>'; }
 }

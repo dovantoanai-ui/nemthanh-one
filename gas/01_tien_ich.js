@@ -125,3 +125,14 @@ function demGhi_(k, o, giay) {
 /** Đổi "phiên bản dữ liệu" của 1 bảng → mọi đệm cũ của bảng đó tự bỏ. */
 function demBan_(tab) { return PropertiesService.getScriptProperties().getProperty('ONE_PB_' + tab) || '0'; }
 function demMoi_(tab) { PropertiesService.getScriptProperties().setProperty('ONE_PB_' + tab, String(Date.now())); }
+
+/** Tiền 1 dòng hóa đơn — GIỐNG app cũ (van-don-sale 12_data_ngay): Giao = cột Thành tiền đầu (trống → SL × giá cửa hàng);
+ *  Thu hồi = số âm đã điền (trừ vào doanh thu); Đổi / Tặng / Hủy = 0. */
+function tienHD_(r) {
+  var tt = bo_dau_(r.tinh_trang).replace(/\s+/g, '');
+  if (tt.indexOf('thuhoi') >= 0) return Math.min(0, soTien_(r.thanh_tien));
+  if (tt.indexOf('giao') < 0) return 0;
+  var t = soTien_(r.thanh_tien); if (t > 0) return t;
+  var sl = soTien_(r.so_luong), g = sl > 0 ? giaBan_(r.cua_hang, r.san_pham) : 0;
+  return g > 0 ? sl * g : 0;
+}

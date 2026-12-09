@@ -35,6 +35,7 @@ function xuLy_(p) {
     case 'crm_viec': return crmViec_(nv);
     case 'ha_tang': return haTang_(nv);
     case 'van_hanh': return vanHanh_(nv, p);
+    case 'doi_chieu': return doiChieuApi_(nv, p);
     case 'ds_mo_moi': if (!coQuyenPB_(nv, 'dieu-hanh')) return { ok: false, loi: 'Không có quyền.' }; return dsMoMoi_(p.thang);
     case 'ds_thanh_hoa': if (!coQuyenPB_(nv, 'dieu-hanh')) return { ok: false, loi: 'Không có quyền.' }; return dsThanhHoa_(p.thang);
     case 'ghi': return ghiMoi_(nv, p);

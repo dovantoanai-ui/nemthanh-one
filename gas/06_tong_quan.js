@@ -158,7 +158,8 @@ function tqKinhDoanh_() {
     if (r.tinh_trang === 'Giao' && ch) { if (!chCuoi[ch] || d > chCuoi[ch]) { chCuoi[ch] = d; chSale[ch] = s; } }
     if (d < dt) return;
     var o = sale[s] = sale[s] || { tien: 0, giao: 0, doi: 0, ch: {} };
-    if (r.tinh_trang === 'Giao') { var v = so_(r.thanh_tien); o.tien += v; o.giao += q; o.ch[ch] = 1; tongTien += v; slGiao += q; chThang[ch] = 1; }
+    var v = tienHD_(r); o.tien += v; tongTien += v;
+    if (r.tinh_trang === 'Giao') { o.giao += q; o.ch[ch] = 1; slGiao += q; chThang[ch] = 1; }
     if (r.tinh_trang === 'Doi') { o.doi += q; slDoi += q; }
   });
   var ghe = {}, gheNay = 0;
@@ -194,11 +195,11 @@ function tqGiaoVan_() {
     var d = ngayISO_(r.ngay); if (d < tu7) return;
     var g = r.nguoi_giao || '?';
     ngay[d] = ngay[d] || { hd: {}, tien: 0 }; if (r.inv_id) ngay[d].hd[r.inv_id] = 1;
-    if (r.tinh_trang === 'Giao') ngay[d].tien += so_(r.thanh_tien);
+    ngay[d].tien += tienHD_(r);
     if (d !== homNay && d !== homQua) return;
     var o = nguoi[g] = nguoi[g] || { nay: {}, qua: {}, tienNay: 0, tienQua: 0, doiNay: 0 };
-    if (d === homNay) { o.nay[r.inv_id] = 1; if (r.tinh_trang === 'Giao') o.tienNay += so_(r.thanh_tien); if (r.tinh_trang === 'Doi') o.doiNay += so_(r.so_luong); }
-    else { o.qua[r.inv_id] = 1; if (r.tinh_trang === 'Giao') o.tienQua += so_(r.thanh_tien); }
+    if (d === homNay) { o.nay[r.inv_id] = 1; o.tienNay += tienHD_(r); if (r.tinh_trang === 'Doi') o.doiNay += so_(r.so_luong); }
+    else { o.qua[r.inv_id] = 1; o.tienQua += tienHD_(r); }
   });
   var loiMo = {}; loi.forEach(function (r) { if (!/da sua|xong/.test(bo_dau_(r.trang_thai))) cong_(loiMo, r.nv || '?', 1); });
   var ccNay = {}; cc.forEach(function (r) { if (ngayISO_(r.ngay) !== homNay) return; var o = ccNay[r.nv] = ccNay[r.nv] || { vao: '', ra: '', cb: '' }; var gio = String(r.gio_cham_chuan).slice(11, 16); if (/vao/i.test(bo_dau_(r.kieu))) o.vao = o.vao || gio; else o.ra = gio; if (r.canh_bao) o.cb = r.canh_bao; });

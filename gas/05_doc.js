@@ -124,7 +124,7 @@ function homNayTinh_() {
     var d = ngayISO_(r.ngay); var o = theoNgay[d]; if (!o) return;
     if (r.inv_id) o.hd[r.inv_id] = 1;
     if (r.cua_hang) o.ch[r.cua_hang] = 1;
-    if (/giao/i.test(bo_dau_(r.tinh_trang))) o.tien += Number(r.thanh_tien) || 0;
+    o.tien += tienHD_(r);
   });
   var bay = ngay7.map(function (d) { var o = theoNgay[d]; return { ngay: d, so_hd: Object.keys(o.hd).length, so_ch: Object.keys(o.ch).length, tien_giao: o.tien }; });
   var cc = docBang_('NT6', 'cham_cong_gan_day').filter(function (r) { return ngayISO_(r.ngay) === nay; });

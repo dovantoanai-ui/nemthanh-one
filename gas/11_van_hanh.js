@@ -21,7 +21,7 @@ function vanHanh_(nv, p) {
   // QL chỉ xem khối của mình
   var khoi = String(p.khoi || '');
   if (nv.vai !== 'chu') { var toi = docBang_('NT1', 'nhan_vien').filter(function (x) { return x.id === nv.id; })[0]; if (toi && toi.khoi) khoi = toi.khoi; }
-  var khoa = ['vh2', ky, tu, den, khoi, nay, ['NT6.cham_cong_gan_day', 'NT3.hoa_don_gan_day', 'NT2.ghe_tham', 'NT4.san_luong', 'NT1.nhan_vien'].map(demBan_).join('.')].join('|');
+  var khoa = ['vh3', ky, tu, den, khoi, nay, ['NT6.cham_cong_gan_day', 'NT3.hoa_don_gan_day', 'NT2.ghe_tham', 'NT4.san_luong', 'NT1.nhan_vien'].map(demBan_).join('.')].join('|');
   var k = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, khoa)), dem = demLay_(k); if (dem) return dem;
 
   var ngays = []; for (var d = tu; d <= den; d = ngayCong_(d, 1)) ngays.push(d);
@@ -35,8 +35,8 @@ function vanHanh_(nv, p) {
     if (/vao/.test(kv)) { if (!x.vao || g < x.vao) x.vao = g; } else if (/ket|ra/.test(kv)) { if (g > x.ra) x.ra = g; }
   });
   docBang_('NT3', 'hoa_don_gan_day').forEach(function (r) {
-    var d = ngayISO_(r.ngay); if (!d || d < tu || d > den || !/giao/.test(bo_dau_(r.tinh_trang))) return;
-    var n = tim(r.nguoi_giao); if (!n || n.kieu !== 'giao') return; var x = o(n, d); x.ch[r.cua_hang] = 1; x.tien += soTien_(r.thanh_tien_2 || r.thanh_tien);
+    var d = ngayISO_(r.ngay), laGiao = /giao/.test(bo_dau_(r.tinh_trang)); if (!d || d < tu || d > den) return;
+    var n = tim(r.nguoi_giao); if (!n || n.kieu !== 'giao') return; var x = o(n, d); if (laGiao && r.cua_hang) x.ch[r.cua_hang] = 1; x.tien += tienHD_(r);
   });
   docBang_('NT2', 'ghe_tham').forEach(function (r) {
     var d = ngayISO_(r.ngay); if (!d || d < tu || d > den || String(r.trang_thai).toUpperCase() !== 'OK') return;

@@ -10,6 +10,7 @@ function chayDongBo(epTatCa) {
   var dangChay = p.getProperty('ONE_DB_DANG_CHAY');
   if (dangChay && Date.now() - Number(dangChay) < 6 * 60000) return 'đang có lượt khác chạy';
   p.setProperty('ONE_DB_DANG_CHAY', String(Date.now()));
+  try { damBaoLichDoiChieu_(); } catch (e) {}
   var ketQua = [];
   var log = tabMoi_('NT8', 'log_dong_bo');
   if (log.getLastRow() === 0) log.appendRow(['luc', 'viec', 'nguon_cu', 'dich_moi', 'so_dong', 'giay', 'loi', 'chi_tiet']);
