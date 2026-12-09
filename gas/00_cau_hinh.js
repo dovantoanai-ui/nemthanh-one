@@ -3,7 +3,7 @@
  * NGUYÊN TẮC: Sheet CŨ chỉ ĐỌC (openById + getValues). Mọi ghi chỉ vào 8 sổ NT mới.
  */
 var ONE = {
-  PHIEN_BAN: '0.8.0',
+  PHIEN_BAN: '0.9.0',
   SO: {            // 8 sổ mới (Drive "NemThanh One — Dữ liệu")
     NT1: '1zBmuqX3sWTAXopc05IHxMz05I9FfrqkA4jz56U7ptWU', // danh mục
     NT2: '1x3_FNwkOJ27bvIqPsbesrHYrug1sS-SeJpupPySkWSQ', // bán hàng
@@ -68,6 +68,7 @@ var DONG_BO = [
   { ma:'kpi_thang',   nguon:'VDS',    tab:'KPI_Thang',     so:'NT2', dich:'kpi_thang', kieu:'guong', phut:30 },
   { ma:'chuong_trinh',nguon:'VDS',    tab:'ChuongTrinh',   so:'NT2', dich:'chuong_trinh', kieu:'guong', phut:60 },
   { ma:'don_dat_hang',nguon:'PB',     tab:'DonDatHang',    so:'NT2', dich:'don_dat_hang', kieu:'guong', phut:10 },
+  { ma:'dot_mo_ma',   nguon:'VDS',    tab:'Dot_mo_ma',     so:'NT2', dich:'dot_mo_ma', kieu:'guong', phut:30 }, // doanh số mở mới (giao − thu hồi, không trừ đổi — anh chốt 07/12)
   // NT2 — CRM khách lẻ (chỉ đọc sổ so-khach-le)
   { ma:'crm_khach',   nguon:'CRM',    tab:'khach',         so:'NT2', dich:'crm_khach', kieu:'guong', phut:15 },
   { ma:'crm_don',     nguon:'CRM',    tab:'don',           so:'NT2', dich:'crm_don',   kieu:'guong', phut:15 },

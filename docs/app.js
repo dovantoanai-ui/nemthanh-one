@@ -20,7 +20,7 @@ const svg = (k) => `<svg viewBox="0 0 24 24" class="sv"><path d="${ICO[k] || ICO
 
 /* Menu mỗi phòng: [nhãn, loại màn, khóa bảng, chỉ Chủ?] */
 const MENU = {
-  'dieu-hanh': [['Hôm nay', 'hom_nay'], ['Việc', 'nhap', 'viec', 'viec_one'], ['Đề xuất', 'de_xuat'], ['Việc của tôi', 'viec_toi'], ['Sổ ngày', 'so_ngay'], ['Kế hoạch', 'bang', 'ke_hoach'],
+  'dieu-hanh': [['Hôm nay', 'hom_nay'], ['Doanh số mở mới', 'bao_cao', 'ds_mo_moi'], ['Doanh số Thanh Hóa', 'bao_cao', 'ds_thanh_hoa'], ['Việc', 'nhap', 'viec', 'viec_one'], ['Đề xuất', 'de_xuat'], ['Việc của tôi', 'viec_toi'], ['Sổ ngày', 'so_ngay'], ['Kế hoạch', 'bang', 'ke_hoach'],
     ['Cảnh báo', 'bang', 'canh_bao'], ['Nhận xét', 'bang', 'nhan_xet'], ['Chấm công', 'bang', 'cham_cong'], ['Đồng bộ dữ liệu', 'bang', 'log_dong_bo'], ['Danh mục', 'danh_muc', null, true], ['Hạ tầng', 'ha_tang', null, true]],
   'kinh-doanh': [['Tổng quan', 'tong_quan'], ['Đơn đặt (nhập mới)', 'nhap', 'don_dat_one', 'don_dat_one'], ['Ghé thăm (nhập mới)', 'nhap', 'ghe_tham_one', 'ghe_tham_one'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt', 'bang', 'don_dat_hang'], ['Đơn phát sinh', 'bang', 'don_phat_sinh'], ['Ghé thăm', 'bang', 'ghe_tham'],
     ['Cửa hàng', 'bang', 'cua_hang'], ['Nhật ký cửa hàng', 'bang', 'ch_nhat_ky'], ['KPI tháng', 'bang', 'kpi_thang']],
@@ -196,6 +196,7 @@ function chonMan(menu, i) {
   if (m[1] === 'so_ngay') return manSoNgay(body);
   if (m[1] === 'crm') return manCrm(body);
   if (m[1] === 'ha_tang') return manHaTang(body);
+  if (m[1] === 'bao_cao') return manBaoCao(body, m[0], m[2]);
   if (m[1] === 'crm_viec') return manCrmViec(body);
   return manBang(body, m[0], m[2]);
 }
@@ -255,7 +256,7 @@ function veBieu(b) { const mx = Math.max(1, ...b.cot); return `<div class="panel
 function veBangTQ(t) {
   const mx = t.thanh != null ? Math.max(1, ...t.dong.map((d) => Number(d[t.thanh]) || 0)) : 0;
   const o = (v, j) => (typeof v === 'number' ? (j === t.thanh ? `<td class="so tb"><i style="width:${Math.round((v / mx) * 100)}%"></i><span>${soVN(v)}</span></td>` : `<td class="so">${soVN(v)}</td>`) : `<td title="${esc(v)}">${esc(v)}</td>`);
-  return `<div class="panel ${t.thanh != null ? 'nho2' : 'rong'}"><h3>${esc(t.t)}</h3>${t.dong.length ? `<div class="cuon"><table><thead><tr>${t.cot.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.dong.map((d) => `<tr>${d.map(o).join('')}</tr>`).join('')}</tbody></table></div>` : '<div class="trong">Chưa có số.</div>'}${t.gc ? `<p class="mut">${esc(t.gc)}</p>` : ''}</div>`;
+  return `<div class="panel ${t.thanh != null && !t.rong ? 'nho2' : 'rong'}"><h3>${esc(t.t)}</h3>${t.dong.length ? `<div class="cuon"><table><thead><tr>${t.cot.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.dong.map((d) => `<tr>${d.map(o).join('')}</tr>`).join('')}</tbody></table></div>` : '<div class="trong">Chưa có số.</div>'}${t.gc ? `<p class="mut">${esc(t.gc)}</p>` : ''}</div>`;
 }
 const gtri = (v, k) => (k === 'tien' ? soVN(v) + ' đ' : typeof v === 'number' ? soVN(v) : esc(v));
 function veTongQuan(body, ten, r, cu) {
@@ -769,5 +770,18 @@ async function manHaTang(body) {
       <div class="panel"><h3>8 sổ dữ liệu mới (One ghi vào đây)</h3><div class="cuon"><table><thead><tr><th>Sổ</th><th>Bảng chép từ hệ cũ (lần chép cuối)</th><th>Bảng nhập trên One</th></tr></thead><tbody>
         ${r.moi.map((s) => `<tr><td>${lk(s.url, s.ten)}</td><td>${s.bang.map((b) => `<div title="${esc(b.tu)} · mỗi ${b.phut} phút"><b>${esc(b.ten)}</b> <span class="mut">← ${esc(b.tu)} · ${esc(b.cuoi)}</span></div>`).join('') || '<span class="mut">—</span>'}</td><td>${s.one.map(esc).join(', ') || '<span class="mut">—</span>'}</td></tr>`).join('')}</tbody></table></div></div>
       <div class="panel"><h3>Sheet hệ cũ (One chỉ ĐỌC, không ghi)</h3><table><tbody>${r.cu.map((s) => `<tr><td>${lk(s.url, s.ten)}</td><td class="mut">${s.so_viec} bảng được chép sang One</td></tr>`).join('')}</tbody></table></div>`;
+  });
+}
+
+/* ---------- BÁO CÁO DOANH SỐ (Điều hành): mở mới theo sale · Thanh Hóa ---------- */
+async function manBaoCao(body, ten, loai, thang) {
+  thang = thang || homNay().slice(0, 7);
+  const dang = S.dang;
+  await apiDem(loai, { thang }, (r, cu) => {
+    if ($('#body') !== body || S.dang !== dang) return;
+    veTongQuan(body, ten, r, cu);
+    const h = body.querySelector('h2.t'); if (!h) return;
+    h.outerHTML = `<div class="loc" style="margin-top:0"><h2 class="t" style="margin:0">${esc(ten)}</h2><span class="sp"></span><label>Tháng<input type="month" class="o" id="bcth" value="${esc(thang)}"></label></div>`;
+    $('#bcth').onchange = () => manBaoCao(body, ten, loai, $('#bcth').value);
   });
 }
