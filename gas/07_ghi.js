@@ -81,7 +81,21 @@ var GHI = {
   phan_hoi_one: { so: 'NT2', tab: 'phan_hoi_one', pb: ['cskh', 'kinh-doanh'], vai: ['chu', 'ql', 'nv'], tienTo: 'PH',
     cot: ['ma', 'tao_luc', 'nguoi_tao', 'ngay', 'khach', 'kenh', 'noi_dung', 'muc_do', 'xu_ly', 'trang_thai', 'sua_luc', 'sua_boi'],
     nhap: { ngay: 'ngay', khach: 'chu', kenh: ['Điện thoại', 'Zalo', 'Messenger', 'Tại cửa hàng', 'Khác'], noi_dung: 'chu', muc_do: ['Thường', 'Gấp'], xu_ly: 'chu?' },
-    sua: { trang_thai: ['Mới', 'Đang xử lý', 'Đã xong'], xu_ly: 'chu?' }, mac_dinh: { trang_thai: 'Mới' } }
+    sua: { trang_thai: ['Mới', 'Đang xử lý', 'Đã xong'], xu_ly: 'chu?' }, mac_dinh: { trang_thai: 'Mới' } },
+  // CRM khách lẻ: ghi trên One (sổ CRM cũ chỉ đọc)
+  khach_one: { so: 'NT2', tab: 'khach_one', pb: ['cskh'], vai: ['chu', 'ql', 'nv'], tienTo: 'KH',
+    cot: ['ma', 'tao_luc', 'nguoi_tao', 'sdt', 'ten_goi', 'xung_ho', 'dia_chi', 'khu_vuc', 'nguon', 'ghi_chu', 'trang_thai', 'sua_luc', 'sua_boi'],
+    nhap: { sdt: 'sdt', ten_goi: 'chu', xung_ho: ['anh/chị', 'anh', 'chị'], dia_chi: 'chu?', khu_vuc: ['Hà Nội', 'Thanh Hóa', 'Khác'], nguon: ['Messenger', 'Zalo', 'Điện thoại', 'TikTok', 'Shopee', 'Giới thiệu', 'Khác'], ghi_chu: 'chu?' },
+    sua: { trang_thai: ['Hiệu lực', 'Đã hủy'], ten_goi: 'chu', dia_chi: 'chu?', ghi_chu: 'chu?' }, mac_dinh: { trang_thai: 'Hiệu lực' } },
+  don_le_one: { so: 'NT2', tab: 'don_le_one', pb: ['cskh'], vai: ['chu', 'ql', 'nv'], tienTo: 'DL',
+    cot: ['ma', 'tao_luc', 'nguoi_tao', 'ngay', 'sdt', 'kenh', 'san_pham', 'so_luong', 'tong_tien', 'thanh_toan', 'dia_chi_giao', 'ghi_chu', 'trang_thai', 'sua_luc', 'sua_boi'],
+    nhap: { ngay: 'ngay', sdt: 'sdt', kenh: ['Messenger', 'Zalo', 'Điện thoại', 'Tại cửa hàng', 'Khác'], tong_tien: 'tien', thanh_toan: ['Chưa thanh toán', 'Chuyển khoản', 'Tiền mặt / COD'], dia_chi_giao: 'chu?', ghi_chu: 'chu?' },
+    dongSP: { so_luong: 'so' },
+    sua: { trang_thai: ['Mới', 'Đã giao', 'Hủy'], thanh_toan: ['Chưa thanh toán', 'Chuyển khoản', 'Tiền mặt / COD'], ghi_chu: 'chu?' }, mac_dinh: { trang_thai: 'Mới' } },
+  cham_soc_one: { so: 'NT2', tab: 'cham_soc_one', pb: ['cskh'], vai: ['chu', 'ql', 'nv'], tienTo: 'CS',
+    cot: ['ma', 'tao_luc', 'nguoi_tao', 'ngay', 'sdt', 'kenh', 'ket_qua', 'y_kien', 'hen_ngay', 'viec_id', 'trang_thai', 'sua_luc', 'sua_boi'],
+    nhap: { ngay: 'ngay', sdt: 'sdt', kenh: ['Zalo', 'Điện thoại', 'Messenger', 'Khác'], ket_qua: ['Đã liên hệ', 'Có đơn', 'Hẹn lại', 'Không nghe máy', 'Không mua nữa', 'Bỏ qua'], y_kien: 'chu?', hen_ngay: 'ngay?', viec_id: 'chu?' },
+    sua: { trang_thai: ['Hiệu lực', 'Đã hủy'], y_kien: 'chu?' }, mac_dinh: { trang_thai: 'Hiệu lực' } }
 };
 
 function coQuyenSua_(nv, g) {
@@ -99,6 +113,7 @@ function kiemGT_(ten, luat, v) {
   v = v == null ? '' : String(v).trim();
   if (Array.isArray(luat)) { if (luat.indexOf(v) < 0) throw new Error('"' + ten + '" phải là: ' + luat.join(' / ')); return v; }
   if (luat === 'chu?') return v.slice(0, 500);
+  if (luat === 'sdt') { var so = chuanSdt_(v); if (!/^0\d{9,10}$/.test(so)) throw new Error('"' + ten + '" phải là số điện thoại 10–11 số'); return so; }
   if (luat === 'ngay?') { if (!v) return ''; var d0 = ngayISO_(v); if (!d0) throw new Error('"' + ten + '" phải là ngày'); return d0; }
   if (!v) throw new Error('Thiếu "' + ten + '"');
   if (luat === 'chu') return v.slice(0, 500);
@@ -109,6 +124,9 @@ function kiemGT_(ten, luat, v) {
   if (luat === 'sp') { if (dsSanPham_().indexOf(v) < 0) throw new Error('Sản phẩm "' + v + '" không có trong danh mục'); return v; }
   return v;
 }
+
+/** SĐT về dạng 0xxxxxxxxx (bỏ dấu cách, chấm, +84). */
+function chuanSdt_(v) { var s = String(v || '').replace(/[^\d+]/g, ''); if (s.indexOf('+84') === 0) s = '0' + s.slice(3); else if (/^84\d{9}$/.test(s)) s = '0' + s.slice(2); else if (/^\d{9}$/.test(s)) s = '0' + s; return s; }
 
 function dsSanPham_() {
   return docBang_('NT1', 'san_pham').map(function (r) { return String(r.ten_san_pham || r.ten_misa || '').trim(); }).filter(String);

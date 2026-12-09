@@ -3,7 +3,7 @@
  * NGUYÊN TẮC: Sheet CŨ chỉ ĐỌC (openById + getValues). Mọi ghi chỉ vào 8 sổ NT mới.
  */
 var ONE = {
-  PHIEN_BAN: '0.6.0',
+  PHIEN_BAN: '0.7.0',
   SO: {            // 8 sổ mới (Drive "NemThanh One — Dữ liệu")
     NT1: '1zBmuqX3sWTAXopc05IHxMz05I9FfrqkA4jz56U7ptWU', // danh mục
     NT2: '1x3_FNwkOJ27bvIqPsbesrHYrug1sS-SeJpupPySkWSQ', // bán hàng
@@ -23,7 +23,8 @@ var ONE = {
     PB:     '199cIkm-rOWulw_iuMRF_OKnHosMAhN_VtHgFBiXfQVw',
     HGV:    '1oo-VACPY0uSc8nMBgMOKi3LxsHuU4jIvDNv4BoSQE0A',
     KT_TELE:'14FXAHwMi2grlgzdytt_Av4mKXg0dNinwVGCcdVM8bCs',
-    MISA:   '1RQkZK7XrUBQL0nsfXvT4f6gHQIDWc24s5CnzPAJ2emw'
+    MISA:   '1RQkZK7XrUBQL0nsfXvT4f6gHQIDWc24s5CnzPAJ2emw',
+    CRM:    '1eIbbqqTukW1XKmJcWsSA4BCsq_SxhwWowroRci0rS8s'  // so-khach-le (CRM khách lẻ)
   },
   PHIEN_GIO: 12,        // phiên đăng nhập 12 giờ
   SAI_TOI_DA: 8,        // sai PIN 8 lần → khóa 10 phút
@@ -66,6 +67,13 @@ var DONG_BO = [
   { ma:'kpi_thang',   nguon:'VDS',    tab:'KPI_Thang',     so:'NT2', dich:'kpi_thang', kieu:'guong', phut:30 },
   { ma:'chuong_trinh',nguon:'VDS',    tab:'ChuongTrinh',   so:'NT2', dich:'chuong_trinh', kieu:'guong', phut:60 },
   { ma:'don_dat_hang',nguon:'PB',     tab:'DonDatHang',    so:'NT2', dich:'don_dat_hang', kieu:'guong', phut:10 },
+  // NT2 — CRM khách lẻ (chỉ đọc sổ so-khach-le)
+  { ma:'crm_khach',   nguon:'CRM',    tab:'khach',         so:'NT2', dich:'crm_khach', kieu:'guong', phut:15 },
+  { ma:'crm_don',     nguon:'CRM',    tab:'don',           so:'NT2', dich:'crm_don',   kieu:'guong', phut:15 },
+  { ma:'crm_don_cu',  nguon:'CRM',    tab:'don_cu',        so:'NT2', dich:'crm_don_cu', kieu:'guong', phut:240 },
+  { ma:'crm_cham_soc',nguon:'CRM',    tab:'cham_soc',      so:'NT2', dich:'crm_cham_soc', kieu:'guong', phut:15 },
+  { ma:'crm_viec',    nguon:'CRM',    tab:'viec_hom_nay',  so:'NT2', dich:'crm_viec', kieu:'guong', phut:15 },
+  { ma:'crm_hang_cho_mess',nguon:'CRM',tab:'HangChoMess',  so:'NT2', dich:'crm_hang_cho_mess', kieu:'guong', phut:15 },
   // NT3 giao vận
   { ma:'hoa_don',     nguon:'VDS',    tab:'HoaDon',        so:'NT3', dich:'hoa_don',   kieu:'guong', phut:15, ganDay:'ngay', chiGanDay:true }, // 54k dòng: chỉ chép 62 ngày gần đây (lịch sử ở Sheet cũ),
   { ma:'loi_hoa_don', nguon:'VDS',    tab:'LoiHoaDon',     so:'NT3', dich:'loi_hoa_don', kieu:'guong', phut:10 },

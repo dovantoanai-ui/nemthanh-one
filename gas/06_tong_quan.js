@@ -8,7 +8,7 @@ var TQ_NGUON = {
   'ke-toan':    ['NT5.quy_tien_mat', 'NT5.so_quy_hn', 'NT5.de_xuat_chi', 'NT3.hoa_don_gan_day'],
   'kinh-doanh': ['NT3.hoa_don_gan_day', 'NT2.ghe_tham', 'NT2.don_dat_hang'],
   'giao-van':   ['NT3.hoa_don_gan_day', 'NT3.loi_hoa_don', 'NT6.cham_cong_gan_day'],
-  'cskh':       ['NT2.ch_nhat_ky', 'NT3.hoa_don_gan_day']
+  'cskh':       ['NT2.crm_khach', 'NT2.crm_don', 'NT2.crm_viec', 'NT2.crm_hang_cho_mess', 'NT2.khach_one', 'NT2.don_le_one', 'NT2.cham_soc_one']
 };
 
 function tongQuan_(nv, pb) {
@@ -218,14 +218,4 @@ function tqGiaoVan_() {
     ]
   };
 }
-
-/* ---------- CSKH ---------- */
-function tqCskh_() {
-  var nk = bang_('NT2', 'ch_nhat_ky');
-  var cot = Object.keys(nk[0] || {}).filter(function (c) { return c.charAt(0) !== '_'; }).slice(0, 7);
-  return {
-    the: [{ n: 'Dòng nhật ký cửa hàng', v: nk.length }],
-    bang: [{ t: 'Nhật ký cửa hàng mới nhất', cot: cot, dong: nk.slice(-30).reverse().map(function (r) { return cot.map(function (c) { return r[c]; }); }) }],
-    gc: 'Khách lẻ / Messenger chưa nối vào sổ mới (CRM khách lẻ vẫn ở hệ cũ).'
-  };
-}
+/* CSKH: tqCskh_ ở 08_crm.js */

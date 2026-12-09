@@ -19,7 +19,7 @@ const svg = (k) => `<svg viewBox="0 0 24 24" class="sv"><path d="${ICO[k] || ICO
 
 /* Menu mỗi phòng: [nhãn, loại màn, khóa bảng, chỉ Chủ?] */
 const MENU = {
-  'dieu-hanh': [['Hôm nay', 'hom_nay'], ['Việc', 'nhap', 'viec', 'viec_one'], ['Đề xuất', 'de_xuat'], ['Việc của tôi', 'viec_toi'], ['Sổ ngày', 'so_ngay'], ['Kế hoạch', 'bang', 'ke_hoach'],
+  'dieu-hanh': [['Hôm nay', 'hom_nay'], ['Việc', 'nhap', 'viec', 'viec_one'], ['Đề xuất', 'de_xuat'], ['Việc của tôi', 'viec_toi'], ['Sổ ngày', 'so_ngay'], ['Khách lẻ (CRM)', 'crm'], ['Kế hoạch', 'bang', 'ke_hoach'],
     ['Cảnh báo', 'bang', 'canh_bao'], ['Nhận xét', 'bang', 'nhan_xet'], ['Chấm công', 'bang', 'cham_cong'], ['Đồng bộ dữ liệu', 'bang', 'log_dong_bo'], ['Danh mục', 'danh_muc', null, true]],
   'kinh-doanh': [['Tổng quan', 'tong_quan'], ['Đơn đặt (nhập mới)', 'nhap', 'don_dat_one', 'don_dat_one'], ['Ghé thăm (nhập mới)', 'nhap', 'ghe_tham_one', 'ghe_tham_one'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt', 'bang', 'don_dat_hang'], ['Đơn phát sinh', 'bang', 'don_phat_sinh'], ['Ghé thăm', 'bang', 'ghe_tham'],
     ['Cửa hàng', 'bang', 'cua_hang'], ['Nhật ký cửa hàng', 'bang', 'ch_nhat_ky'], ['KPI tháng', 'bang', 'kpi_thang']],
@@ -29,7 +29,8 @@ const MENU = {
     ['Gửi Hà Nội', 'bang', 'gui_ha_noi'], ['Bán lẻ Thanh Hóa', 'bang', 'ban_le_th'], ['Chấm công', 'bang', 'cham_cong']],
   'ke-toan': [['Tổng quan', 'tong_quan'], ['Sổ quỹ (nhập mới)', 'nhap', 'so_quy_one', 'so_quy_one'], ['Thu tiền CH (xác nhận)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đề xuất chi (duyệt)', 'nhap', 'de_xuat_chi_one', 'de_xuat_chi_one'], ['Hóa đơn giao trên One', 'nhap', 'hoa_don_one', 'hoa_don_one'], ['Công nợ – giao dịch', 'bang', 'cong_no_giao_dich'], ['Sổ quỹ HN', 'bang', 'so_quy_hn'], ['Quỹ tiền mặt', 'bang', 'quy_tien_mat'],
     ['Đề xuất chi', 'bang', 'de_xuat_chi'], ['Hóa đơn', 'bang', 'hoa_don'], ['Chấm công', 'bang', 'cham_cong']],
-  'cskh': [['Tổng quan', 'tong_quan'], ['Phản hồi khách (nhập mới)', 'nhap', 'phan_hoi_one', 'phan_hoi_one'], ['Nhật ký cửa hàng', 'bang', 'ch_nhat_ky'], ['Cửa hàng', 'bang', 'cua_hang'], ['Chấm công', 'bang', 'cham_cong']]
+  'cskh': [['Tổng quan', 'tong_quan'], ['Khách hàng', 'crm'], ['Việc chăm sóc', 'crm_viec'], ['Ghi chăm sóc (nhập mới)', 'nhap', 'cham_soc_one', 'cham_soc_one'], ['Đơn khách lẻ (nhập mới)', 'nhap', 'don_le_one', 'don_le_one'],
+    ['Khách mới (nhập mới)', 'nhap', 'khach_one', 'khach_one'], ['Phản hồi khách (nhập mới)', 'nhap', 'phan_hoi_one', 'phan_hoi_one'], ['Đơn khách lẻ (CRM)', 'bang', 'crm_don'], ['Lịch sử chăm sóc (CRM)', 'bang', 'crm_cham_soc'], ['Hàng chờ Messenger', 'bang', 'crm_hang_cho_mess'], ['Nhật ký cửa hàng', 'bang', 'ch_nhat_ky'], ['Cửa hàng', 'bang', 'cua_hang'], ['Chấm công', 'bang', 'cham_cong']]
 };
 Object.keys(MENU).forEach((k) => { if (k !== 'ke-toan') MENU[k].push(['Đề xuất chi', 'nhap', 'de_xuat_chi_one', 'de_xuat_chi_one']); if (k !== 'dieu-hanh') MENU[k].splice(1, 0, ['Việc của tôi', 'viec_toi'], ['Sổ ngày', 'so_ngay']); });
 MENU['kinh-doanh'].push(['Phản hồi khách', 'nhap', 'phan_hoi_one', 'phan_hoi_one']);
@@ -191,6 +192,8 @@ function chonMan(menu, i) {
   if (m[1] === 'de_xuat') return manDeXuat(body);
   if (m[1] === 'viec_toi') return manViecToi(body);
   if (m[1] === 'so_ngay') return manSoNgay(body);
+  if (m[1] === 'crm') return manCrm(body);
+  if (m[1] === 'crm_viec') return manCrmViec(body);
   return manBang(body, m[0], m[2]);
 }
 
@@ -285,7 +288,20 @@ const FORM = {
     sua: [['trang_thai', 'Trạng thái', ['Hiệu lực', 'Đã hủy']], ['thanh_toan', 'Thanh toán', ['Chưa thanh toán', 'Đã thanh toán']], ['ghi_chu', 'Ghi chú', 'chu?']] },
   phan_hoi_one: { nut: '+ Phản hồi khách', ai: ['chu', 'ql', 'nv'],
     them: [['ngay', 'Ngày', 'ngay'], ['khach', 'Khách (tên / SĐT)', 'chu'], ['kenh', 'Kênh', ['Điện thoại', 'Zalo', 'Messenger', 'Tại cửa hàng', 'Khác']], ['noi_dung', 'Nội dung', 'vb'], ['muc_do', 'Mức độ', ['Thường', 'Gấp']], ['xu_ly', 'Đã xử lý thế nào', 'chu?']],
-    sua: [['trang_thai', 'Trạng thái', ['Mới', 'Đang xử lý', 'Đã xong']], ['xu_ly', 'Đã xử lý thế nào', 'chu?']] }
+    sua: [['trang_thai', 'Trạng thái', ['Mới', 'Đang xử lý', 'Đã xong']], ['xu_ly', 'Đã xử lý thế nào', 'chu?']] },
+  khach_one: { nut: '+ Khách mới', ai: ['chu', 'ql', 'nv'],
+    them: [['sdt', 'Số điện thoại', 'sdt'], ['ten_goi', 'Tên gọi', 'chu'], ['xung_ho', 'Xưng hô', ['anh/chị', 'anh', 'chị']], ['dia_chi', 'Địa chỉ', 'chu?'], ['khu_vuc', 'Khu vực', ['Hà Nội', 'Thanh Hóa', 'Khác']],
+      ['nguon', 'Biết đến qua', ['Messenger', 'Zalo', 'Điện thoại', 'TikTok', 'Shopee', 'Giới thiệu', 'Khác']], ['ghi_chu', 'Ghi chú', 'chu?']],
+    sua: [['trang_thai', 'Trạng thái', ['Hiệu lực', 'Đã hủy']], ['ten_goi', 'Tên gọi', 'chu'], ['dia_chi', 'Địa chỉ', 'chu?'], ['ghi_chu', 'Ghi chú', 'chu?']] },
+  don_le_one: { nut: '+ Đơn khách lẻ', ai: ['chu', 'ql', 'nv'],
+    them: [['ngay', 'Ngày', 'ngay'], ['sdt', 'SĐT khách', 'sdt'], ['kenh', 'Kênh chốt', ['Messenger', 'Zalo', 'Điện thoại', 'Tại cửa hàng', 'Khác']], ['tong_tien', 'Tổng tiền đơn (đ)', 'tien'],
+      ['thanh_toan', 'Thanh toán', ['Chưa thanh toán', 'Chuyển khoản', 'Tiền mặt / COD']], ['dia_chi_giao', 'Địa chỉ giao', 'chu?'], ['ghi_chu', 'Ghi chú', 'chu?']],
+    dongSP: [['so_luong', 'SL', 'so']],
+    sua: [['trang_thai', 'Trạng thái', ['Mới', 'Đã giao', 'Hủy']], ['thanh_toan', 'Thanh toán', ['Chưa thanh toán', 'Chuyển khoản', 'Tiền mặt / COD']], ['ghi_chu', 'Ghi chú', 'chu?']] },
+  cham_soc_one: { nut: '+ Ghi chăm sóc', ai: ['chu', 'ql', 'nv'],
+    them: [['ngay', 'Ngày', 'ngay'], ['sdt', 'SĐT khách', 'sdt'], ['kenh', 'Kênh', ['Zalo', 'Điện thoại', 'Messenger', 'Khác']], ['ket_qua', 'Kết quả', ['Đã liên hệ', 'Có đơn', 'Hẹn lại', 'Không nghe máy', 'Không mua nữa', 'Bỏ qua']],
+      ['y_kien', 'Khách nói gì', 'vb?'], ['hen_ngay', 'Hẹn ngày (nếu có)', 'ngay?']],
+    sua: [['trang_thai', 'Trạng thái', ['Hiệu lực', 'Đã hủy']], ['y_kien', 'Khách nói gì', 'chu?']] }
 };
 function dongSPHtml(f, x) {
   return `<div class="dsp">${oNhapGon(['san_pham', 'Sản phẩm', 'sp'], x && x.san_pham)}${f.dongSP.map((c) => oNhapGon(c, x && x[c[0]])).join('')}<button class="btn nho" type="button" onclick="this.parentNode.remove()">✕</button></div>`;
@@ -302,7 +318,9 @@ function oNhap(f, gt) {
   else if (kieu === 'tien') o = `<input class="o" inputmode="numeric" data-k="${k}" value="${esc(v)}" placeholder="vd 1500000" oninput="this.nextElementSibling&&(this.nextElementSibling.textContent=(Number(this.value.replace(/\\D/g,''))||0).toLocaleString('vi-VN')+' đ')"><small class="mut"></small>`;
   else if (kieu === 'ngay') o = `<input type="date" class="o" data-k="${k}" value="${esc(String(v).slice(0, 10) || homNay())}">`;
   else if (kieu === 'so') o = `<input type="number" inputmode="decimal" min="0" step="any" class="o" data-k="${k}" value="${esc(v)}">`;
-  else if (kieu === 'vb') o = `<textarea class="o" rows="3" data-k="${k}">${esc(v)}</textarea>`;
+  else if (kieu === 'sdt') o = `<input class="o" type="tel" inputmode="tel" data-k="${k}" value="${esc(v)}" placeholder="09xx xxx xxx">`;
+  else if (kieu === 'ngay?') o = `<input type="date" class="o" data-k="${k}" value="${esc(String(v).slice(0, 10))}">`;
+  else if (kieu === 'vb' || kieu === 'vb?') o = `<textarea class="o" rows="3" data-k="${k}">${esc(v)}</textarea>`;
   else o = `<input class="o" data-k="${k}" value="${esc(v)}">`;
   return `<label>${esc(nhan)}${String(kieu).endsWith('?') ? '' : ' *'}</label>${o}`;
 }
@@ -317,24 +335,29 @@ async function manNhap(body, ten, bangDoc, bangGhi) {
   const f = FORM[bangGhi];
   const duocGhi = f && f.ai.includes(S.toi.vai);
   body.innerHTML = `<div class="loc" style="margin-top:0"><h2 class="t" style="margin:0">${esc(ten)}</h2><span class="sp"></span>${bangDoc === 'viec' ? `<button class="btn" id="kb">${S.kanban ? 'Xem bảng' : 'Xem kanban'}</button>` : ''}${duocGhi ? `<button class="btn o" id="them">${esc(f.nut)}</button>` : ''}</div><div id="ds"><div class="tai">Đang tải…</div></div>`;
-  const moForm = async (gt, loi) => {
-    await dsChon();
-    const ct = (gt && gt.chi_tiet && gt.chi_tiet.length) ? gt.chi_tiet : [null, null, null];
-    hop(`<h3>${esc(f.nut.replace('+ ', ''))}</h3>${f.them.map((x) => oNhap(x, gt && gt[x[0]])).join('')}${f.them.some((x) => x[2] === 'ch') ? dlCH() : ''}
-      ${f.dongSP ? `<label>Sản phẩm *</label><div id="dsps">${ct.map((x) => dongSPHtml(f, x)).join('')}</div><button class="btn nho" type="button" id="themsp">+ Thêm dòng</button>` : ''}
-      <div class="loi" id="hl">${esc(loi || '')}</div><div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="hok">Lưu</button></div>`);
-    if (f.dongSP) $('#themsp').onclick = () => $('#dsps').insertAdjacentHTML('beforeend', dongSPHtml(f));
-    $('#hok').onclick = async () => {
-      const dong = layForm();
-      dongHop(); bao('Đang lưu…'); // đóng ngay, lưu ngầm; lỗi thì mở lại form kèm dữ liệu
-      const r = await api('ghi', { bang: bangGhi, dong });
-      if (!r.ok) return moForm(dong, r.loi);
-      bao('Đã lưu ' + r.ma + (r.so_dong > 1 ? ` (${r.so_dong} dòng)` : '') + (r.tong_tien ? ` · ${soVN(r.tong_tien)} đ` : '') + (r.thieu_gia && r.thieu_gia.length ? ` · CHƯA có giá: ${r.thieu_gia.join(', ')}` : '')); if ($('#ds')) veDsNhap(bangDoc, bangGhi);
-    };
-  };
+  const moForm = (gt, loi) => moFormGhi(bangGhi, gt, loi, () => { if ($('#ds')) veDsNhap(bangDoc, bangGhi); });
   if (duocGhi) $('#them').onclick = () => moForm();
   if ($('#kb')) $('#kb').onclick = () => { S.kanban = !S.kanban; manNhap(body, ten, bangDoc, bangGhi); };
   veDsNhap(bangDoc, bangGhi);
+}
+/* Form ghi mới dùng chung (màn nhập + hồ sơ khách). gt = giá trị điền sẵn; xong = gọi sau khi lưu được. */
+async function moFormGhi(bangGhi, gt, loi, xong) {
+  const f = FORM[bangGhi];
+  await dsChon();
+  const ct = (gt && gt.chi_tiet && gt.chi_tiet.length) ? gt.chi_tiet : [null, null, null];
+  hop(`<h3>${esc(f.nut.replace('+ ', ''))}</h3>${f.them.map((x) => oNhap(x, gt && gt[x[0]])).join('')}${f.them.some((x) => x[2] === 'ch') ? dlCH() : ''}
+    ${f.dongSP ? `<label>Sản phẩm *</label><div id="dsps">${ct.map((x) => dongSPHtml(f, x)).join('')}</div><button class="btn nho" type="button" id="themsp">+ Thêm dòng</button>` : ''}
+    ${(gt && gt._an) ? Object.keys(gt._an).map((k) => `<input type="hidden" data-k="${esc(k)}" value="${esc(gt._an[k])}">`).join('') : ''}
+    <div class="loi" id="hl">${esc(loi || '')}</div><div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="hok">Lưu</button></div>`);
+  if (f.dongSP) $('#themsp').onclick = () => $('#dsps').insertAdjacentHTML('beforeend', dongSPHtml(f));
+  $('#hok').onclick = async () => {
+    const dong = layForm();
+    dongHop(); bao('Đang lưu…'); // đóng ngay, lưu ngầm; lỗi thì mở lại form kèm dữ liệu
+    const r = await api('ghi', { bang: bangGhi, dong });
+    if (!r.ok) { const an = gt && gt._an; return moFormGhi(bangGhi, Object.assign({}, dong, an ? { _an: an } : {}), r.loi, xong); }
+    bao('Đã lưu ' + r.ma + (r.so_dong > 1 ? ` (${r.so_dong} dòng)` : '') + (r.tong_tien ? ` · ${soVN(r.tong_tien)} đ` : '') + (r.thieu_gia && r.thieu_gia.length ? ` · CHƯA có giá: ${r.thieu_gia.join(', ')}` : ''));
+    if (xong) xong(r);
+  };
 }
 async function veDsNhap(bangDoc, bangGhi) {
   const f = FORM[bangGhi];
@@ -583,3 +606,60 @@ function suaPB(p) {
 
 Object.assign(window, { manDangNhap, doiPin, thoat, batDau, moPB, dongHop });
 S.tok ? batDau() : manDangNhap();
+
+/* ---------- CRM KHÁCH LẺ (CSKH) ---------- */
+const HANG = { kim_cuong: 'Kim cương', bach_kim: 'Bạch kim', vang: 'Vàng' };
+const hangTag = (h) => (HANG[h] ? `<span class="st s1">${HANG[h]}</span>` : '');
+async function manCrm(body, tim) {
+  tim = tim || '';
+  body.innerHTML = `<div class="loc" style="margin-top:0"><h2 class="t" style="margin:0">Khách hàng</h2><span class="sp"></span><button class="btn o" id="khm">+ Khách mới</button></div>
+    <div class="loc"><label style="flex:1">Tìm theo SĐT hoặc tên<input class="o" id="ctim" value="${esc(tim)}" placeholder="vd 0912 hoặc Lan"></label><button class="btn p" id="ctimb">Tìm</button></div><div id="ckq" class="panel"><div class="tai">Đang tải…</div></div>`;
+  const chay = () => manCrm(body, $('#ctim').value.trim());
+  $('#ctimb').onclick = chay; $('#ctim').onkeydown = (e) => e.key === 'Enter' && chay();
+  $('#khm').onclick = () => moFormGhi('khach_one', { sdt: /^\d/.test(tim) ? tim : '' }, '', (r) => manCrm(body, tim));
+  await apiDem('crm_tim', { tim }, (r, cu) => {
+    const kq = $('#ckq'); if (!kq) return;
+    if (!r.ok) { kq.innerHTML = `<div class="trong bad">${esc(r.loi)}</div>`; return; }
+    if (!r.ds.length) { kq.innerHTML = `<div class="trong">Không thấy khách nào${tim ? ` khớp "${esc(tim)}"` : ''}. Bấm "+ Khách mới" để thêm.</div>`; return; }
+    kq.innerHTML = `<p class="mut">${cu ? '<span class="st s4">đang cập nhật…</span> ' : ''}${tim ? `${soVN(r.tong)} khách khớp` : `30 khách mua gần nhất`} · danh bạ ${soVN(r.tong_khach)} khách${r.tong > r.ds.length ? ' · hiện 30 đầu' : ''}</p>
+      <div class="cuon"><table><thead><tr><th>Khách</th><th>SĐT</th><th>Hạng</th><th class="so">Lần mua</th><th>Mua cuối</th><th class="so">Tổng chi</th><th>Khu vực</th></tr></thead><tbody>
+      ${r.ds.map((x, i) => `<tr class="bam" data-c="${i}"><td><b>${esc(x.ten || '(chưa tên)')}</b>${x.nguon === 'One' ? ' <span class="st s4">One</span>' : ''}</td><td>${esc(x.sdt)}</td><td>${hangTag(x.hang)}</td><td class="so">${soVN(x.so_lan_mua)}</td><td>${esc(x.lan_mua_cuoi)}</td><td class="so">${soVN(x.tong_chi)}</td><td>${esc(x.khu_vuc)}</td></tr>`).join('')}</tbody></table></div>`;
+    kq.querySelectorAll('[data-c]').forEach((t) => (t.onclick = () => manHoSoKhach(body, r.ds[Number(t.dataset.c)].sdt, () => manCrm(body, tim))));
+  });
+}
+const NHAN_TT = { ten_goi: 'Tên gọi', xung_ho: 'Xưng hô', dia_chi: 'Địa chỉ', khu_vuc: 'Khu vực', hang: 'Hạng', so_lan_mua: 'Số lần mua', tong_chi: 'Tổng chi', lan_mua_dau: 'Mua lần đầu',
+  lan_mua_cuoi: 'Mua lần cuối', sp_hay_mua: 'SP hay mua', nguon_dau: 'Nguồn đầu', nguon: 'Nguồn', zalo: 'Zalo', ten_zalo: 'Tên Zalo', nv_phu_trach: 'NV phụ trách', hen_ngay: 'Hẹn ngày', ghi_chu: 'Ghi chú' };
+async function manHoSoKhach(body, sdt, quayLai) {
+  body.innerHTML = '<div class="tai">Đang mở hồ sơ…</div>';
+  const ve = (r, cu) => {
+    if (!r.ok) { body.innerHTML = `<div class="panel bad">${esc(r.loi)}</div><button class="btn" id="ql">← Quay lại</button>`; $('#ql').onclick = quayLai; return; }
+    const tt = r.thong_tin;
+    const gtTT = (k, v) => (k === 'hang' ? (HANG[v] || esc(v)) : k === 'tong_chi' ? soVN(v) + ' đ' : esc(v));
+    body.innerHTML = `<div class="loc" style="margin-top:0"><button class="btn" id="ql">← Danh sách</button><h2 class="t" style="margin:0">${esc(tt.ten_goi || sdt)} ${hangTag(tt.hang)}</h2><span class="sp"></span>
+        <button class="btn" id="hcs">+ Ghi chăm sóc</button><button class="btn o" id="hdon">+ Đơn mới</button></div>
+      <p class="mut">${cu ? '<span class="st s4">đang cập nhật…</span> ' : ''}SĐT ${esc(r.sdt)} · hồ sơ từ ${r.nguon === 'CRM' ? 'CRM khách lẻ' : 'One (khách thêm mới)'}</p>
+      <div class="two"><div class="panel"><h3>Thông tin</h3><table><tbody>${Object.keys(tt).map((k) => `<tr><td class="mut">${esc(NHAN_TT[k] || k)}</td><td>${gtTT(k, tt[k])}</td></tr>`).join('')}</tbody></table></div>
+        <div class="panel"><h3>Việc chăm sóc đang mở (${r.viec.length})</h3>${r.viec.length ? r.viec.map((v, i) => `<div class="kthe"><b>${esc(v.loai)}</b> <span class="mut">${esc(v.ngay)} · ${esc(v.kenh)}</span><p>${esc(v.ly_do)}</p><button class="btn nho" data-v="${i}">Ghi kết quả</button></div>`).join('') : '<div class="trong">Không có việc mở.</div>'}</div></div>
+      <div class="panel"><h3>Đơn hàng (${soVN(r.so_don)})</h3>${r.don.length ? `<div class="cuon"><table><thead><tr><th>Ngày</th><th>Sản phẩm</th><th class="so">Tiền</th><th>Trạng thái</th><th>Kênh</th><th>Nguồn</th></tr></thead><tbody>${r.don.map((d) => `<tr><td>${esc(d.ngay)}</td><td title="${esc(d.san_pham)}">${esc(d.san_pham)}</td><td class="so">${soVN(d.tong_tien)}</td><td>${esc(d.trang_thai)}</td><td>${esc(d.kenh)}</td><td><span class="st ${d.nguon === 'One' ? 's1' : 's4'}">${esc(d.nguon)}</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="trong">Chưa có đơn.</div>'}</div>
+      <div class="panel"><h3>Lịch sử chăm sóc (${r.cham_soc.length})</h3>${r.cham_soc.length ? `<div class="cuon"><table><thead><tr><th>Lúc</th><th>Việc / kênh</th><th>Kết quả</th><th>Khách nói</th><th>Người ghi</th><th>Nguồn</th></tr></thead><tbody>${r.cham_soc.map((c) => `<tr><td>${esc(c.luc)}</td><td>${esc(c.viec)}</td><td>${esc(c.ket_qua)}</td><td title="${esc(c.y_kien)}">${esc(c.y_kien)}</td><td>${esc(c.nguoi)}</td><td><span class="st ${c.nguon === 'One' ? 's1' : 's4'}">${esc(c.nguon)}</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="trong">Chưa có lần chăm sóc nào.</div>'}</div>`;
+    const moLai = () => manHoSoKhach(body, sdt, quayLai);
+    $('#ql').onclick = quayLai;
+    $('#hcs').onclick = () => moFormGhi('cham_soc_one', { sdt: r.sdt }, '', moLai);
+    $('#hdon').onclick = () => moFormGhi('don_le_one', { sdt: r.sdt, dia_chi_giao: tt.dia_chi || '' }, '', moLai);
+    body.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => { const v = r.viec[Number(b.dataset.v)]; moFormGhi('cham_soc_one', { sdt: r.sdt, kenh: v.kenh === 'zalo' ? 'Zalo' : '', _an: { viec_id: v.viec_id } }, '', moLai); }));
+  };
+  await apiDem('crm_ho_so', { sdt }, ve);
+}
+const NHAN_VIEC = { tra_loi: 'Trả lời tin', hoi_chat_luong: 'Hỏi chất lượng', nhac_mua: 'Nhắc mua lại', moi_nhom: 'Mời vào nhóm', hen: 'Hẹn', gui_ma: 'Gửi mã quà' };
+async function manCrmViec(body) {
+  await apiDem('crm_viec', {}, (r, cu) => {
+    if ($('#body') !== body) return;
+    if (!r.ok) { body.innerHTML = `<div class="panel bad">${esc(r.loi)}</div>`; return; }
+    body.innerHTML = `<h2 class="t">Việc chăm sóc</h2><p class="mut">${cu ? '<span class="st s4">đang cập nhật…</span> ' : ''}Việc CRM sinh trong 14 ngày, chưa xong. Ghi kết quả trên One thì việc ẩn khỏi danh sách này (CRM cũ vẫn giữ trạng thái của nó).</p>
+      <div class="panel"><h3>Việc đang mở (${soVN(r.so_viec)})</h3>${r.viec.length ? `<div class="cuon"><table><thead><tr><th>Ngày</th><th>Khách</th><th>SĐT</th><th>Việc</th><th>Lý do</th><th></th></tr></thead><tbody>${r.viec.map((v, i) => `<tr><td>${esc(v.ngay)}</td><td><a href="#" data-h="${i}">${esc(v.ten || '(chưa tên)')}</a> ${hangTag(v.hang)}</td><td>${esc(v.sdt)}</td><td>${esc(NHAN_VIEC[v.loai] || v.loai)}</td><td title="${esc(v.ly_do)}">${esc(v.ly_do)}</td><td><button class="btn nho" data-v="${i}">Ghi kết quả</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="trong">Không còn việc mở. 👍</div>'}</div>
+      <div class="panel"><h3>Hàng chờ Messenger chưa xong (${r.mess.length})</h3>${r.mess.length ? `<div class="cuon"><table><thead><tr><th>Lúc</th><th>Loại</th><th>Tóm tắt</th><th>SĐT</th><th>Món</th><th>Trạng thái</th><th>NV</th></tr></thead><tbody>${r.mess.map((m) => `<tr><td>${esc(m.luc)}</td><td>${esc(m.loai)}</td><td title="${esc(m.tom_tat)}">${esc(m.tom_tat)}</td><td>${esc(m.sdt)}</td><td>${esc(m.mon)}</td><td>${esc(m.trang_thai)}</td><td>${esc(m.nv)}</td></tr>`).join('')}</tbody></table></div><p class="mut">Đổi trạng thái hàng chờ Messenger vẫn làm trên CRM cũ.</p>` : '<div class="trong">Hàng chờ trống.</div>'}</div>`;
+    const lai = () => manCrmViec(body);
+    body.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => { const v = r.viec[Number(b.dataset.v)]; moFormGhi('cham_soc_one', { sdt: v.sdt, kenh: v.kenh === 'zalo' ? 'Zalo' : '', _an: { viec_id: v.viec_id } }, '', lai); }));
+    body.querySelectorAll('[data-h]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); manHoSoKhach(body, r.viec[Number(a.dataset.h)].sdt, lai); }));
+  });
+}
