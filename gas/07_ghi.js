@@ -71,7 +71,7 @@ var GHI = {
     nhap: { ngay: 'ngay', cua_hang: 'ch', ket_qua: ['Có đơn', 'Không đơn', 'Đóng cửa', 'Khác'], ton_ke: 'chu?', ghi_chu: 'chu?' } },
 
   // ===== GIAO VẬN =====
-  hoa_don_one: { so: 'NT3', tab: 'hoa_don_one', pb: ['giao-van'], vai: ['chu', 'ql', 'nv'], tienTo: 'HD',
+  hoa_don_one: { so: 'NT3', tab: 'hoa_don_one', pb: ['giao-van', 'kinh-doanh'], vai: ['chu', 'ql', 'nv'], tienTo: 'HD',
     cot: ['ma', 'tao_luc', 'nguoi_tao', 'ngay', 'cua_hang', 'san_pham', 'tinh_trang', 'so_luong', 'don_gia', 'thanh_tien', 'thanh_toan', 'ghi_chu', 'trang_thai', 'sua_luc', 'sua_boi'],
     nhap: { ngay: 'ngay', cua_hang: 'ch', thanh_toan: ['Chưa thanh toán', 'Đã thanh toán'], ghi_chu: 'chu?' },
     dongSP: { tinh_trang: ['Giao', 'Đổi', 'Tặng', 'Thu hồi'], so_luong: 'so' }, tinhGia: true,

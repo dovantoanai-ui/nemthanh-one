@@ -22,7 +22,7 @@ const svg = (k) => `<svg viewBox="0 0 24 24" class="sv"><path d="${ICO[k] || ICO
 const MENU = {
   'dieu-hanh': [['Hôm nay', 'hom_nay'], ['Doanh số mở mới', 'bao_cao', 'ds_mo_moi'], ['Doanh số Thanh Hóa', 'bao_cao', 'ds_thanh_hoa'], ['Vận hành', 'van_hanh'], ['Việc', 'nhap', 'viec', 'viec_one'], ['Đề xuất', 'de_xuat'], ['Việc của tôi', 'viec_toi'], ['Sổ ngày', 'so_ngay'], ['Kế hoạch', 'bang', 'ke_hoach'],
     ['Cảnh báo', 'bang', 'canh_bao'], ['Nhận xét', 'bang', 'nhan_xet'], ['Chấm công & bảng công', 'cham_cong'], ['Nhật ký chấm công (app cũ)', 'bang', 'cham_cong'], ['Đồng bộ dữ liệu', 'bang', 'log_dong_bo'], ['Danh mục', 'danh_muc', null, true], ['Đối chiếu hệ cũ', 'doi_chieu', null, true], ['Hạ tầng', 'ha_tang', null, true]],
-  'kinh-doanh': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Đơn đặt (nhập mới)', 'nhap', 'don_dat_one', 'don_dat_one'], ['Ghé thăm (nhập mới)', 'nhap', 'ghe_tham_one', 'ghe_tham_one'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt', 'bang', 'don_dat_hang'], ['Đơn phát sinh', 'bang', 'don_phat_sinh'], ['Ghé thăm', 'bang', 'ghe_tham'],
+  'kinh-doanh': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Lên đơn nhanh', 'len_don'], ['Bản đồ cửa hàng', 'ban_do'], ['Doanh số mở mới', 'bao_cao', 'ds_mo_moi'], ['Hóa đơn giao (nhập mới)', 'nhap', 'hoa_don_one', 'hoa_don_one'], ['Đơn đặt (nhập mới)', 'nhap', 'don_dat_one', 'don_dat_one'], ['Ghé thăm (nhập mới)', 'nhap', 'ghe_tham_one', 'ghe_tham_one'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt', 'bang', 'don_dat_hang'], ['Đơn phát sinh', 'bang', 'don_phat_sinh'], ['Ghé thăm', 'bang', 'ghe_tham'],
     ['Cửa hàng', 'bang', 'cua_hang'], ['Nhật ký cửa hàng', 'bang', 'ch_nhat_ky'], ['KPI tháng', 'bang', 'kpi_thang']],
   'giao-van': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Hóa đơn giao (nhập mới)', 'nhap', 'hoa_don_one', 'hoa_don_one'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt trên One', 'nhap', 'don_dat_one', 'don_dat_one'], ['Hóa đơn', 'bang', 'hoa_don'], ['Lỗi hóa đơn', 'bang', 'loi_hoa_don'], ['Trạng thái giao', 'bang', 'trang_thai_giao'],
     ['Đơn phát sinh', 'bang', 'don_phat_sinh']],
@@ -201,6 +201,8 @@ function chonMan(menu, i) {
   if (m[1] === 'van_hanh') return manVanHanh(body);
   if (m[1] === 'doi_chieu') return manDoiChieu(body);
   if (m[1] === 'cham_cong') return manChamCong(body);
+  if (m[1] === 'len_don') return manLenDon(body);
+  if (m[1] === 'ban_do') return manBanDo(body);
   if (m[1] === 'crm_viec') return manCrmViec(body);
   if (m[1] === 'luong') return manLuong(body);
   return manBang(body, m[0], m[2]);
@@ -934,4 +936,80 @@ async function veBangCong() {
     td.innerHTML = `<select class="o" id="ldl">${r.loai_ly_do.map((l) => `<option>${esc(l)}</option>`).join('')}</select><input class="o" id="ldg" placeholder="Ghi rõ lý do"><button class="btn nho p" id="ldok">Gửi</button>`;
     $('#ldok').onclick = async () => { const k = await api('cc_ly_do', { ngay, loai: $('#ldl').value, ghi_chu: $('#ldg').value }); if (!k.ok) { bao(k.loi); return; } bao('Đã gửi lý do, chờ quản lý duyệt.'); veBangCong(); };
   }));
+}
+
+/* ---------- LÊN ĐƠN NHANH ---------- */
+async function manLenDon(body, chSan) {
+  await dsChon();
+  body.innerHTML = `<h2 class="t">Lên đơn nhanh</h2><div class="panel"><label>Cửa hàng<input class="o" id="ldch" list="dlch" placeholder="Gõ tên cửa hàng…" value="${esc(chSan || '')}"></label>${dlCH()}
+    <p class="mut">Chọn cửa hàng → xem lần giao gần nhất → bấm "Lên đơn như lần này" (sửa SL nếu cần) → Lưu. Đơn ghi vào sổ One (đang chạy song song: đơn cần giao thật vẫn lên ở app cũ).</p></div><div id="ldgy"></div>`;
+  const xem = async () => {
+    const ch = $('#ldch').value.trim(); if (!ch) return;
+    $('#ldgy').innerHTML = '<div class="panel"><div class="tai">Đang tải…</div></div>';
+    const r = await api('ld_goi_y', { cua_hang: ch }); const o = $('#ldgy'); if (!o) return;
+    if (!r.ok) { o.innerHTML = `<div class="panel bad">${esc(r.loi)}</div>`; return; }
+    const i = r.info || {};
+    o.innerHTML = `<div class="panel"><h3>${esc(r.cua_hang)}</h3><p class="mut">${esc([i.quan, i.dia_chi].filter(Boolean).join(' · '))}${i.tinh_trang ? ` · <b>${esc(i.tinh_trang)}</b>` : ''}<br>Sale QL: ${esc(i.nv_quan_ly || '—')} · Giao: ${esc(i.nv_giao || '—')} · ${esc(i.thanh_toan || '')} ${i.sl_giao ? '· ' + esc(i.sl_giao) : ''}</p>
+      <button class="btn p" data-ld="-1" style="margin:6px 0">+ Lên đơn mới (trống)</button>
+      ${r.lan_giao.length ? r.lan_giao.map((l, k) => `<div class="panel" style="margin:8px 0;padding:10px"><b>Giao ${esc(ddmmJ(l.ngay))}</b> <span class="mut">${l.sp.map((x) => `${esc(x.sp)} × ${soVN(x.sl)}`).join(' · ')}</span><br><button class="btn nho p" data-ld="${k}" style="margin-top:6px">Lên đơn như lần này</button></div>`).join('') : '<p class="mut">62 ngày gần đây chưa có lần giao nào.</p>'}
+      ${r.don_one.length ? `<h3>Đơn đã lên trên One</h3><table><tbody>${r.don_one.slice().reverse().map((d) => `<tr><td>${esc(d.ma)}</td><td>${esc(d.ngay_giao ? ddmmJ(d.ngay_giao) : '')}</td><td>${esc(d.sp)} × ${esc(d.sl)}</td><td class="mut">${esc(d.tt)}</td></tr>`).join('')}</tbody></table>` : ''}</div>`;
+    o.querySelectorAll('[data-ld]').forEach((b) => (b.onclick = () => {
+      const l = r.lan_giao[+b.dataset.ld];
+      moFormGhi('don_dat_one', { cua_hang: r.cua_hang, ngay_giao: homNay(), chi_tiet: l ? l.sp.map((x) => ({ san_pham: x.sp, so_luong: x.sl })) : null }, '', () => xem());
+    }));
+  };
+  $('#ldch').onchange = xem; $('#ldch').onkeydown = (e) => e.key === 'Enter' && xem();
+  if (chSan) xem();
+}
+
+/* ---------- BẢN ĐỒ CỬA HÀNG ---------- */
+const BD_S = { cuaToi: true };
+function napLeaflet() {
+  if (window.L) return Promise.resolve();
+  return new Promise((ok, loi) => {
+    const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(c);
+    const s = document.createElement('script'); s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'; s.onload = ok; s.onerror = loi; document.head.appendChild(s);
+  });
+}
+async function manBanDo(body) {
+  body.innerHTML = '<h2 class="t">Bản đồ cửa hàng</h2><div class="panel"><div class="tai">Đang tải bản đồ…</div></div>';
+  const [r] = await Promise.all([api('ban_do_ch'), napLeaflet().catch(() => null)]);
+  if ($('#body') !== body) return;
+  if (!r.ok) { body.innerHTML = `<div class="panel bad">${esc(r.loi)}</div>`; return; }
+  if (!window.L) { body.innerHTML = '<div class="panel bad">Không tải được thư viện bản đồ (kiểm tra mạng).</div>'; return; }
+  const toi = S.toi || {}, laToi = (x) => [x.ql, x.sale, x.giao].some((t) => t && (boDauJ(t) === boDauJ(toi.ten_goi) || boDauJ(t) === boDauJ(toi.ten)));
+  const soNgay = (d) => (d ? Math.round((Date.parse(r.hom_nay) - Date.parse(d)) / 864e5) : 999);
+  const mau = (x) => (/dung|ngung|dong/.test(boDauJ(x.tt)) ? '#9aa5a0' : soNgay(x.giao_cuoi) <= 7 ? '#1e9e5a' : soNgay(x.giao_cuoi) <= 14 ? '#f0a020' : '#d64545');
+  body.innerHTML = `<div class="loc" style="margin-top:0"><h2 class="t" style="margin:0">Bản đồ cửa hàng</h2><span class="sp"></span>
+      <button class="btn nho ${BD_S.cuaToi ? 'p' : ''}" id="bdtoi">Cửa hàng của tôi</button><button class="btn nho ${BD_S.cuaToi ? '' : 'p'}" id="bdhet">Tất cả</button><button class="btn nho" id="bdvt">📍 Tôi đang ở đâu</button></div>
+    <p class="mut"><span style="color:#1e9e5a">●</span> giao ≤ 7 ngày · <span style="color:#f0a020">●</span> 8–14 ngày · <span style="color:#d64545">●</span> > 14 ngày / chưa giao · <span style="color:#9aa5a0">●</span> dừng bán. <span id="bddem"></span></p>
+    <div id="bdmap" style="height:62vh;border-radius:10px;overflow:hidden"></div><div id="bdthieu"></div>`;
+  const map = L.map('bdmap').setView([21.028, 105.834], 12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+  const lop = L.layerGroup().addTo(map);
+  const ve = () => {
+    lop.clearLayers();
+    const ds = r.ds.filter((x) => !BD_S.cuaToi || laToi(x)), co = ds.filter((x) => x.lat), diem = [];
+    co.forEach((x) => {
+      const m = L.circleMarker([x.lat, x.lng], { radius: 7, color: '#fff', weight: 1.5, fillColor: mau(x), fillOpacity: 0.95 }).addTo(lop); diem.push([x.lat, x.lng]);
+      m.bindPopup(`<b>${esc(x.ten)}</b><br>${esc([x.quan, x.dia_chi].filter(Boolean).join(' · '))}<br>${esc(x.tt || '')}<br>Giao cuối: ${x.giao_cuoi ? esc(ddmmJ(x.giao_cuoi)) + ` (${soNgay(x.giao_cuoi)} ngày)` : 'chưa có (62 ngày)'} · Ghé cuối: ${x.ghe_cuoi ? esc(ddmmJ(x.ghe_cuoi)) : '—'}<br>Sale: ${esc(x.ql || '—')} · Giao: ${esc(x.giao || '—')}<br>
+        <a href="https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}" target="_blank" rel="noopener">Chỉ đường</a> · <a href="#" data-lendon="${esc(x.ten)}">Lên đơn</a>`);
+    });
+    if (diem.length) map.fitBounds(diem, { padding: [20, 20], maxZoom: 15 });
+    const thieu = ds.filter((x) => !x.lat && !/dung|ngung|dong/.test(boDauJ(x.tt)));
+    $('#bddem').textContent = `${co.length} cửa hàng trên bản đồ · ${thieu.length} cửa hàng đang bán chưa có tọa độ.`;
+    $('#bdthieu').innerHTML = thieu.length ? `<div class="panel"><h3>Chưa có tọa độ (${thieu.length}) — đứng tại cửa hàng bấm "Ghim tại đây"</h3><div class="cuon" style="max-height:40vh"><table><tbody>${thieu.slice(0, 300).map((x) => `<tr><td><b>${esc(x.ten)}</b><br><span class="mut">${esc([x.quan, x.dia_chi].filter(Boolean).join(' · '))}</span></td><td class="mut">${esc(x.ql || '')}</td><td><button class="btn nho" data-ghim="${esc(x.id)}">Ghim tại đây</button></td></tr>`).join('')}</tbody></table></div></div>` : '';
+    $('#bdthieu').querySelectorAll('[data-ghim]').forEach((b) => (b.onclick = async () => {
+      const x = r.ds.find((y) => y.id === b.dataset.ghim); if (!confirm(`Ghim vị trí hiện tại của anh/chị làm tọa độ "${x.ten}"?\nChỉ bấm khi đang đứng tại cửa hàng.`)) return;
+      b.disabled = true; b.textContent = 'Đang lấy GPS…'; const g = await layGPS();
+      if (g.loi) { bao(g.loi); b.disabled = false; b.textContent = 'Ghim tại đây'; return; }
+      const k = await api('ghim_toa_do', { cua_hang_id: x.id, lat: g.lat, lng: g.lng, sai_so: g.sai_so });
+      if (!k.ok) { bao(k.loi); b.disabled = false; b.textContent = 'Ghim tại đây'; return; }
+      x.lat = g.lat; x.lng = g.lng; bao('Đã ghim ' + x.ten); ve();
+    }));
+  };
+  map.on('popupopen', (e) => { const a = e.popup.getElement().querySelector('[data-lendon]'); if (a) a.onclick = (ev) => { ev.preventDefault(); manLenDon(body, a.dataset.lendon); }; });
+  $('#bdtoi').onclick = () => { BD_S.cuaToi = true; manBanDo(body); }; $('#bdhet').onclick = () => { BD_S.cuaToi = false; manBanDo(body); };
+  $('#bdvt').onclick = async () => { const g = await layGPS(); if (g.loi) return bao(g.loi); L.circleMarker([g.lat, g.lng], { radius: 9, color: '#1f6feb', fillColor: '#1f6feb', fillOpacity: 0.6 }).addTo(map).bindPopup('Anh/chị đang ở đây').openPopup(); map.setView([g.lat, g.lng], 15); };
+  ve();
 }

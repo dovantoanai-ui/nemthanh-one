@@ -43,7 +43,13 @@ function xuLy_(p) {
     case 'cc_ly_do': return ccLyDo_(nv, p);
     case 'cc_duyet': return ccDuyet_(nv, p);
     case 'cc_anh': return ccAnh_(nv, p);
-    case 'ds_mo_moi': if (!coQuyenPB_(nv, 'dieu-hanh')) return { ok: false, loi: 'Không có quyền.' }; return dsMoMoi_(p.thang);
+    case 'ds_mo_moi': // Điều hành / quản lý: mọi sale; sale thường: chỉ số của mình
+      if (coQuyenPB_(nv, 'dieu-hanh') || (nv.vai === 'ql' && coQuyenPB_(nv, 'kinh-doanh'))) return dsMoMoi_(p.thang);
+      if (coQuyenPB_(nv, 'kinh-doanh')) return dsMoMoi_(p.thang, nv);
+      return { ok: false, loi: 'Không có quyền.' };
+    case 'ld_goi_y': return ldGoiY_(nv, p);
+    case 'ban_do_ch': return banDoCH_(nv);
+    case 'ghim_toa_do': return ghimToaDo_(nv, p);
     case 'ds_thanh_hoa': if (!coQuyenPB_(nv, 'dieu-hanh')) return { ok: false, loi: 'Không có quyền.' }; return dsThanhHoa_(p.thang);
     case 'ghi': return ghiMoi_(nv, p);
     case 'sua': return suaDong_(nv, p);

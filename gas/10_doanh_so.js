@@ -18,13 +18,13 @@ function trieu_(v) { return Math.round(v / 1e5) / 10; }
 function sapXep_(o, k) { return Object.keys(o).sort(function (a, b) { return o[b][k] - o[a][k]; }); }
 
 var MOC_MO_MOI = 25000000; // mốc KPI mở mới / sale / tháng — theo bảng lương T11 anh chốt 07/12 (doanh-so-mo-moi-t11-lam-luong_20261207.xlsx)
-function dsMoMoi_(thang) {
+function dsMoMoi_(thang, chiNV) {
   thang = /^\d{4}-\d{2}$/.test(thang || '') ? thang : homNay_().slice(0, 7);
   var ds = docBang_('NT2', 'dot_mo_ma').map(function (r) {
     return { thang: String(r.thang_dot || '').slice(0, 7) || String(ngayISO_(r.ngay_mo) || '').slice(0, 7), ngay: ngayISO_(r.ngay_mo) || '', ch: r.cua_hang, chuoi: r.chuoi, nhom: r.nhom_ma, sku: r.sku_dau_tien,
       loai: r.loai, sale: String(r.chu_do || r.sale_khu_vuc || '').trim() || '(chưa rõ)', bo: String(cotKhop_(r, /^loai_bo/)).trim(),
       giao: soTien_(r.m0_giao), thu: soTien_(r.m0_thu_hoi), doi: soTien_(r.m0_doi), m0: soTien_(r.m0_thuan), m1: soTien_(r.m1_thuan), m2: soTien_(r.m2_thuan), tt: r.trang_thai, co: cotKhop_(r, /^co$/) };
-  }).filter(function (x) { return x.thang && !x.bo; });
+  }).filter(function (x) { return x.thang && !x.bo && (!chiNV || laCuaToi_(chiNV, x.sale)); });
   var cua = ds.filter(function (x) { return x.thang === thang; });
   var sale = {};
   cua.forEach(function (x) { var o = sale[x.sale] || (sale[x.sale] = { dot: 0, ch: {}, giao: 0, thu: 0, doi: 0, m0: 0, m1: 0, m2: 0 });
