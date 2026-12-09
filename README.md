@@ -5,7 +5,7 @@ App hợp nhất 6 phòng ban NemThanh (V-261209-01). Chạy SONG SONG hệ cũ,
 | Phần | Ở đâu |
 |---|---|
 | Backend dữ liệu | `gas/` — Apps Script MỚI "NemThanh-One-API" (clasp, scriptId trong `gas/.clasp.json`) |
-| App web + /api | `worker/` — Cloudflare Worker MỚI `nemthanh-one` (tách Worker `nemthanh` cũ) |
+| App web | `docs/` — GitHub Pages (repo công khai dovantoanai-ui/nemthanh-one), gọi thẳng Apps Script mới |
 | Dữ liệu | 8 sổ NT1–NT8 trong Drive "NemThanh One — Dữ liệu" (mã trong `gas/00_cau_hinh.js`) |
 
 ## Luật
@@ -20,8 +20,8 @@ App hợp nhất 6 phòng ban NemThanh (V-261209-01). Chạy SONG SONG hệ cũ,
 
 ## Deploy
 - Backend: `cd gas && clasp push -f && clasp deploy -i <deploymentId> -d "<ghi chú>"` (giữ nguyên URL).
-- Web: `cd worker && npx wrangler deploy`.
-- Quay lại bản trước: `clasp deploy -i <deploymentId> -V <số bản cũ>` · `npx wrangler rollback`.
+- Web: sửa file trong `docs/` → `git push` → GitHub Pages tự cập nhật sau ~1 phút.
+- Quay lại bản trước: `clasp deploy -i <deploymentId> -V <số bản cũ>` · `git revert <commit>` rồi push.
 
 ## Đồng bộ
 `chayDongBo` chạy mỗi 10 phút (trigger do `caiDat` tạo). Bảng ánh xạ cũ → mới: `DONG_BO` trong `gas/00_cau_hinh.js`, chép ra NT8.anh_xa. Nhật ký: NT8.log_dong_bo.

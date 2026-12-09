@@ -36,12 +36,19 @@ const NHAN_COT = { ngay: 'Ngày', cua_hang: 'Cửa hàng', nguoi_giao: 'Người
 
 const S = { tok: localStorage.getItem(K.tok) || '', toi: JSON.parse(localStorage.getItem(K.toi) || 'null'), pb: [], dang: null, man: 0 };
 
+/* Apps Script MỚI "NemThanh-One-API" (URL công khai; quyền kiểm bằng phiên PIN). text/plain để trình duyệt không chặn CORS. */
+const API_URL = 'https://script.google.com/macros/s/AKfycbzFxzRhl-Iw9CXEjLWrj80L5tDj1VVOfVZjJb11BA-E39fwcrph4JVk_SWYmuJuAhBabQ/exec';
+const DOC_LAI_DUOC = new Set(['ping', 'ds_dang_nhap', 'toi', 'bang', 'hom_nay', 'dm_doc']);
 async function api(loai, d = {}) {
-  let r;
-  try {
-    r = await fetch('/api', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ loai, token: S.tok, ...d }) });
-    r = await r.json();
-  } catch (e) { r = { ok: false, loi: 'Mất kết nối. Kiểm tra mạng rồi thử lại.' }; }
+  let r = null;
+  const lanToiDa = DOC_LAI_DUOC.has(loai) ? 3 : 1;
+  for (let lan = 1; lan <= lanToiDa && !r; lan++) {
+    try {
+      const res = await fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ loai, token: S.tok, ...d }) });
+      r = await res.json();
+    } catch (e) { if (lan < lanToiDa) await new Promise((ok) => setTimeout(ok, 500 * lan)); }
+  }
+  if (!r) r = { ok: false, loi: 'Không kết nối được máy chủ dữ liệu. Kiểm tra mạng rồi thử lại.' };
   if (r.can_dang_nhap) { thoat(true); }
   return r;
 }
