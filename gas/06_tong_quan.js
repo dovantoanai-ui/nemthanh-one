@@ -4,7 +4,7 @@
  * Số liệu chỉ ĐỌC từ sổ mới (đã chép từ hệ cũ). Không bịa: cột trống = bỏ qua.
  */
 var TQ_NGUON = {
-  'kho':        ['NT4.kho_ha_noi_gan_day', 'NT4.kho_thanh_hoa_gan_day', 'NT4.san_luong'],
+  'kho':        ['NT4.kho_ha_noi_gan_day', 'NT4.kho_thanh_hoa_gan_day', 'NT4.san_luong', 'NT4.phieu_kho_one'],
   'ke-toan':    ['NT5.quy_tien_mat', 'NT5.so_quy_hn', 'NT5.de_xuat_chi', 'NT3.hoa_don_gan_day'],
   'kinh-doanh': ['NT3.hoa_don_gan_day', 'NT2.ghe_tham', 'NT2.don_dat_hang'],
   'giao-van':   ['NT3.hoa_don_gan_day', 'NT3.loi_hoa_don', 'NT6.cham_cong_gan_day'],
@@ -98,7 +98,10 @@ function tqKho_() {
       { t: 'Kho Thanh Hóa theo sản phẩm — tháng này (SL)', cot: ['Sản phẩm', 'Nhập kho', 'Gửi HN', 'Bán lẻ'],
         dong: sapGiam_(Object.keys(thSP).reduce(function (a, s) { a[s] = c(thSP[s], 'nhap'); return a; }, {})).map(function (x) { var o = thSP[x[0]]; return [x[0], c(o, 'nhap'), c(o, 'gui_hn'), c(o, 'ban_le')]; }) },
       { t: 'Sản lượng tháng này theo sản phẩm', cot: ['Sản phẩm', 'SL'], dong: sapGiam_(slSP) },
-      { t: 'Sản lượng tháng này theo người', cot: ['Người làm', 'SL'], dong: sapGiam_(slNV) }
+      { t: 'Sản lượng tháng này theo người', cot: ['Người làm', 'SL'], dong: sapGiam_(slNV) },
+      { t: 'Phiếu kho nhập trên NemThanh One (20 phiếu mới nhất)', cot: ['Ngày', 'Kho', 'Loại', 'Sản phẩm', 'SL', 'Người tạo', 'Trạng thái'],
+        dong: bang_('NT4', 'phieu_kho_one').slice(-20).reverse().map(function (r) { return [r.ngay, r.kho, r.loai, r.san_pham, so_(r.so_luong), r.nguoi_tao, r.trang_thai]; }),
+        gc: 'Chạy song song: phiếu nhập trên One CHƯA cộng vào các bảng trên (các bảng trên lấy từ app kho cũ). Khi kho chuyển hẳn sang One, em đổi nguồn.' }
     ]
   };
 }

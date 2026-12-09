@@ -19,13 +19,13 @@ const svg = (k) => `<svg viewBox="0 0 24 24" class="sv"><path d="${ICO[k] || ICO
 
 /* Menu mỗi phòng: [nhãn, loại màn, khóa bảng, chỉ Chủ?] */
 const MENU = {
-  'dieu-hanh': [['Hôm nay', 'hom_nay'], ['Việc', 'bang', 'viec'], ['Đề xuất', 'bang', 'de_xuat'], ['Kế hoạch', 'bang', 'ke_hoach'],
+  'dieu-hanh': [['Hôm nay', 'hom_nay'], ['Việc', 'nhap', 'viec', 'viec_one'], ['Đề xuất', 'de_xuat'], ['Kế hoạch', 'bang', 'ke_hoach'],
     ['Cảnh báo', 'bang', 'canh_bao'], ['Nhận xét', 'bang', 'nhan_xet'], ['Chấm công', 'bang', 'cham_cong'], ['Đồng bộ dữ liệu', 'bang', 'log_dong_bo'], ['Danh mục', 'danh_muc', null, true]],
   'kinh-doanh': [['Tổng quan', 'tong_quan'], ['Đơn đặt', 'bang', 'don_dat_hang'], ['Đơn phát sinh', 'bang', 'don_phat_sinh'], ['Ghé thăm', 'bang', 'ghe_tham'],
     ['Cửa hàng', 'bang', 'cua_hang'], ['Nhật ký cửa hàng', 'bang', 'ch_nhat_ky'], ['KPI tháng', 'bang', 'kpi_thang']],
   'giao-van': [['Tổng quan', 'tong_quan'], ['Hóa đơn', 'bang', 'hoa_don'], ['Lỗi hóa đơn', 'bang', 'loi_hoa_don'], ['Trạng thái giao', 'bang', 'trang_thai_giao'],
     ['Đơn phát sinh', 'bang', 'don_phat_sinh'], ['Chấm công', 'bang', 'cham_cong']],
-  'kho': [['Tổng quan', 'tong_quan'], ['Kho Hà Nội', 'bang', 'kho_ha_noi'], ['Kho Thanh Hóa', 'bang', 'kho_thanh_hoa'], ['Sản lượng', 'bang', 'san_luong'],
+  'kho': [['Tổng quan', 'tong_quan'], ['Phiếu kho (nhập mới)', 'nhap', 'phieu_kho_one', 'phieu_kho_one'], ['Kho Hà Nội', 'bang', 'kho_ha_noi'], ['Kho Thanh Hóa', 'bang', 'kho_thanh_hoa'], ['Sản lượng', 'bang', 'san_luong'],
     ['Gửi Hà Nội', 'bang', 'gui_ha_noi'], ['Bán lẻ Thanh Hóa', 'bang', 'ban_le_th'], ['Chấm công', 'bang', 'cham_cong']],
   'ke-toan': [['Tổng quan', 'tong_quan'], ['Công nợ – giao dịch', 'bang', 'cong_no_giao_dich'], ['Sổ quỹ HN', 'bang', 'so_quy_hn'], ['Quỹ tiền mặt', 'bang', 'quy_tien_mat'],
     ['Đề xuất chi', 'bang', 'de_xuat_chi'], ['Hóa đơn', 'bang', 'hoa_don'], ['Chấm công', 'bang', 'cham_cong']],
@@ -183,6 +183,8 @@ function chonMan(menu, i) {
   if (m[1] === 'hom_nay') return manHomNay(body);
   if (m[1] === 'danh_muc') return manDanhMuc(body);
   if (m[1] === 'tong_quan') return manTongQuan(body, S.dang);
+  if (m[1] === 'nhap') return manNhap(body, m[0], m[2], m[3]);
+  if (m[1] === 'de_xuat') return manDeXuat(body);
   return manBang(body, m[0], m[2]);
 }
 
@@ -245,6 +247,97 @@ function veTongQuan(body, ten, r, cu) {
    ${b && b.cot.length ? `<div class="panel"><h3>${esc(b.t)}</h3><div class="bars">${b.cot.map((v, i) => `<div style="height:${Math.round((v / max) * 100)}%"><em>${v ? soVN(v) : ''}</em><span>${esc(b.nhan[i])}</span></div>`).join('')}</div></div>` : ''}
    ${(r.bang || []).map((t) => `<div class="panel"><h3>${esc(t.t)}</h3>${t.dong.length ? `<div class="cuon"><table><thead><tr>${t.cot.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.dong.map((d) => `<tr>${d.map((v) => (typeof v === 'number' ? `<td class="so">${soVN(v)}</td>` : `<td title="${esc(v)}">${esc(v)}</td>`)).join('')}</tr>`).join('')}</tbody></table></div>` : '<div class="trong">Chưa có số.</div>'}${t.gc ? `<p class="mut">${esc(t.gc)}</p>` : ''}</div>`).join('')}
    ${r.gc ? `<p class="mut">${esc(r.gc)}</p>` : ''}`;
+}
+
+/* ---------- NHẬP LIỆU (ghi vào bảng riêng của One) ---------- */
+const FORM = {
+  viec_one: { nut: '+ Giao việc', ai: ['chu', 'ql'],
+    them: [['viec', 'Việc cần làm', 'vb'], ['nguoi_nhan', 'Người nhận', 'nguoi'], ['han', 'Hạn', 'ngay'], ['uu_tien', 'Ưu tiên', ['Thường', 'Gấp']], ['ghi_chu', 'Ghi chú', 'chu?']],
+    sua: [['trang_thai', 'Trạng thái', ['Chờ nhận', 'Đang làm', 'Hoàn thành', 'Đã hủy']], ['han', 'Hạn', 'ngay'], ['nguoi_nhan', 'Người nhận', 'nguoi'], ['ghi_chu', 'Ghi chú', 'chu?']] },
+  phieu_kho_one: { nut: '+ Phiếu kho', ai: ['chu', 'ql', 'nv'],
+    them: [['kho', 'Kho', ['Hà Nội', 'Thanh Hóa']], ['ngay', 'Ngày', 'ngay'], ['loai', 'Loại', ['Nhập kho', 'Xuất giao', 'Nhận về', 'Gửi Hà Nội', 'Bán lẻ', 'Tặng', 'Hủy']],
+      ['san_pham', 'Sản phẩm', 'sp'], ['so_luong', 'Số lượng', 'so'], ['nguoi_lien_quan', 'Người giao / nhận', 'nguoi?'], ['ghi_chu', 'Ghi chú', 'chu?']],
+    sua: [['trang_thai', 'Trạng thái', ['Hiệu lực', 'Đã hủy']], ['ghi_chu', 'Ghi chú', 'chu?']] }
+};
+let DS_CHON = null;
+async function dsChon() { if (DS_CHON) return DS_CHON; await apiDem('ds_chon', {}, (r) => { if (r.ok) DS_CHON = r; }); return DS_CHON || { san_pham: [], nguoi: [] }; }
+function oNhap(f, gt) {
+  const [k, nhan, kieu] = f; const v = gt == null ? '' : gt;
+  let o;
+  if (Array.isArray(kieu)) o = `<select class="o" data-k="${k}">${kieu.map((x) => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+  else if (kieu === 'sp' || kieu === 'nguoi' || kieu === 'nguoi?') { const ds = kieu === 'sp' ? DS_CHON.san_pham : DS_CHON.nguoi; o = `<select class="o" data-k="${k}">${kieu === 'nguoi?' ? '<option value="">—</option>' : '<option value="">— chọn —</option>'}${ds.map((x) => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`; }
+  else if (kieu === 'ngay') o = `<input type="date" class="o" data-k="${k}" value="${esc(String(v).slice(0, 10) || homNay())}">`;
+  else if (kieu === 'so') o = `<input type="number" inputmode="decimal" min="0" step="any" class="o" data-k="${k}" value="${esc(v)}">`;
+  else if (kieu === 'vb') o = `<textarea class="o" rows="3" data-k="${k}">${esc(v)}</textarea>`;
+  else o = `<input class="o" data-k="${k}" value="${esc(v)}">`;
+  return `<label>${esc(nhan)}${String(kieu).endsWith('?') ? '' : ' *'}</label>${o}`;
+}
+const layForm = () => Object.fromEntries([...document.querySelectorAll('#hop [data-k]')].map((x) => [x.dataset.k, x.value]));
+async function manNhap(body, ten, bangDoc, bangGhi) {
+  const f = FORM[bangGhi];
+  const duocGhi = f && f.ai.includes(S.toi.vai);
+  body.innerHTML = `<div class="loc" style="margin-top:0"><h2 class="t" style="margin:0">${esc(ten)}</h2><span class="sp"></span>${duocGhi ? `<button class="btn o" id="them">${esc(f.nut)}</button>` : ''}</div><div id="ds"><div class="tai">Đang tải…</div></div>`;
+  const moForm = async (gt, loi) => {
+    await dsChon();
+    hop(`<h3>${esc(f.nut.replace('+ ', ''))}</h3>${f.them.map((x) => oNhap(x, gt && gt[x[0]])).join('')}<div class="loi" id="hl">${esc(loi || '')}</div><div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="hok">Lưu</button></div>`);
+    $('#hok').onclick = async () => {
+      const dong = layForm();
+      dongHop(); bao('Đang lưu…'); // đóng ngay, lưu ngầm; lỗi thì mở lại form kèm dữ liệu
+      const r = await api('ghi', { bang: bangGhi, dong });
+      if (!r.ok) return moForm(dong, r.loi);
+      bao('Đã lưu ' + r.ma); if ($('#ds')) veDsNhap(bangDoc, bangGhi);
+    };
+  };
+  if (duocGhi) $('#them').onclick = () => moForm();
+  veDsNhap(bangDoc, bangGhi);
+}
+async function veDsNhap(bangDoc, bangGhi) {
+  const f = FORM[bangGhi];
+  await apiDem('bang', { bang: bangDoc, gioi_han: 200 }, (r, cu) => {
+    const ds = $('#ds'); if (!ds) return;
+    if (!r.ok) { ds.innerHTML = `<div class="panel bad">${esc(r.loi)}</div>`; return; }
+    if (!r.dong.length) { ds.innerHTML = '<div class="panel trong">Chưa có dòng nào.</div>'; return; }
+    const an = new Set(['tao_luc', 'sua_luc', 'sua_boi', 'giaoviec_ma', 'tep', 'nguon', 'khoi', 'bat_dau']);
+    const cot = Object.keys(r.dong[0]).filter((c) => !c.startsWith('_') && !an.has(c));
+    const coNguon = '_nguon' in r.dong[0];
+    const suaDuoc = (d) => f && f.sua && f.ai.includes(S.toi.vai) && (bangDoc === bangGhi || d._nguon === 'One') && (S.toi.vai !== 'nv' || d.nguoi_tao === S.toi.ten_goi);
+    ds.innerHTML = `<div class="panel"><p class="mut">${cu ? '<span class="st s4">đang cập nhật…</span> ' : ''}${soVN(r.tong)} dòng${coNguon ? ' · gộp việc hệ cũ và việc giao trên One' : ''}</p><div class="cuon"><table><thead><tr>${coNguon ? '<th>Nguồn</th>' : ''}${cot.map((c) => `<th>${esc(c.replace(/_/g, ' '))}</th>`).join('')}<th></th></tr></thead><tbody>
+      ${r.dong.map((d, i) => `<tr>${coNguon ? `<td><span class="st ${d._nguon === 'One' ? 's1' : 's4'}">${esc(d._nguon)}</span></td>` : ''}${cot.map((c) => `<td title="${esc(d[c])}">${esc(String(d[c]).replace('T', ' ').replace(/:00$/, ''))}</td>`).join('')}<td>${suaDuoc(d) ? `<button class="btn nho" data-s="${i}">Sửa</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
+    ds.querySelectorAll('[data-s]').forEach((b) => (b.onclick = async () => {
+      const d = r.dong[Number(b.dataset.s)]; await dsChon();
+      hop(`<h3>Sửa ${esc(d.ma)}</h3>${f.sua.map((x) => oNhap(x, d[x[0]])).join('')}<div class="loi" id="hl"></div><div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="hok">Lưu</button></div>`);
+      $('#hok').onclick = async () => {
+        const moi = layForm(); Object.keys(moi).forEach((k) => { if (moi[k] === String(d[k] == null ? '' : d[k])) delete moi[k]; });
+        if (!Object.keys(moi).length) return dongHop();
+        dongHop(); bao('Đang lưu…');
+        const k = await api('sua', { bang: bangGhi, ma: d.ma, moi });
+        if (!k.ok) return bao('Chưa sửa được: ' + k.loi);
+        bao('Đã sửa.'); if ($('#ds')) veDsNhap(bangDoc, bangGhi);
+      };
+    }));
+  });
+}
+
+/* ---------- ĐỀ XUẤT: Chủ quyết ngay trên app ---------- */
+async function manDeXuat(body) {
+  body.innerHTML = '<h2 class="t">Đề xuất</h2><p class="mut">Đề xuất lấy từ hệ cũ; quyết của anh lưu trên One.</p><div id="ds"><div class="tai">Đang tải…</div></div>';
+  const [dx, qd] = await Promise.all([api('bang', { bang: 'de_xuat', gioi_han: 200 }), api('bang', { bang: 'quyet_de_xuat', gioi_han: 1000 })]);
+  const ds = $('#ds'); if (!ds) return;
+  if (!dx.ok) { ds.innerHTML = `<div class="panel bad">${esc(dx.loi)}</div>`; return; }
+  const daQuyet = {}; (qd.dong || []).forEach((q) => { if (!daQuyet[q.de_xuat_ma]) daQuyet[q.de_xuat_ma] = q; });
+  const chu = S.toi.vai === 'chu';
+  const st = (x) => (/^Duyệt/.test(x) ? 's1' : /Không/.test(x) ? 's3' : 's2');
+  ds.innerHTML = dx.dong.length ? dx.dong.map((d) => { const q = daQuyet[d.ma]; const quyet = (q && q.quyet) || d.quyet;
+    return `<div class="panel"><div class="loc" style="margin:0 0 6px"><b>${esc(d.nguoi)}</b><span class="mut">${esc(String(d.luc).replace('T', ' ').slice(0, 16))} · ${esc(d.khoi)}</span><span class="sp"></span>${quyet ? `<span class="st ${st(quyet)}">${esc(quyet)}${q ? ' (One)' : ''}</span>` : '<span class="st s2">Chờ quyết</span>'}</div>
+      <div>${esc(d.noi_dung)}</div>${d.ly_do ? `<p class="mut">Lý do: ${esc(d.ly_do)}</p>` : ''}${d.can_gi ? `<p class="mut">Cần: ${esc(d.can_gi)}</p>` : ''}
+      ${chu && !quyet ? `<div class="hang" style="justify-content:flex-start">${['Duyệt', 'Không duyệt', 'Hoãn'].map((x) => `<button class="btn nho ${x === 'Duyệt' ? 'p' : ''}" data-q="${esc(d.ma)}" data-v="${x}">${x}</button>`).join('')}</div>` : ''}</div>`; }).join('') : '<div class="panel trong">Chưa có đề xuất.</div>';
+  ds.querySelectorAll('[data-q]').forEach((b) => (b.onclick = async () => {
+    const ghiChu = b.dataset.v === 'Duyệt' ? '' : (prompt('Ghi chú cho người đề xuất (có thể bỏ trống):') || '');
+    b.disabled = true;
+    const r = await api('ghi', { bang: 'quyet_de_xuat', dong: { de_xuat_ma: b.dataset.q, quyet: b.dataset.v, ghi_chu: ghiChu } });
+    if (!r.ok) { b.disabled = false; return bao(r.loi); }
+    bao('Đã ghi quyết: ' + b.dataset.v); manDeXuat(body);
+  }));
 }
 
 /* ---------- DANH MỤC (Chủ) ---------- */

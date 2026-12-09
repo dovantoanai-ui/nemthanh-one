@@ -68,13 +68,26 @@ function ghiBang_(soMa, ten, tieuDe, dong) {
   if (thua > 50) sh.deleteRows(n + 1, thua - 10);
   sh.setFrozenRows(1); lap('cat');
   if (typeof _CT !== 'undefined') _CT += ' [' + ten + ': ' + ct.join(', ') + ']';
-  demMoi_(soMa + '.' + ten);
+  demMoi_(soMa + '.' + ten); delete _bangNho[soMa + '.' + ten];
   if (typeof _memoBang !== 'undefined') delete _memoBang[soMa + '.' + ten];
   return n - 1;
 }
 
+/** Bảng nhỏ đọc rất thường (mỗi yêu cầu): giữ trong bộ nhớ đệm theo phiên bản dữ liệu. */
+var DEM_NHO = { 'NT1.nhan_vien': 1, 'NT1.san_pham': 1, 'NT1.phong_ban': 1, 'NT8.nguoi_dung': 1 };
+var _bangNho = {};
 /** Đọc tab sổ mới → mảng object theo tiêu đề. */
 function docBang_(soMa, ten) {
+  var k = soMa + '.' + ten;
+  if (DEM_NHO[k]) {
+    if (_bangNho[k]) return _bangNho[k];
+    var kd = 'nho|' + k + '|' + demBan_(k), dem = demLay_(kd);
+    if (!dem) { dem = docBangSheet_(soMa, ten); demGhi_(kd, dem, 21600); }
+    return (_bangNho[k] = dem);
+  }
+  return docBangSheet_(soMa, ten);
+}
+function docBangSheet_(soMa, ten) {
   var sh = soMoi_(soMa).getSheetByName(ten);
   if (!sh || sh.getLastRow() < 1) return [];
   var v = sh.getDataRange().getValues();
