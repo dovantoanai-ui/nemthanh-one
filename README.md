@@ -1,0 +1,27 @@
+# NemThanh One
+
+App hợp nhất 6 phòng ban NemThanh (V-261209-01). Chạy SONG SONG hệ cũ, không đụng hệ cũ.
+
+| Phần | Ở đâu |
+|---|---|
+| Backend dữ liệu | `gas/` — Apps Script MỚI "NemThanh-One-API" (clasp, scriptId trong `gas/.clasp.json`) |
+| App web + /api | `worker/` — Cloudflare Worker MỚI `nemthanh-one` (tách Worker `nemthanh` cũ) |
+| Dữ liệu | 8 sổ NT1–NT8 trong Drive "NemThanh One — Dữ liệu" (mã trong `gas/00_cau_hinh.js`) |
+
+## Luật
+- Sheet cũ CHỈ ĐỌC (`soCu_` chỉ gọi `getValues`). Mọi ghi vào sổ NT. Kiểm: `grep -n "soCu_" gas/*.js` không có setValue/append.
+- Không hardcode SP/NV: nhân viên chép từ MasterData `DM_NhanVien` → NT1.nhan_vien.
+- Không PIN / token / khóa trong mã: PIN băm + muối ở NT8.nguoi_dung, khóa ký phiên tự sinh trong Script Properties.
+
+## Cài lần đầu (anh)
+1. Mở Apps Script `NemThanh-One-API` → chọn hàm `caiDat` → Chạy → Cho phép quyền. Nhật ký thực thi in MÃ KHỞI TẠO.
+2. Mở app → màn "Khởi tạo tài khoản Chủ": chọn tên anh, nhập mã, đặt PIN.
+3. Danh mục → đặt PIN tạm cho từng người, gán phòng ban.
+
+## Deploy
+- Backend: `cd gas && clasp push -f && clasp deploy -i <deploymentId> -d "<ghi chú>"` (giữ nguyên URL).
+- Web: `cd worker && npx wrangler deploy`.
+- Quay lại bản trước: `clasp deploy -i <deploymentId> -V <số bản cũ>` · `npx wrangler rollback`.
+
+## Đồng bộ
+`chayDongBo` chạy mỗi 10 phút (trigger do `caiDat` tạo). Bảng ánh xạ cũ → mới: `DONG_BO` trong `gas/00_cau_hinh.js`, chép ra NT8.anh_xa. Nhật ký: NT8.log_dong_bo.

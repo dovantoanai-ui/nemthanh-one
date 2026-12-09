@@ -1,0 +1,44 @@
+/** Router web app. POST JSON {loai, token?, ...}. GET chỉ ?loai=ping. */
+function doGet(e) {
+  return jsonOut_({ ok: true, app: 'nemthanh-one', phien_ban: ONE.PHIEN_BAN, luc: bayGio_() });
+}
+
+function doPost(e) {
+  var p = {};
+  try { p = JSON.parse(e.postData && e.postData.contents || '{}'); } catch (x) { return jsonOut_({ ok: false, loi: 'JSON sai' }); }
+  try { return jsonOut_(xuLy_(p)); }
+  catch (err) { return jsonOut_({ ok: false, loi: String(err && err.message || err) }); }
+}
+
+function xuLy_(p) {
+  switch (p.loai) {
+    case 'ping': return { ok: true, phien_ban: ONE.PHIEN_BAN };
+    case 'ds_dang_nhap': return { ok: true, ds: dsDangNhap_(), co_chu: coChu_() };
+    case 'dang_nhap': return dangNhap_(p);
+    case 'khoi_tao': return khoiTao_(p);
+  }
+  var nv = kiemToken_(p.token);
+  if (!nv) return { ok: false, can_dang_nhap: true, loi: 'Phiên hết hạn, đăng nhập lại.' };
+  switch (p.loai) {
+    case 'toi': return { ok: true, toi: hoSo_(nv), phong_ban: docPB_() };
+    case 'doi_pin':
+      var nd = docND_().filter(function (x) { return x.nv_id === nv.id; })[0];
+      if (!nd || bamPin_(String(p.pin_cu || ''), nd.muoi) !== nd.pin_bam) return { ok: false, loi: 'PIN cũ không đúng.' };
+      return datPin_(nv.id, p.pin_moi, false, nv.id);
+    case 'bang': return docMan_(nv, p);
+    case 'hom_nay': if (!coQuyenPB_(nv, 'dieu-hanh')) return { ok: false, loi: 'Không có quyền.' }; return homNayDH_(nv);
+  }
+  if (nv.vai !== 'chu') return { ok: false, loi: 'Chỉ Chủ được sửa Danh mục.' };
+  switch (p.loai) {
+    case 'dm_doc': return docDanhMuc_();
+    case 'dm_sua_nv': return suaNV_(p.id, p.moi || {}, nv.id);
+    case 'dm_them_nv': return themNV_(p.moi || {}, nv.id);
+    case 'dm_luu_pb': return luuPB_(p.moi || {}, nv.id);
+    case 'dm_dat_pin': return datPin_(p.id, p.pin, true, nv.id);
+    case 'dong_bo_ngay': return { ok: true, kq: chayDongBo(false) };
+  }
+  return { ok: false, loi: 'loai không hỗ trợ: ' + p.loai };
+}
+
+function coQuyenPB_(nv, pb) { return nv.vai === 'chu' || dsPB_(nv).indexOf(pb) >= 0; }
+function coChu_() { return docBang_('NT1', 'nhan_vien').some(function (x) { return x.vai === 'chu'; }); }

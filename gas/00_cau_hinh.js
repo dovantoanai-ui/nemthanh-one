@@ -1,0 +1,97 @@
+/**
+ * NemThanh One — backend Apps Script MỚI (09/12/2026, V-261209-01).
+ * NGUYÊN TẮC: Sheet CŨ chỉ ĐỌC (openById + getValues). Mọi ghi chỉ vào 8 sổ NT mới.
+ */
+var ONE = {
+  PHIEN_BAN: '0.1.0',
+  SO: {            // 8 sổ mới (Drive "NemThanh One — Dữ liệu")
+    NT1: '1zBmuqX3sWTAXopc05IHxMz05I9FfrqkA4jz56U7ptWU', // danh mục
+    NT2: '1x3_FNwkOJ27bvIqPsbesrHYrug1sS-SeJpupPySkWSQ', // bán hàng
+    NT3: '1Lgd-CBmkGnmZQ2wvfmXDoj-QQqCmFtmYFG7gfhZ1km0', // giao vận
+    NT4: '1_FceqsISPk3sAtarMZI1F3VDbWNezjlPJWM7TYPljWA', // kho
+    NT5: '1xjhTlL3I4wLR5D-LfJtPdfI70AT7oBdMxV_2xdD-lTw', // kế toán 🔒
+    NT6: '12T6yGkbrmfLp7uBXFf3Eu13MwL0e5fob0tXeZp-WadI', // nhân sự 🔒
+    NT7: '1iELLon_aI_cCrngLoWhIpmt-8YCaLFpQOHxoQZEWGVE', // điều hành
+    NT8: '19aZy70E3-pOQy6H6LJa6Xzih3SzsAvPsJPTY8-k6LZ8'  // hệ thống
+  },
+  CU: {            // Sheet CŨ — CHỈ ĐỌC
+    MASTER: '1koko05SHlVy9f2qqhFNqvu6NeD-U8ktvU1UFd0ci0sQ',
+    VDS:    '1gg3lGgKU4YrUNvut6ZWqxrab-gf-uGuI9DHKQuVekQk',
+    DH:     '1HtCIAu3IRmykYZtKXqIJsyOPA82NyOZtfTmfX5Q9iZs',
+    KHO_HN: '1yaIX1O6Pucgif_Yxv-mnWQ80n8RVjft95PRu4bq_JgI',
+    KHO_TH: '1e92CyYhtft1CC0kodfKK8v35vGIUW3S0gf0EiuTqWAU',
+    PB:     '199cIkm-rOWulw_iuMRF_OKnHosMAhN_VtHgFBiXfQVw',
+    HGV:    '1oo-VACPY0uSc8nMBgMOKi3LxsHuU4jIvDNv4BoSQE0A',
+    KT_TELE:'14FXAHwMi2grlgzdytt_Av4mKXg0dNinwVGCcdVM8bCs',
+    MISA:   '1RQkZK7XrUBQL0nsfXvT4f6gHQIDWc24s5CnzPAJ2emw'
+  },
+  PHIEN_GIO: 12,        // phiên đăng nhập 12 giờ
+  SAI_TOI_DA: 8,        // sai PIN 8 lần → khóa 10 phút
+  KHOA_PHUT: 10,
+  GAN_DAY_NGAY: 62      // bảng "gần đây" cho tab lớn
+};
+
+/** 6 phòng ban mặc định (gieo lần đầu vào NT1.phong_ban; sau đó sửa ở Danh mục). */
+var PHONG_BAN_MAC_DINH = [
+  ['dieu-hanh',  'Điều hành',      'Việc, KPI, 3 khối, danh mục', 1],
+  ['kinh-doanh', 'Kinh doanh',     'Đơn đặt, cửa hàng, ghé thăm', 2],
+  ['giao-van',   'Giao vận',       'Vận đơn, hóa đơn, ngày công', 3],
+  ['kho',        'Kho & Sản xuất', 'Nhập – gửi – bán lẻ, sản lượng', 4],
+  ['ke-toan',    'Kế toán',        'Công nợ, sổ quỹ, đối chiếu', 5],
+  ['cskh',       'CSKH',           'Khách lẻ, phản hồi', 6]
+];
+
+/**
+ * BẢNG ĐỒNG BỘ: Sheet cũ → sổ mới. kieu:
+ *  guong      : chép nguyên, chuẩn hóa tiêu đề (snake không dấu), thêm cột _dong (số dòng nguồn)
+ *  thang_dai  : gộp mọi tab <tien_to>YYYY-MM dạng (người × SP × ngày 1..31) → bảng dài (ngay, nhan_vien, san_pham, so_luong)
+ *  thang_noi  : nối mọi tab <tien_to>YYYY-MM cùng tiêu đề thành 1 bảng
+ *  cua_hang   : DanhMucSieuThi → cua_hang + bang_gia (dạng dài)
+ *  nhan_vien  : DM_NhanVien → nhan_vien (giữ cột sửa ở One)
+ * phut = chu kỳ tối thiểu giữa 2 lần chép; ganDay = tạo thêm tab <tab>_gan_day lọc theo cột ngày.
+ */
+var DONG_BO = [
+  // NT1 danh mục
+  { ma:'nhan_vien',   nguon:'MASTER', tab:'DM_NhanVien',   so:'NT1', dich:'nhan_vien', kieu:'nhan_vien', phut:10 },
+  { ma:'san_pham',    nguon:'MASTER', tab:'DM_SanPham',    so:'NT1', dich:'san_pham',  kieu:'guong', phut:30 },
+  { ma:'nhom_sp',     nguon:'MASTER', tab:'DM_Nhom',       so:'NT1', dich:'nhom_sp',   kieu:'guong', phut:60 },
+  { ma:'nha_cung_cap',nguon:'MASTER', tab:'DM_NhaCungCap', so:'NT1', dich:'nha_cung_cap', kieu:'guong', phut:60 },
+  { ma:'cua_hang',    nguon:'VDS',    tab:'DanhMucSieuThi',so:'NT1', dich:'cua_hang',  kieu:'cua_hang', phut:30 },
+  { ma:'khu_vuc',     nguon:'VDS',    tab:'KhuVuc',        so:'NT1', dich:'khu_vuc',   kieu:'guong', phut:30 },
+  // NT2 bán hàng
+  { ma:'don_phat_sinh',nguon:'VDS',   tab:'Don_phat_sinh', so:'NT2', dich:'don_phat_sinh', kieu:'guong', phut:10 },
+  { ma:'ghe_tham',    nguon:'VDS',    tab:'GheTham',       so:'NT2', dich:'ghe_tham',  kieu:'guong', phut:10 },
+  { ma:'ch_nhat_ky',  nguon:'VDS',    tab:'CH_NhatKy',     so:'NT2', dich:'ch_nhat_ky',kieu:'guong', phut:30 },
+  { ma:'ch_tiem_nang',nguon:'VDS',    tab:'CH_TiemNang',   so:'NT2', dich:'ch_tiem_nang', kieu:'guong', phut:60 },
+  { ma:'kpi_thang',   nguon:'VDS',    tab:'KPI_Thang',     so:'NT2', dich:'kpi_thang', kieu:'guong', phut:30 },
+  { ma:'chuong_trinh',nguon:'VDS',    tab:'ChuongTrinh',   so:'NT2', dich:'chuong_trinh', kieu:'guong', phut:60 },
+  { ma:'don_dat_hang',nguon:'PB',     tab:'DonDatHang',    so:'NT2', dich:'don_dat_hang', kieu:'guong', phut:10 },
+  // NT3 giao vận
+  { ma:'hoa_don',     nguon:'VDS',    tab:'HoaDon',        so:'NT3', dich:'hoa_don',   kieu:'guong', phut:20, ganDay:'ngay' },
+  { ma:'loi_hoa_don', nguon:'VDS',    tab:'LoiHoaDon',     so:'NT3', dich:'loi_hoa_don', kieu:'guong', phut:10 },
+  { ma:'trang_thai_giao',nguon:'VDS', tab:'TrangThaiGiao', so:'NT3', dich:'trang_thai_giao', kieu:'guong', phut:10 },
+  { ma:'sua_hoa_don', nguon:'VDS',    tab:'SuaHoaDon',     so:'NT3', dich:'sua_hoa_don', kieu:'guong', phut:30 },
+  // NT4 kho
+  { ma:'kho_ha_noi',  nguon:'KHO_HN', tab:'KhoHaNoi',      so:'NT4', dich:'kho_ha_noi', kieu:'guong', phut:20, ganDay:'ngay' },
+  { ma:'kho_thanh_hoa',nguon:'KHO_TH',tab:'KhoThanhHoa',   so:'NT4', dich:'kho_thanh_hoa', kieu:'guong', phut:20, ganDay:'ngay' },
+  { ma:'san_luong',   nguon:'KHO_TH', tab:'SL-',           so:'NT4', dich:'san_luong', kieu:'thang_dai', phut:30 },
+  { ma:'gui_ha_noi',  nguon:'KHO_TH', tab:'GHN-',          so:'NT4', dich:'gui_ha_noi', kieu:'thang_dai', phut:30 },
+  { ma:'ban_le_th',   nguon:'KHO_TH', tab:'BL-',           so:'NT4', dich:'ban_le_th', kieu:'thang_noi', phut:30 },
+  // NT5 kế toán 🔒
+  { ma:'cong_no_giao_dich',nguon:'VDS',tab:'CN_GiaoDich',  so:'NT5', dich:'cong_no_giao_dich', kieu:'guong', phut:20 },
+  { ma:'so_quy_hn',   nguon:'MISA',   tab:'quy-hn',        so:'NT5', dich:'so_quy_hn', kieu:'guong', phut:30 },
+  { ma:'quy_tien_mat',nguon:'KT_TELE',tab:'QuyTienMat',    so:'NT5', dich:'quy_tien_mat', kieu:'guong', phut:30 },
+  { ma:'de_xuat_chi', nguon:'KT_TELE',tab:'DeXuatChi',     so:'NT5', dich:'de_xuat_chi', kieu:'guong', phut:30 },
+  // NT6 nhân sự 🔒
+  { ma:'cham_cong',   nguon:'VDS',    tab:'ChamCong',      so:'NT6', dich:'cham_cong', kieu:'guong', phut:10, ganDay:'ngay' },
+  { ma:'cham_cong_ly_do',nguon:'VDS', tab:'ChamCong_LyDo', so:'NT6', dich:'cham_cong_ly_do', kieu:'guong', phut:30 },
+  { ma:'nv_tu_them',  nguon:'VDS',    tab:'NV_TuThem',     so:'NT6', dich:'nv_tu_them', kieu:'guong', phut:60 },
+  // NT7 điều hành
+  { ma:'viec',        nguon:'DH',     tab:'Viec',          so:'NT7', dich:'viec',      kieu:'guong', phut:10 },
+  { ma:'de_xuat',     nguon:'DH',     tab:'DeXuat',        so:'NT7', dich:'de_xuat',   kieu:'guong', phut:10 },
+  { ma:'nhan_xet',    nguon:'DH',     tab:'NhanXet',       so:'NT7', dich:'nhan_xet',  kieu:'guong', phut:30 },
+  { ma:'so_ngay',     nguon:'DH',     tab:'SoNgay',        so:'NT7', dich:'so_ngay',   kieu:'guong', phut:30 },
+  { ma:'ke_hoach',    nguon:'DH',     tab:'KeHoach',       so:'NT7', dich:'ke_hoach',  kieu:'guong', phut:30 },
+  { ma:'canh_bao',    nguon:'DH',     tab:'CanhBao',       so:'NT7', dich:'canh_bao',  kieu:'guong', phut:30 },
+  { ma:'giao_viec_bot',nguon:'HGV',   tab:'GiaoViec',      so:'NT7', dich:'giao_viec_bot', kieu:'guong', phut:10 }
+];

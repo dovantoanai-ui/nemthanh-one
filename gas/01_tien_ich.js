@@ -1,0 +1,86 @@
+/** Tiện ích chung. */
+var _soCache = {};
+function soMoi_(ma) { if (!_soCache[ma]) _soCache[ma] = SpreadsheetApp.openById(ONE.SO[ma]); return _soCache[ma]; }
+function soCu_(ma) { return SpreadsheetApp.openById(ONE.CU[ma]); } // CHỈ ĐỌC
+
+/** "Gio cham (chuan)" → "gio_cham_chuan" ; "Mã NV" → "ma_nv" */
+function slug_(s) {
+  s = String(s == null ? '' : s).trim().toLowerCase();
+  s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+  return s.replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+}
+function bo_dau_(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().trim(); }
+
+function bayGio_() { return Utilities.formatDate(new Date(), ONE_TZ_(), "yyyy-MM-dd'T'HH:mm:ss"); }
+function homNay_() { return Utilities.formatDate(new Date(), ONE_TZ_(), 'yyyy-MM-dd'); }
+function ONE_TZ_() { return 'Asia/Ho_Chi_Minh'; }
+
+/** Giá trị ô → chuỗi ngày ISO nếu là Date; số giữ nguyên. */
+function giaTri_(v) {
+  if (v instanceof Date) {
+    var h = v.getHours() + v.getMinutes() + v.getSeconds();
+    return Utilities.formatDate(v, ONE_TZ_(), h ? "yyyy-MM-dd'T'HH:mm:ss" : 'yyyy-MM-dd');
+  }
+  return v;
+}
+
+/** Chuẩn hóa ngày bất kỳ ("09/12/2026", Date, "2026-12-09") → "2026-12-09" hoặc ''. */
+function ngayISO_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, ONE_TZ_(), 'yyyy-MM-dd');
+  var s = String(v == null ? '' : v).trim();
+  var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+  return '';
+}
+
+/** Lấy tab (tạo nếu chưa có) trong sổ mới. */
+function tabMoi_(soMa, ten) {
+  var ss = soMoi_(soMa);
+  var sh = ss.getSheetByName(ten);
+  if (!sh) sh = ss.insertSheet(ten);
+  return sh;
+}
+
+/** Ghi đè cả bảng (tiêu đề + dữ liệu) vào tab sổ mới. */
+function ghiBang_(soMa, ten, tieuDe, dong) {
+  var sh = tabMoi_(soMa, ten);
+  var cot = tieuDe.length, n = dong.length + 1;
+  sh.clearContents();
+  if (sh.getMaxColumns() < cot) sh.insertColumnsAfter(sh.getMaxColumns(), cot - sh.getMaxColumns());
+  if (sh.getMaxRows() < n) sh.insertRowsAfter(sh.getMaxRows(), n - sh.getMaxRows());
+  var bang = [tieuDe].concat(dong.map(function (r) { var x = r.slice(0, cot); while (x.length < cot) x.push(''); return x; }));
+  // ghi theo khối 20.000 dòng để tránh quá tải một lần gọi
+  for (var i = 0; i < bang.length; i += 20000) {
+    var khoi = bang.slice(i, i + 20000);
+    sh.getRange(i + 1, 1, khoi.length, cot).setValues(khoi);
+  }
+  // cắt dòng thừa (giữ sổ gọn, tránh chạm 10 triệu ô)
+  var thua = sh.getMaxRows() - n;
+  if (thua > 50) sh.deleteRows(n + 1, thua - 10);
+  sh.setFrozenRows(1);
+  return n - 1;
+}
+
+/** Đọc tab sổ mới → mảng object theo tiêu đề. */
+function docBang_(soMa, ten) {
+  var sh = soMoi_(soMa).getSheetByName(ten);
+  if (!sh || sh.getLastRow() < 1) return [];
+  var v = sh.getDataRange().getValues();
+  var h = v.shift();
+  return v.map(function (r) { var o = {}; for (var i = 0; i < h.length; i++) if (h[i]) o[h[i]] = giaTri_(r[i]); return o; });
+}
+
+/** Ghi mảng object vào tab theo danh sách cột cố định. */
+function ghiObj_(soMa, ten, cot, ds) {
+  return ghiBang_(soMa, ten, cot, ds.map(function (o) { return cot.map(function (c) { return o[c] == null ? '' : o[c]; }); }));
+}
+
+function nhatKy_(ai, viec, bang, id, cu, moi) {
+  var sh = tabMoi_('NT8', 'nhat_ky');
+  if (sh.getLastRow() === 0) sh.appendRow(['luc', 'ai', 'viec', 'bang', 'id', 'gia_tri_cu', 'gia_tri_moi']);
+  sh.appendRow([bayGio_(), ai || '', viec, bang || '', id || '', cu == null ? '' : JSON.stringify(cu), moi == null ? '' : JSON.stringify(moi)]);
+}
+
+function jsonOut_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
