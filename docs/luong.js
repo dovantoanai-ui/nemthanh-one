@@ -4,13 +4,13 @@
 (function () {
   'use strict';
   const HET_GIO_MS = 300000;
-  let goc = null, hen = null, dongHo = null, ds = [], nvChon = '', nvXin = '', pinChu = '';
+  let goc = null, hen = null, dongHo = null, ds = [], nvChon = '', nvXin = '', pinChu = '', kqCuoi = null;
 
   const nhanThang = (t) => `Tháng ${t.slice(5, 7)}/${t.slice(0, 4)}`;
   const linkOk = (l) => /^https:\/\/(drive|docs)\.google\.com\//i.test(String(l || ''));
 
   /* Xóa mọi thứ nhạy cảm trong bộ nhớ (PIN của Chủ giữ để đổi người xem, chỉ trong biến này) + dừng hẹn giờ không dùng. */
-  function quen() { clearTimeout(hen); hen = null; pinChu = ''; nvXin = ''; }
+  function quen() { clearTimeout(hen); hen = null; pinChu = ''; nvXin = ''; kqCuoi = null; }
   /* Rời màn: xóa hết, bỏ luôn việc canh màn. */
   function don() { quen(); clearInterval(dongHo); dongHo = null; goc = null; }
   function hetGio() { if (goc) veForm('Đã xóa khỏi màn hình vì 5 phút không dùng. Nhập lại PIN để xem tiếp.'); }
@@ -64,8 +64,9 @@
     veKetQua(r);
   }
 
-  function veKetQua(r) {
+  function veKetQua(r, tb) {
     const g = goc; if (!g) return;
+    kqCuoi = r; // kết quả đang hiện (để quay lại khi Chủ chọn người không xem được)
     const chu = Array.isArray(r.ds_nguoi);
     let ai = '';
     if (chu) {
@@ -77,7 +78,7 @@
       <a class="btn p lg-mo" href="${esc(t.link)}" target="_blank" rel="noopener noreferrer">Mở cuống lương</a></div>`).join('');
     g.innerHTML = `<h2 class="t">Cuống lương · ${esc(r.nguoi.ten)}</h2>
       <p class="mut">Bấm “Mở cuống lương” để mở file trên Drive ở tab mới. App không lưu link và tự xóa khỏi màn hình sau 5 phút không dùng.</p>
-      ${ai}${dong || '<div class="panel trong">Chưa có cuống lương nào.</div>'}
+      ${ai}${tb ? `<div class="loi">${esc(tb)}</div>` : ''}${dong || '<div class="panel trong">Chưa có cuống lương nào.</div>'}
       <div class="hang"><button class="btn" id="lg-xong" type="button">Xong — xóa khỏi màn hình</button></div>`;
     $('#lg-xong', g).onclick = () => veForm('');
     const sel = $('#lg-ai', g); if (sel) sel.onchange = () => doiNguoi(sel.value);
@@ -91,7 +92,10 @@
     g.querySelectorAll('select,button').forEach((b) => (b.disabled = true));
     const r = await api('luong_xem', { token: '', nv_id: nvXin, pin: pinChu, ...(xem && xem !== nvXin ? { xem_nv_id: xem } : {}) });
     if (g !== goc) return;
-    if (!r.ok) return veForm(r.loi || 'Lỗi');
+    if (!r.ok) {
+      if (r.khong_thay && kqCuoi) return veKetQua(kqCuoi, r.loi); // không thấy người này: báo tại chỗ, giữ màn + PIN (không đá ra form)
+      return veForm(r.loi || 'Lỗi');
+    }
     veKetQua(r);
   }
 
