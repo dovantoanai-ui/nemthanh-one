@@ -32,7 +32,7 @@ class Sheet {
 /** Một môi trường Apps Script giả, nạp lại toàn bộ gas/*.js. */
 function moiTruong() {
   let bay = Date.parse('2026-12-10T08:00:00Z');
-  const kho = {}, thuocTinh = {}, nho = new Map(); let demBam = 0, demNgu = 0, muiGio = 'Asia/Ho_Chi_Minh'; const ghiProps = [];
+  const kho = {}, thuocTinh = {}, nho = new Map(); let demBam = 0, demNgu = 0, muiGio = 'Asia/Ho_Chi_Minh', docLuong = 0, hongProps = false; const ghiProps = [], nhatLog = [];
   class NgayGia extends Date { constructor(...a) { if (a.length) super(...a); else super(bay); } static now() { return bay; } }
   const tab = (id, ten, tao) => { const k = id + '|' + ten; if (!kho[k] && tao) kho[k] = new Sheet(); return kho[k] || null; };
   const hanDung = (ttl) => { if (!Number.isInteger(ttl) || ttl < 1 || ttl > 21600) throw new Error('ttl CacheService không hợp lệ: ' + ttl); return bay + ttl * 1000; };
@@ -59,10 +59,13 @@ function moiTruong() {
     }
   };
   const ctx = vm.createContext({
-    Date: NgayGia, Logger: { log() {} }, Utilities,
+    Date: NgayGia, Logger: { log: (m) => { nhatLog.push(String(m)); } }, Utilities,
     SpreadsheetApp: { openById: (id) => ({ getSheetByName: (ten) => tab(id, ten, false), insertSheet: (ten) => tab(id, ten, true), getSpreadsheetTimeZone: () => muiGio }) },
     CacheService: { getScriptCache: () => dem },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in thuocTinh ? thuocTinh[k] : null), setProperty: (k, v) => { ghiProps.push(k); thuocTinh[k] = String(v); }, deleteProperty: (k) => { delete thuocTinh[k]; } }) },
+    PropertiesService: { getScriptProperties: () => ({
+      getProperty: (k) => { if (k === 'ONE_LUONG') docLuong++; return k in thuocTinh ? thuocTinh[k] : null; },
+      setProperty: (k, v) => { if (hongProps) throw new Error('Properties lỗi giả'); ghiProps.push(k); thuocTinh[k] = String(v); },
+      deleteProperty: (k) => { delete thuocTinh[k]; } }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     ContentService: { MimeType: { JSON: 'JSON' }, createTextOutput: (s) => ({ noiDung: s, setMimeType() { return this; } }) }
   });
@@ -77,6 +80,12 @@ function moiTruong() {
     xoaDem: () => nho.clear(),                    // giả lập CacheService bị đẩy sớm
     datMuiGio: (tz) => { muiGio = tz; },
     ghiLuong: () => ghiProps.filter((k) => k === 'ONE_LUONG').length, // số lần GHI khóa bền vào Properties
+    nhatLog,                                       // các dòng Logger.log
+    docLuong: () => docLuong,                      // số lần ĐỌC khóa bền từ Properties
+    hongProps: (b) => { hongProps = b; },          // setProperty ném lỗi (hết hạn mức / lỗi dịch vụ)
+    trang: () => JSON.parse(thuocTinh.ONE_LUONG || '{}'),
+    thoTrang: () => thuocTinh.ONE_LUONG,
+    datTrang: (o) => { thuocTinh.ONE_LUONG = JSON.stringify(o); },
     bayGio: () => bay,
     datTab: (ma, ten, tieuDe, dong) => { kho[ctx.ONE.SO[ma] + '|' + ten] = new Sheet([tieuDe].concat(dong)); },
     tab: (ma, ten) => kho[ctx.ONE.SO[ma] + '|' + ten] || null,
@@ -121,6 +130,7 @@ const tests = [];
 const test = (ten, f) => tests.push([ten, f]);
 const THANG_T1 = ['2026-12', '2026-11', '2026-05', '2026-04'];
 const LOI_SAI = 'Sai tên hoặc PIN.';
+const LOI_KHOA = 'Sai quá nhiều lần. Thử lại sau, hoặc báo anh Toàn mở khóa.';
 
 test('đúng PIN → đúng người, đúng các tháng hợp lệ, mới nhất trước, dòng nạp lại thắng', () => {
   const e = moiTruong();
@@ -176,14 +186,13 @@ test('5 lần sai thì khóa kể cả đúng PIN ở lần thứ 6; báo còn b
   const e = moiTruong();
   for (let i = 1; i <= 4; i++) { const r = e.goi({ nv_id: 'NV-TEST2', pin: '0000' }); assert.strictEqual(r.loi, LOI_SAI); assert.strictEqual(r.con_lai, 5 - i); }
   const nam = e.goi({ nv_id: 'NV-TEST2', pin: '0000' });
-  assert.strictEqual(nam.ok, false); assert.ok(/15 phút/.test(nam.loi), 'lần sai thứ 5 báo khóa: ' + nam.loi);
+  assert.deepStrictEqual(nam, { ok: false, loi: LOI_KHOA, con_lai: 0 }, 'lần sai thứ 5 báo khóa (không nêu thời lượng)');
   const bamTruoc = e.bam();
   const sau = e.goi({ nv_id: 'NV-TEST2', pin: PIN.t2 });
-  assert.strictEqual(sau.ok, false); assert.ok(/Sai quá nhiều lần.*15 phút/.test(sau.loi), sau.loi);
+  assert.deepStrictEqual(sau, { ok: false, loi: LOI_KHOA });
   assert.strictEqual(sau.thang, undefined); assert.strictEqual(e.bam(), bamTruoc, 'đang khóa thì không băm / không kiểm PIN');
   e.phut(14);
-  const con1 = e.goi({ nv_id: 'NV-TEST2', pin: PIN.t2 });
-  assert.ok(/thử lại sau 1 phút/.test(con1.loi), con1.loi);
+  assert.deepStrictEqual(e.goi({ nv_id: 'NV-TEST2', pin: PIN.t2 }), { ok: false, loi: LOI_KHOA }, 'sau 14 phút vẫn khóa');
   e.phut(1); e.giay(2);
   const mo = e.goi({ nv_id: 'NV-TEST2', pin: PIN.t2 });
   assert.strictEqual(mo.ok, true); assert.strictEqual(mo.thang[0].link, 'https://drive.google.com/file/d/FAKE-2-DEC/view');
@@ -195,16 +204,16 @@ test('đúng PIN thì xóa bộ đếm sai; khóa cũng áp cho tên không tồ
   for (let i = 0; i < 4; i++) assert.strictEqual(e.goi({ nv_id: 'NV-TEST1', pin: '0000' }).loi, LOI_SAI);
   assert.strictEqual(e.goi({ nv_id: 'NV-TEST1', pin: PIN.t1 }).ok, true);
   for (let i = 0; i < 4; i++) assert.strictEqual(e.goi({ nv_id: 'NV-TEST1', pin: '0000' }).loi, LOI_SAI, 'đếm lại từ 0');
-  assert.ok(/15 phút/.test(e.goi({ nv_id: 'NV-TEST1', pin: '0000' }).loi));
+  assert.strictEqual(e.goi({ nv_id: 'NV-TEST1', pin: '0000' }).loi, LOI_KHOA);
   for (let i = 0; i < 4; i++) e.goi({ nv_id: 'NV-MA', pin: '0000' });
-  assert.ok(/15 phút/.test(e.goi({ nv_id: 'NV-MA', pin: '0000' }).loi), 'tên không có cũng khóa y như tên thật');
+  assert.strictEqual(e.goi({ nv_id: 'NV-MA', pin: '0000' }).loi, LOI_KHOA, 'tên không có cũng khóa y như tên thật');
 });
 
 test('đang bị khóa ở màn đăng nhập (NT8.nguoi_dung.khoa_den) thì mục Lương cũng từ chối', () => {
   const e = moiTruong();
   const s = e.tab('NT8', 'nguoi_dung'); s.rows.find((r) => r[0] === 'NV-TEST1')[6] = e.bayGio() + 10 * 60000;
   const r = e.goi({ nv_id: 'NV-TEST1', pin: PIN.t1 });
-  assert.strictEqual(r.ok, false); assert.ok(/10 phút/.test(r.loi), r.loi); assert.strictEqual(e.bam(), 0);
+  assert.deepStrictEqual(r, { ok: false, loi: LOI_KHOA }); assert.strictEqual(e.bam(), 0);
 });
 
 test('chặn tốc độ chung: quá 60 lượt / phút thì báo bận, sang phút mới dùng lại', () => {
@@ -268,20 +277,22 @@ test('nhật ký #2: KHÔNG ghi sai / tên lạ / lượt bị chặn; chỉ ok 
   e.tab('NT8', 'nhat_ky').rows.forEach((r) => r.forEach((c) => assert.ok(String(c)[0] !== '=', 'ô bắt đầu bằng "=": ' + c)));
 });
 
-test('khóa LEO THANG #1: 15 phút → 1 giờ → 24 giờ (cố định), chỉ GHI Properties khi chạm khóa, bền khi đệm bị đẩy', () => {
+test('khóa LEO THANG #1 + N2: 15 phút → 1 giờ → 4 giờ (cố định, không còn 24 giờ), chỉ GHI Properties khi chạm khóa, bền khi đệm bị đẩy', () => {
   const e = moiTruong(), sai = (n) => { let r; for (let i = 0; i < n; i++) r = e.goi({ nv_id: 'NV-TEST2', pin: '000000' }); return r; };
+  const dung = () => e.goi({ nv_id: 'NV-TEST2', pin: PIN.t2 }), bac = () => e.trang().bac['NV-TEST2'];
+  assert.deepStrictEqual(Array.from(e.ctx.LUONG.BAC_GIAY), [900, 3600, 14400], 'N2: bậc cuối 4 giờ');
   sai(4); assert.strictEqual(e.ghiLuong(), 0, 'sai chưa chạm khóa: không ghi Properties');
-  assert.ok(/15 phút/.test(sai(1).loi)); assert.strictEqual(e.ghiLuong(), 1);
-  sai(3); e.goi({ nv_id: 'NV-TEST2', pin: PIN.t2 }); assert.strictEqual(e.ghiLuong(), 1, 'lượt bị chặn không ghi');
+  assert.strictEqual(sai(1).loi, LOI_KHOA); assert.strictEqual(e.ghiLuong(), 1); assert.strictEqual(bac().b, 1);
+  sai(3); dung(); assert.strictEqual(e.ghiLuong(), 1, 'lượt bị chặn không ghi');
   e.xoaDem(); // đệm bị đẩy sớm
-  assert.ok(/Sai quá nhiều lần.*15 phút/.test(e.goi({ nv_id: 'NV-TEST2', pin: PIN.t2 }).loi), 'khóa bền ở Properties, không mất theo đệm');
-  e.phut(16);
-  assert.ok(/1 giờ/.test(sai(5).loi), 'lần chạm khóa thứ 2 = 1 giờ'); assert.strictEqual(e.ghiLuong(), 2);
-  e.phut(30); assert.ok(/thử lại sau 30 phút/.test(e.goi({ nv_id: 'NV-TEST2', pin: PIN.t2 }).loi));
-  e.phut(31);
-  assert.ok(/24 giờ/.test(sai(5).loi), 'lần 3 = 24 giờ'); assert.strictEqual(e.ghiLuong(), 3);
-  e.phut(24 * 60 + 1);
-  assert.ok(/24 giờ/.test(sai(5).loi), 'lần 4 trở đi vẫn 24 giờ'); assert.strictEqual(e.ghiLuong(), 4);
+  assert.strictEqual(dung().loi, LOI_KHOA, 'khóa bền ở Properties, không mất theo đệm');
+  e.phut(14); assert.strictEqual(dung().loi, LOI_KHOA, 'mức 1 = 15 phút: 14 phút còn khóa'); e.phut(2);
+  assert.strictEqual(sai(5).loi, LOI_KHOA, 'lần chạm khóa thứ 2'); assert.strictEqual(e.ghiLuong(), 2); assert.strictEqual(bac().b, 2);
+  e.phut(59); assert.strictEqual(dung().loi, LOI_KHOA, 'mức 2 = 1 giờ: 59 phút còn khóa'); e.phut(2);
+  assert.strictEqual(sai(5).loi, LOI_KHOA, 'lần 3'); assert.strictEqual(e.ghiLuong(), 3); assert.strictEqual(bac().b, 3);
+  e.phut(239); assert.strictEqual(dung().loi, LOI_KHOA, 'mức 3 = 4 giờ: 239 phút còn khóa (không phải 15 phút / 1 giờ)'); e.phut(2);
+  assert.strictEqual(sai(5).loi, LOI_KHOA, 'lần 4 trở đi vẫn 4 giờ'); assert.strictEqual(e.ghiLuong(), 4); assert.strictEqual(bac().b, 3, 'mức tối đa 3');
+  e.phut(241); assert.strictEqual(sai(1).loi, LOI_SAI, 'sau 4 giờ + 1 phút đã mở (không còn 24 giờ)');
   assert.strictEqual(e.goi({ nv_id: 'NV-TEST1', pin: PIN.t1 }).ok, true, 'người khác không ảnh hưởng');
   // tên lạ: chỉ 15 phút trong đệm, KHÔNG ghi Properties
   const w = e.ghiLuong(); for (let i = 0; i < 5; i++) e.goi({ nv_id: 'NV-MA', pin: '000000' });
@@ -293,28 +304,40 @@ test('khóa leo thang: đúng PIN giảm 1 mức (chỉ ghi khi đang có mức)
   assert.strictEqual(e.goi({ nv_id: 'NV-TEST2', pin: PIN.t2 }).ok, true); assert.strictEqual(e.ghiLuong(), 0, 'đúng PIN khi chưa có mức: không ghi');
   sai(5); e.phut(16); sai(5);                                  // mức 2 (1 giờ)
   e.phut(61); assert.strictEqual(e.goi({ nv_id: 'NV-TEST2', pin: PIN.t2 }).ok, true);   // đúng PIN: 2 → 1
-  const w = e.ghiLuong(); assert.strictEqual(e.goi({ nv_id: 'NV-TEST2', pin: PIN.t2 }).ok, true);
-  assert.strictEqual(e.ghiLuong(), w + 1, 'mức 1 → 0 ghi 1 lần');
-  assert.ok(/15 phút/.test(sai(5).loi), 'đã về mức 0 → chạm khóa lại là 15 phút');
-  assert.strictEqual(e.ghiLuong(), w + 2);
+  const w = e.ghiLuong(); assert.strictEqual(e.trang().bac['NV-TEST2'].b, 1); assert.strictEqual(e.goi({ nv_id: 'NV-TEST2', pin: PIN.t2 }).ok, true);
+  assert.strictEqual(e.ghiLuong(), w + 1, 'mức 1 → 0 ghi 1 lần'); assert.strictEqual(e.trang().bac['NV-TEST2'], undefined);
+  assert.strictEqual(sai(5).loi, LOI_KHOA); assert.strictEqual(e.ghiLuong(), w + 2); assert.strictEqual(e.trang().bac['NV-TEST2'].b, 1, 'đã về mức 0 → chạm khóa lại là mức 1 (15 phút)');
+  e.phut(14); assert.strictEqual(e.goi({ nv_id: 'NV-TEST2', pin: PIN.t2 }).loi, LOI_KHOA); e.phut(2);
+  assert.strictEqual(e.goi({ nv_id: 'NV-TEST2', pin: PIN.t2 }).ok, true, 'mức 1 chỉ khóa 15 phút');
 });
 
-test('trần sai TOÀN HỆ #1: > 200 lần sai / giờ → "Mục Lương đang bận" 1 giờ, ghi ĐÚNG 1 dòng luong_tam_khoa', () => {
-  const e = moiTruong();
-  for (let i = 0; i < 200; i++) { if (i && i % 50 === 0) e.giay(61); e.goi({ nv_id: 'NV-S' + i, pin: '000000' }); }
-  assert.strictEqual(e.goi({ nv_id: 'NV-TEST1', pin: PIN.t1 }).ok, true, '200 lần sai chưa chạm trần');
-  e.giay(61); e.goi({ nv_id: 'NV-S200', pin: '000000' });        // lần sai thứ 201 → kích hoạt
+test('trần sai TOÀN HỆ #1: > ngưỡng lần sai của nv_id THẬT / giờ → "Mục Lương đang bận" 1 giờ, ghi ĐÚNG 1 dòng luong_tam_khoa', () => {
+  // Với ~20 người thật, khóa leo thang chặn mỗi người ~10 lần sai/giờ nên khó tới 200; hạ ngưỡng xuống 12 để thử cơ chế bằng người thật.
+  const e = moiTruong(); e.ctx.LUONG.SAI_GIO_TOI_DA = 12;
+  const sai = (id, n) => { for (let i = 0; i < n; i++) e.goi({ nv_id: id, pin: '000000' }); };
+  sai('NV-TEST2', 5); sai('NV-TEST6', 5); sai('NV-TEST9', 2);   // 12 lần sai thật
+  assert.strictEqual(e.goi({ nv_id: 'NV-TEST1', pin: PIN.t1 }).ok, true, '12 lần sai chưa vượt ngưỡng');
+  const w = e.ghiLuong(); sai('NV-TEST9', 1);                    // lần sai thứ 13 → kích hoạt
   const chan = { ok: false, loi: 'Mục Lương đang bận, thử lại sau.' };
   assert.deepStrictEqual(e.goi({ nv_id: 'NV-TEST1', pin: PIN.t1 }), chan, 'đúng PIN cũng bị chặn');
   for (let i = 0; i < 5; i++) assert.deepStrictEqual(e.goi({ nv_id: 'NV-X' + i, pin: '000000' }), chan);
   for (let i = 0; i < 5; i++) assert.strictEqual(e.ctx.luongDemSai_(), false, 'lượt sai đã lọt qua cửa trước khi tạm khóa (chạy song song) không kích hoạt / ghi lần nữa');
   const dong = e.nhatKy().filter((r) => r[2] === 'luong_tam_khoa');
   assert.strictEqual(dong.length, 1, 'đúng 1 dòng cho 1 lần kích hoạt'); assert.strictEqual(dong[0][1], '');
-  assert.strictEqual(e.ghiLuong(), 1, 'kích hoạt ghi Properties 1 lần (kể cả các lượt song song)');
+  assert.strictEqual(e.ghiLuong(), w + 1, 'kích hoạt ghi Properties 1 lần (kể cả các lượt song song)');
   e.phut(30); assert.deepStrictEqual(e.goi({ nv_id: 'NV-TEST1', pin: PIN.t1 }), chan);
   e.phut(31); const sau = e.goi({ nv_id: 'NV-TEST1', pin: PIN.t1 });
   assert.strictEqual(sau.ok, true, 'hết 1 giờ thì dùng lại');
   assert.strictEqual(e.nhatKy().filter((r) => r[2] === 'luong_tam_khoa').length, 1);
+});
+
+test('N3 trần toàn hệ chỉ đếm nv_id THẬT: 250 lần sai bằng tên giả KHÔNG làm cả mục báo bận', () => {
+  const e = moiTruong(); e.ctx.LUONG.SAI_GIO_TOI_DA = 12; // ngưỡng thấp: nếu tên giả được tính thì 250 lần chắc chắn kích hoạt
+  for (let i = 0; i < 250; i++) { if (i && i % 50 === 0) e.giay(61); e.goi({ nv_id: 'NV-S' + i, pin: '000000' }); }
+  assert.strictEqual(e.goi({ nv_id: 'NV-TEST1', pin: PIN.t1 }).ok, true, 'người thật đúng PIN vẫn vào được');
+  assert.strictEqual(e.nhatKy().filter((r) => r[2] === 'luong_tam_khoa').length, 0);
+  assert.strictEqual(e.ghiLuong(), 0, 'tên giả không ghi Properties');
+  assert.strictEqual(e.goi({ nv_id: 'NV-TEST2', pin: '000000' }).loi, LOI_SAI, 'người thật sai PIN vẫn nhận câu chung, không "bận"');
 });
 
 test('luongMoKhoa: gỡ khóa 1 người / tất cả + tạm khóa toàn hệ', () => {
@@ -326,6 +349,106 @@ test('luongMoKhoa: gỡ khóa 1 người / tất cả + tạm khóa toàn hệ',
   for (let i = 0; i < 5; i++) e.goi({ nv_id: 'NV-TEST6', pin: '000000' });
   e.ctx.luongMoKhoa(); e.xoaDem();
   assert.strictEqual(e.goi({ nv_id: 'NV-TEST6', pin: PIN.t6 }).ok, true);
+  // gỡ khóa 1 người cũng xóa bộ đếm 10 lần / 6 giờ (8 lần sai cũ + 2 mới sẽ khóa nếu bộ đếm còn)
+  const e2 = moiTruong(), s2 = (n) => { let r; for (let i = 0; i < n; i++) r = e2.goi({ nv_id: 'NV-TEST2', pin: '000000' }); return r; };
+  s2(4); e2.phut(16); s2(4); e2.ctx.luongMoKhoa('NV-TEST2'); e2.phut(16);
+  assert.strictEqual(s2(2).loi, LOI_SAI, 'bộ đếm 6 giờ đã bị xóa');
+});
+
+test('N1 đoán chậm: 4 sai mỗi 15 phút không né được — 10 sai trong 6 giờ chạm khóa leo thang + đặt lại bộ đếm; đúng PIN xóa bộ đếm; quá 6 giờ đếm lại', () => {
+  const sai = (e, n, id) => { let r; for (let i = 0; i < n; i++) r = e.goi({ nv_id: id || 'NV-TEST2', pin: '000000' }); return r; };
+  // (a) 4 + 4 + 2 lần sai, mỗi đợt cách 16 phút (bộ đếm 5 lần/15 phút luôn hết hạn) → lần thứ 10 chạm khóa
+  let e = moiTruong();
+  sai(e, 4); e.phut(16); sai(e, 4); e.phut(16);
+  assert.strictEqual(sai(e, 1).loi, LOI_SAI, 'lần sai thứ 9 chưa khóa'); assert.strictEqual(e.ghiLuong(), 0);
+  assert.deepStrictEqual(sai(e, 1), { ok: false, loi: LOI_KHOA, con_lai: 0 }, 'lần sai thứ 10 trong 6 giờ: chạm khóa');
+  assert.strictEqual(e.ghiLuong(), 1); assert.strictEqual(e.trang().bac['NV-TEST2'].b, 1);
+  assert.deepStrictEqual(e.goi({ nv_id: 'NV-TEST2', pin: PIN.t2 }), { ok: false, loi: LOI_KHOA }, 'đang khóa: đúng PIN cũng không vào');
+  // đặt lại bộ đếm sau khi chạm: 9 lần sai tiếp theo (3 đợt) chưa khóa lại
+  e.phut(16); sai(e, 4); e.phut(16); sai(e, 4); e.phut(16);
+  assert.strictEqual(sai(e, 1).loi, LOI_SAI, 'bộ đếm đã đặt lại: lần sai thứ 9 của chu kỳ mới chưa khóa'); assert.strictEqual(e.ghiLuong(), 1);
+  // (b) đúng PIN xóa bộ đếm dài
+  e = moiTruong(); sai(e, 4); e.phut(16); sai(e, 4);
+  assert.strictEqual(e.goi({ nv_id: 'NV-TEST2', pin: PIN.t2 }).ok, true);
+  e.phut(16); sai(e, 4); e.phut(16); sai(e, 4); e.phut(16);
+  assert.strictEqual(sai(e, 1).loi, LOI_SAI, 'đúng PIN đã xóa bộ đếm: mới đếm lại từ 0'); assert.strictEqual(e.ghiLuong(), 0);
+  // (c) cửa sổ 6 giờ tính từ lần sai ĐẦU (không trượt): 4 sai ở phút 0, 4 sai ở phút 300, rồi sang phút 362 thêm 2 sai → cũ đã quá 6 giờ
+  e = moiTruong(); sai(e, 4); e.phut(300); sai(e, 4); e.phut(62);
+  assert.strictEqual(sai(e, 2).loi, LOI_SAI, 'sai cũ quá 6 giờ không cộng dồn'); assert.strictEqual(e.ghiLuong(), 0);
+  // (d) còn trong 6 giờ thì cộng dồn: 4 sai ở phút 0, 4 sai ở phút 300, rồi phút 340 thêm 2 sai
+  e = moiTruong(); sai(e, 4); e.phut(300); sai(e, 4); e.phut(40);
+  assert.strictEqual(sai(e, 2).loi, LOI_KHOA, '10 lần trong 6 giờ'); assert.strictEqual(e.ghiLuong(), 1);
+});
+
+test('N1 + N5: tên lạ bị đếm / khóa y như người thật, câu trả lời giống hệt từng lần (không lộ nv_id thật), Properties chỉ ghi cho người thật', () => {
+  const e = moiTruong();
+  const chuoi = (id) => { const o = []; for (let i = 0; i < 10; i++) { o.push(e.goi({ nv_id: id, pin: '000000' })); if (i % 4 === 3) e.phut(16); } return o; };
+  const that = chuoi('NV-TEST2'), gia = chuoi('NV-MA');
+  assert.deepStrictEqual(gia, that, 'chuỗi 10 câu trả lời của tên giả phải giống hệt tên thật');
+  assert.deepStrictEqual(gia[9], { ok: false, loi: LOI_KHOA, con_lai: 0 });
+  assert.strictEqual(e.ghiLuong(), 1, 'chỉ người thật ghi Properties'); assert.deepStrictEqual(Object.keys(e.trang().bac), ['NV-TEST2']);
+  assert.deepStrictEqual(e.goi({ nv_id: 'NV-MA', pin: PIN.t2 }), { ok: false, loi: LOI_KHOA }, 'tên lạ đang khóa trong đệm');
+});
+
+test('N5 câu báo khóa KHÔNG nêu thời lượng, giống nhau ở mọi bậc (15 phút / 1 giờ / 4 giờ) và giữa người thật với tên lạ', () => {
+  const e = moiTruong(), sai = (id, n) => { let r; for (let i = 0; i < n; i++) r = e.goi({ nv_id: id, pin: '000000' }); return r; };
+  assert.ok(!/\d|phút|giờ|ngày/i.test(LOI_KHOA), 'câu cố định không có thời lượng');
+  const chan = [];
+  [16, 61, 241].forEach((nghi) => { chan.push(sai('NV-TEST2', 5)); chan.push(e.goi({ nv_id: 'NV-TEST2', pin: PIN.t2 })); e.phut(nghi); });
+  chan.forEach((r, i) => assert.deepStrictEqual(r, i % 2 === 0 ? { ok: false, loi: LOI_KHOA, con_lai: 0 } : { ok: false, loi: LOI_KHOA }, 'lượt ' + i));
+  sai('NV-TEST6', 5); e.phut(16); sai('NV-TEST6', 5); // NV-TEST6 mức 2 (1 giờ), NV-MA khóa 15 phút trong đệm
+  sai('NV-MA', 5);
+  assert.deepStrictEqual(e.goi({ nv_id: 'NV-TEST6', pin: PIN.t6 }), e.goi({ nv_id: 'NV-MA', pin: PIN.t6 }), 'bị khóa: người thật mức 2 và tên lạ trả y hệt');
+  // câu khóa ở màn đăng nhập (NT8.khoa_den) cũng dùng chung, không nêu thời lượng
+  const e2 = moiTruong(); e2.tab('NT8', 'nguoi_dung').rows.find((r) => r[0] === 'NV-TEST1')[6] = e2.bayGio() + 10 * 60000;
+  assert.deepStrictEqual(e2.goi({ nv_id: 'NV-TEST1', pin: PIN.t1 }), { ok: false, loi: LOI_KHOA });
+});
+
+test('N4 Properties: lưu thì dọn mục quá 48 giờ không có sự kiện và mục mức hỏng; quá ~8 KB thì KHÔNG ghi + 1 dòng luong_properties_day (không ném lỗi, khóa vẫn giữ ở đệm)', () => {
+  const H = 3600e3, sai = (e, id, n) => { let r; for (let i = 0; i < n; i++) r = e.goi({ nv_id: id, pin: '000000' }); return r; };
+  let e = moiTruong(); const now = e.bayGio();
+  e.datTrang({ tam_khoa: 0, bac: {
+    'NV-CU1': { b: 3, den: now - 49 * H }, 'NV-CU2': { b: 1, den: now - 72 * H }, 'NV-HONG': { b: 0, den: now }, 'NV-HONG2': 'rac',
+    'NV-MOI': { b: 2, den: now - 47 * H }, 'NV-TEST6': { b: 1, den: now - 1 * H } } });
+  assert.strictEqual(sai(e, 'NV-TEST2', 5).loi, LOI_KHOA);
+  assert.deepStrictEqual(Object.keys(e.trang().bac).sort(), ['NV-MOI', 'NV-TEST2', 'NV-TEST6'], 'dọn mục cũ / hỏng, giữ mục còn mới');
+  assert.strictEqual(e.trang().bac['NV-MOI'].b, 2);
+  // đúng PIN hạ bậc: mục hạ bậc được tính là sự kiện mới (không bị dọn ngay)
+  e = moiTruong(); e.datTrang({ tam_khoa: 0, bac: { 'NV-TEST2': { b: 3, den: e.bayGio() - 5 * H } } });
+  assert.strictEqual(e.goi({ nv_id: 'NV-TEST2', pin: PIN.t2 }).ok, true); assert.strictEqual(e.trang().bac['NV-TEST2'].b, 2);
+  // quá cỡ: không ghi, 1 dòng nhật ký, không ném, khóa vẫn giữ ở đệm
+  e = moiTruong(); const bac = {}; for (let i = 0; i < 200; i++) bac['NV-DAY-' + 'x'.repeat(50) + i] = { b: 1, den: e.bayGio() + H };
+  e.datTrang({ tam_khoa: 0, bac }); const truoc = e.thoTrang(); assert.ok(truoc.length > e.ctx.LUONG.PROPS_TOI_DA, 'dữ liệu thử phải quá ngưỡng');
+  const w = e.ghiLuong(); let r;
+  assert.doesNotThrow(() => { r = sai(e, 'NV-TEST2', 5); });
+  assert.strictEqual(r.loi, LOI_KHOA); assert.strictEqual(e.thoTrang(), truoc, 'quá ngưỡng thì không ghi đè'); assert.strictEqual(e.ghiLuong(), w);
+  let dong = e.nhatKy().filter((x) => x[2] === 'luong_properties_day'); assert.strictEqual(dong.length, 1);
+  assert.strictEqual(e.goi({ nv_id: 'NV-TEST2', pin: PIN.t2 }).loi, LOI_KHOA, 'khóa vẫn giữ ở bộ đệm dù không ghi được Properties');
+  sai(e, 'NV-TEST6', 5); dong = e.nhatKy().filter((x) => x[2] === 'luong_properties_day');
+  assert.strictEqual(dong.length, 1, 'trong cùng giờ chỉ 1 dòng'); assert.strictEqual(e.thoTrang(), truoc);
+  e.phut(61); sai(e, 'NV-TEST9', 5); // qua 1 giờ thì được ghi dòng mới (không bị chặn vĩnh viễn)
+  assert.strictEqual(e.nhatKy().filter((x) => x[2] === 'luong_properties_day').length, 2);
+});
+
+test('N4 setProperty lỗi: luongMoKhoa / chạm khóa / trần toàn hệ đều không ném lỗi; luongMoKhoa báo thất bại', () => {
+  const e = moiTruong(); e.hongProps(true);
+  assert.doesNotThrow(() => e.ctx.luongMoKhoa('NV-TEST2'));
+  assert.ok(/KHÔNG gỡ được/.test(e.nhatLog[e.nhatLog.length - 1]), e.nhatLog[e.nhatLog.length - 1]);
+  assert.doesNotThrow(() => e.ctx.luongMoKhoa());
+  let r; assert.doesNotThrow(() => { for (let i = 0; i < 5; i++) r = e.goi({ nv_id: 'NV-TEST2', pin: '000000' }); });
+  assert.strictEqual(r.loi, LOI_KHOA); assert.strictEqual(e.goi({ nv_id: 'NV-TEST2', pin: PIN.t2 }).loi, LOI_KHOA, 'ghi lỗi vẫn khóa theo đệm');
+  e.ctx.LUONG.SAI_GIO_TOI_DA = 2;
+  assert.doesNotThrow(() => { for (let i = 0; i < 4; i++) e.goi({ nv_id: 'NV-TEST6', pin: '000000' }); });
+  e.hongProps(false); e.ctx.luongMoKhoa('NV-TEST2');
+  assert.ok(/Đã gỡ khóa/.test(e.nhatLog[e.nhatLog.length - 1]));
+});
+
+test('N4 phụ: chặn tốc độ 60 lượt/phút đứng TRƯỚC việc đọc Properties — lũ yêu cầu không tốn lượt đọc', () => {
+  const e = moiTruong();
+  for (let i = 0; i < e.ctx.LUONG.TOC_TOI_DA; i++) e.goi({ nv_id: 'NV-X' + i, pin: '000000' });
+  const doc = e.docLuong(); assert.ok(doc <= e.ctx.LUONG.TOC_TOI_DA);
+  for (let i = 0; i < 200; i++) assert.strictEqual(e.goi({ nv_id: 'NV-Y' + i, pin: '000000' }).loi, e.ctx.LUONG.LOI_BAN);
+  assert.strictEqual(e.docLuong(), doc, 'lượt bị chặn tốc độ không đọc Properties');
 });
 
 test('PIN 6 số #1: PIN đúng nhưng ngắn → báo cần PIN 6 số (cả Chủ); PIN sai thì chỉ câu chung, không lộ độ dài', () => {
@@ -420,7 +543,7 @@ test('chưa có tab luong_link thì xem lương trả danh sách rỗng (không 
 
 let hong = 0;
 for (const [ten, f] of tests) {
-  try { f(); console.log('  dat  ' + ten); } catch (err) { hong++; console.log('  LOI  ' + ten + '\n       ' + String(err && err.stack || err).split('\n').slice(0, 4).join('\n       ')); }
+  try { f(); console.log('  dat  ' + ten); } catch (err) { hong++; console.log('  LOI  ' + ten + '\n       ' + String(err && err.stack || err).split('\n').slice(0, 30).join('\n       ')); }
 }
 console.log('\n' + (tests.length - hong) + '/' + tests.length + ' bài kiểm đạt');
 process.exit(hong ? 1 : 0);
