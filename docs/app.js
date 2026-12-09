@@ -21,18 +21,18 @@ const svg = (k) => `<svg viewBox="0 0 24 24" class="sv"><path d="${ICO[k] || ICO
 /* Menu mỗi phòng: [nhãn, loại màn, khóa bảng, chỉ Chủ?] */
 const MENU = {
   'dieu-hanh': [['Hôm nay', 'hom_nay'], ['Doanh số mở mới', 'bao_cao', 'ds_mo_moi'], ['Doanh số Thanh Hóa', 'bao_cao', 'ds_thanh_hoa'], ['Vận hành', 'van_hanh'], ['Việc', 'nhap', 'viec', 'viec_one'], ['Đề xuất', 'de_xuat'], ['Việc của tôi', 'viec_toi'], ['Sổ ngày', 'so_ngay'], ['Kế hoạch', 'bang', 'ke_hoach'],
-    ['Cảnh báo', 'bang', 'canh_bao'], ['Nhận xét', 'bang', 'nhan_xet'], ['Chấm công', 'bang', 'cham_cong'], ['Đồng bộ dữ liệu', 'bang', 'log_dong_bo'], ['Danh mục', 'danh_muc', null, true], ['Đối chiếu hệ cũ', 'doi_chieu', null, true], ['Hạ tầng', 'ha_tang', null, true]],
+    ['Cảnh báo', 'bang', 'canh_bao'], ['Nhận xét', 'bang', 'nhan_xet'], ['Chấm công & bảng công', 'cham_cong'], ['Nhật ký chấm công (app cũ)', 'bang', 'cham_cong'], ['Đồng bộ dữ liệu', 'bang', 'log_dong_bo'], ['Danh mục', 'danh_muc', null, true], ['Đối chiếu hệ cũ', 'doi_chieu', null, true], ['Hạ tầng', 'ha_tang', null, true]],
   'kinh-doanh': [['Tổng quan', 'tong_quan'], ['Đơn đặt (nhập mới)', 'nhap', 'don_dat_one', 'don_dat_one'], ['Ghé thăm (nhập mới)', 'nhap', 'ghe_tham_one', 'ghe_tham_one'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt', 'bang', 'don_dat_hang'], ['Đơn phát sinh', 'bang', 'don_phat_sinh'], ['Ghé thăm', 'bang', 'ghe_tham'],
-    ['Cửa hàng', 'bang', 'cua_hang'], ['Nhật ký cửa hàng', 'bang', 'ch_nhat_ky'], ['KPI tháng', 'bang', 'kpi_thang']],
+    ['Cửa hàng', 'bang', 'cua_hang'], ['Nhật ký cửa hàng', 'bang', 'ch_nhat_ky'], ['KPI tháng', 'bang', 'kpi_thang'], ['Chấm công & bảng công', 'cham_cong']],
   'giao-van': [['Tổng quan', 'tong_quan'], ['Hóa đơn giao (nhập mới)', 'nhap', 'hoa_don_one', 'hoa_don_one'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt trên One', 'nhap', 'don_dat_one', 'don_dat_one'], ['Hóa đơn', 'bang', 'hoa_don'], ['Lỗi hóa đơn', 'bang', 'loi_hoa_don'], ['Trạng thái giao', 'bang', 'trang_thai_giao'],
-    ['Đơn phát sinh', 'bang', 'don_phat_sinh'], ['Chấm công', 'bang', 'cham_cong']],
+    ['Đơn phát sinh', 'bang', 'don_phat_sinh'], ['Chấm công & bảng công', 'cham_cong']],
   'kho': [['Tổng quan', 'tong_quan'], ['Phiếu kho (nhập mới)', 'nhap', 'phieu_kho_one', 'phieu_kho_one'], ['Kho Hà Nội', 'bang', 'kho_ha_noi'], ['Kho Thanh Hóa', 'bang', 'kho_thanh_hoa'], ['Sản lượng', 'bang', 'san_luong'],
-    ['Gửi Hà Nội', 'bang', 'gui_ha_noi'], ['Bán lẻ Thanh Hóa', 'bang', 'ban_le_th'], ['Chấm công', 'bang', 'cham_cong']],
+    ['Gửi Hà Nội', 'bang', 'gui_ha_noi'], ['Bán lẻ Thanh Hóa', 'bang', 'ban_le_th'], ['Chấm công & bảng công', 'cham_cong']],
   'ke-toan': [['Tổng quan', 'tong_quan'], ['Sổ quỹ (nhập mới)', 'nhap', 'so_quy_one', 'so_quy_one'], ['Thu tiền CH (xác nhận)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đề xuất chi (duyệt)', 'nhap', 'de_xuat_chi_one', 'de_xuat_chi_one'], ['Hóa đơn giao trên One', 'nhap', 'hoa_don_one', 'hoa_don_one'], ['Công nợ – giao dịch', 'bang', 'cong_no_giao_dich'], ['Sổ quỹ HN', 'bang', 'so_quy_hn'], ['Quỹ tiền mặt', 'bang', 'quy_tien_mat'],
-    ['Đề xuất chi', 'bang', 'de_xuat_chi'], ['Hóa đơn', 'bang', 'hoa_don'], ['Chấm công', 'bang', 'cham_cong']],
-  'cskh': [['Tổng quan', 'tong_quan'], ['Phản hồi khách (nhập mới)', 'nhap', 'phan_hoi_one', 'phan_hoi_one'], ['Nhật ký cửa hàng', 'bang', 'ch_nhat_ky'], ['Cửa hàng', 'bang', 'cua_hang'], ['Chấm công', 'bang', 'cham_cong']],
+    ['Đề xuất chi', 'bang', 'de_xuat_chi'], ['Hóa đơn', 'bang', 'hoa_don'], ['Chấm công & bảng công', 'cham_cong']],
+  'cskh': [['Tổng quan', 'tong_quan'], ['Phản hồi khách (nhập mới)', 'nhap', 'phan_hoi_one', 'phan_hoi_one'], ['Nhật ký cửa hàng', 'bang', 'ch_nhat_ky'], ['Cửa hàng', 'bang', 'cua_hang'], ['Chấm công & bảng công', 'cham_cong']],
   'crm': [['Tổng quan', 'tong_quan'], ['Khách hàng', 'crm'], ['Việc chăm sóc', 'crm_viec'], ['Ghi chăm sóc (nhập mới)', 'nhap', 'cham_soc_one', 'cham_soc_one'], ['Đơn khách lẻ (nhập mới)', 'nhap', 'don_le_one', 'don_le_one'],
-    ['Khách mới (nhập mới)', 'nhap', 'khach_one', 'khach_one'], ['Đơn khách lẻ (CRM)', 'bang', 'crm_don'], ['Lịch sử chăm sóc (CRM)', 'bang', 'crm_cham_soc'], ['Hàng chờ Messenger', 'bang', 'crm_hang_cho_mess'], ['Chấm công', 'bang', 'cham_cong']]
+    ['Khách mới (nhập mới)', 'nhap', 'khach_one', 'khach_one'], ['Đơn khách lẻ (CRM)', 'bang', 'crm_don'], ['Lịch sử chăm sóc (CRM)', 'bang', 'crm_cham_soc'], ['Hàng chờ Messenger', 'bang', 'crm_hang_cho_mess'], ['Chấm công & bảng công', 'cham_cong']]
 };
 Object.keys(MENU).forEach((k) => { if (k !== 'ke-toan') MENU[k].push(['Đề xuất chi', 'nhap', 'de_xuat_chi_one', 'de_xuat_chi_one']); if (k !== 'dieu-hanh') MENU[k].splice(1, 0, ['Việc của tôi', 'viec_toi'], ['Sổ ngày', 'so_ngay']); });
 MENU['kinh-doanh'].push(['Phản hồi khách', 'nhap', 'phan_hoi_one', 'phan_hoi_one']);
@@ -200,6 +200,7 @@ function chonMan(menu, i) {
   if (m[1] === 'bao_cao') return manBaoCao(body, m[0], m[2]);
   if (m[1] === 'van_hanh') return manVanHanh(body);
   if (m[1] === 'doi_chieu') return manDoiChieu(body);
+  if (m[1] === 'cham_cong') return manChamCong(body);
   if (m[1] === 'crm_viec') return manCrmViec(body);
   if (m[1] === 'luong') return manLuong(body);
   return manBang(body, m[0], m[2]);
@@ -850,4 +851,87 @@ async function manDoiChieu(body, chay) {
     ${(r.lich || []).length ? `<div class="panel"><h3>Các lần gần đây</h3><table><thead><tr><th>Lần</th><th>Ngày kiểm</th><th class="so">🔴</th><th class="so">⚠️</th></tr></thead><tbody>${r.lich.map((l) => `<tr><td>${esc(l.lan)}</td><td>${esc(ddmmJ(String(l.ngay_kiem)))}</td><td class="so ${l.do ? 'bad' : ''}">${l.do}</td><td class="so">${l.vang}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
   $('#dcchay').onclick = () => manDoiChieu(body, $('#dcng').value || truNgay(1));
   function n3() { return '<p class="mut">Nhóm 3: cửa hàng · SL giao · SL đổi · doanh thu — tính từ Sheet hóa đơn cũ so với bảng chép trên One (doanh thu trừ thu hồi, giống app cũ).</p>'; }
+}
+
+/* ---------- CHẤM CÔNG + BẢNG CÔNG ---------- */
+const CC_S = { thang: '', nv: '' };
+const maMay = () => { let m = localStorage.getItem('one_ma_may'); if (!m) { m = 'M' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem('one_ma_may', m); } return m; };
+function layGPS() {
+  return new Promise((ok) => {
+    if (!navigator.geolocation) return ok({ loi: 'Máy không hỗ trợ định vị' });
+    navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude, sai_so: p.coords.accuracy }),
+      (e) => ok({ loi: e.code === 1 ? 'Chưa cho phép vị trí — bật quyền Vị trí cho trình duyệt rồi thử lại' : 'Không bắt được GPS, ra chỗ thoáng rồi thử lại' }), { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+  });
+}
+function nhoAnh(file) {
+  return new Promise((ok) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const w = 320, h = Math.round(img.height * w / img.width), c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(0, h - 22, w, 22); g.fillStyle = '#fff'; g.font = '13px sans-serif';
+      g.fillText(((S.toi && S.toi.ten_goi) || '') + ' · ' + new Date().toLocaleString('vi-VN'), 6, h - 7); URL.revokeObjectURL(url);
+      let q = 0.6, d = c.toDataURL('image/jpeg', q); while (d.length > 46000 && q > 0.2) { q -= 0.1; d = c.toDataURL('image/jpeg', q); } ok(d); };
+    img.onerror = () => ok(''); img.src = url;
+  });
+}
+const kc = (a1, o1, a2, o2) => { const r = Math.PI / 180, x = Math.sin((a2 - a1) * r / 2) ** 2 + Math.cos(a1 * r) * Math.cos(a2 * r) * Math.sin((o2 - o1) * r / 2) ** 2; return Math.round(12742000 * Math.asin(Math.sqrt(x))); };
+async function manChamCong(body) {
+  body.innerHTML = '<h2 class="t">Chấm công & bảng công</h2><div id="cch"></div><div id="ccb"><div class="panel"><div class="tai">Đang tải…</div></div></div>';
+  const [h] = await Promise.all([api('cc_hom_nay'), veBangCong()]);
+  if ($('#body') !== body || !$('#cch')) return;
+  if (!h.ok) { $('#cch').innerHTML = `<div class="panel bad">${esc(h.loi)}</div>`; return; }
+  if (!h.phai_cham) { $('#cch').innerHTML = '<p class="mut">Cấp quản lý không cần chấm công. Bên dưới là bảng công của nhân viên.</p>'; return; }
+  const luot = h.luot || [];
+  $('#cch').innerHTML = `<div class="panel"><h3>Hôm nay ${esc(ddmmJ(h.hom_nay))}</h3>
+    <div>${luot.length ? luot.map((x) => `<span class="st ${x.ok ? 's3' : 's5'}" style="margin:2px">${x.kieu === 'vao' ? 'Vào' : 'Ra'} ${esc(x.gio)}${x.noi ? ' · ' + esc(x.noi) : ''}${x.ok ? '' : ' · từ chối'}</span>`).join('') : '<span class="mut">Chưa chấm lần nào.</span>'}</div>
+    <div style="display:flex;gap:10px;margin-top:12px"><button class="btn p" id="ccv" style="flex:1;padding:14px">Vào ca</button><button class="btn" id="ccr" style="flex:1;padding:14px">Kết ca</button></div>
+    <input type="file" accept="image/*" capture="user" id="ccf" hidden><p class="mut" id="ccm" style="margin-top:8px">Chỉ chấm được trong ${h.ban_kinh} m quanh ${h.diem.map((d) => esc(d[0])).join(' / ')}. Bấm nút → cho phép vị trí → chụp ảnh mặt.</p></div>`;
+  let kieu = '', gps = null;
+  const bat = async (k) => {
+    kieu = k; $('#ccm').textContent = 'Đang lấy vị trí…'; gps = await layGPS();
+    if (gps.loi) { $('#ccm').innerHTML = `<span class="bad">${esc(gps.loi)}</span>`; return; }
+    const g = h.diem.map((d) => [d[0], kc(gps.lat, gps.lng, d[1], d[2])]).sort((a, b) => a[1] - b[1])[0];
+    if (g[1] > h.ban_kinh) { $('#ccm').innerHTML = `<span class="bad">Anh/chị đang cách ${esc(g[0])} ${soVN(g[1])} m — phải vào trong ${h.ban_kinh} m mới chấm được.</span>`; return; }
+    $('#ccm').textContent = `Đang ở ${g[0]} (cách ${g[1]} m). Chụp ảnh mặt…`; $('#ccf').value = ''; $('#ccf').click();
+  };
+  $('#ccv').onclick = () => bat('vao'); $('#ccr').onclick = () => bat('ra');
+  $('#ccf').onchange = async () => {
+    const f = $('#ccf').files[0]; if (!f) { $('#ccm').textContent = 'Chưa chụp ảnh — bấm lại.'; return; }
+    $('#ccm').textContent = 'Đang gửi…'; const anh = await nhoAnh(f);
+    const r = await api('cc_cham', { kieu, ma_may: maMay(), lat: gps.lat, lng: gps.lng, sai_so: gps.sai_so, anh, gio_may: new Date().toISOString(), ma_su_kien: 'E' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) });
+    if (!r.ok) { $('#ccm').innerHTML = `<span class="bad">${esc(r.loi || 'Lỗi')}</span>`; return; }
+    bao(`Đã chấm ${kieu === 'vao' ? 'vào ca' : 'kết ca'} lúc ${String(r.dong.luc).slice(11, 16)}${r.canh_bao ? ' · ' + r.canh_bao : ''}`); manChamCong(body);
+  };
+}
+async function veBangCong() {
+  const q = { thang: CC_S.thang || homNay().slice(0, 7), nv_id: CC_S.nv };
+  const r = await api('bang_cong', q), o = $('#ccb'); if (!o) return;
+  if (!r.ok) { o.innerHTML = `<div class="panel bad">${esc(r.loi)}</div>`; return; }
+  const quanLy = S.toi && (S.toi.vai === 'chu' || S.toi.vai === 'ql');
+  let html = `<div class="loc"><h3 style="margin:0">Bảng công tháng</h3><span class="sp"></span><input type="month" class="o" id="ccth" value="${esc(r.thang)}" style="width:auto"></div>`;
+  if (r.xem_het) {
+    html += `<div class="panel"><div class="cuon"><table><thead><tr><th>Khối</th><th>Người</th><th class="so">Công</th><th class="so">Vắng</th><th class="so">Muộn</th><th class="so">Thiếu kết ca</th><th class="so">Làm CN</th><th class="so">Bị từ chối</th><th class="so">Lý do chờ</th></tr></thead><tbody>
+      ${r.tong_hop.map((x) => { const t = x.tong; return `<tr class="bam" data-nv="${esc(x.nv_id)}" style="${r.nguoi && r.nguoi.nv_id === x.nv_id ? 'background:#eaf5ee' : ''}"><td class="mut">${esc(x.khoi)}</td><td><b>${esc(x.ten)}</b> <span class="mut">${esc(x.chuc_vu)}</span></td><td class="so"><b>${t.cong}</b></td><td class="so ${t.vang ? 'bad' : ''}">${t.vang}</td><td class="so ${t.muon ? 'warn' : ''}">${t.muon}</td><td class="so ${t.thieu_ra ? 'warn' : ''}">${t.thieu_ra}</td><td class="so">${t.ngay_nghi}</td><td class="so">${t.tu_choi}</td><td class="so">${t.cho_duyet}</td></tr>`; }).join('')}</tbody></table></div><p class="mut">Bấm một người để xem từng ngày. Quản lý (Toàn, Tâm, Hiển, Cường) không chấm công nên không có trong bảng.</p></div>`;
+    if (quanLy && (r.cho_duyet || []).length) html += `<div class="panel"><h3>Lý do chờ duyệt</h3><table><tbody>${r.cho_duyet.map((x) => `<tr><td><b>${esc(x.nv)}</b></td><td>${esc(ddmmJ(x.ngay))}</td><td>${esc(x.loai)}</td><td class="mut">${esc(x.ghi_chu)}</td><td><button class="btn nho p" data-duyet="${esc(x.ma)}" data-tt="Duyệt">Duyệt</button> <button class="btn nho" data-duyet="${esc(x.ma)}" data-tt="Từ chối">Từ chối</button></td></tr>`).join('')}</tbody></table></div>`;
+  }
+  const n = r.nguoi;
+  if (n) {
+    const t = n.tong, cuaToi = S.toi && n.nv_id === S.toi.id, moc7 = truNgay(7);
+    html += `<div class="panel"><h3>${esc(n.ten_day)} · ${esc(n.chuc_vu)} — ${t.cong} công</h3>
+      <div class="kpis"><div class="k"><small>Công</small><b>${t.cong}</b></div><div class="k"><small>Vắng</small><b class="${t.vang ? 'bad' : 'ok'}">${t.vang}</b></div><div class="k"><small>Đi muộn</small><b class="${t.muon ? 'warn' : 'ok'}">${t.muon}</b></div><div class="k"><small>Thiếu kết ca</small><b class="${t.thieu_ra ? 'warn' : 'ok'}">${t.thieu_ra}</b></div><div class="k"><small>Làm Chủ nhật</small><b>${t.ngay_nghi}</b></div></div>
+      <div class="cuon"><table><thead><tr><th>Ngày</th><th>Vào</th><th>Ra</th><th>Nơi</th><th class="so">Công</th><th>Ghi chú</th><th>Lý do</th></tr></thead><tbody>
+      ${n.ngays.filter((c) => !c.tuong_lai).reverse().map((c) => { const lop = c.vang ? 'vg' : (c.muon || c.thieu_ra || c.thieu_vao) ? 'cb' : c.cong ? 'ok' : c.thu === 0 ? 'tl' : '';
+        const coTheGui = cuaToi && !c.ly_do && c.ngay >= moc7 && (c.vang || c.thieu_ra || c.thieu_vao || c.tu_choi);
+        return `<tr class="vho ${lop}"><td>${esc(thuJ(c.ngay))} ${esc(ddmmJ(c.ngay))}</td><td>${esc(c.vao)}</td><td>${esc(c.ra)}</td><td class="mut">${esc(c.noi)}</td><td class="so"><b>${c.cong || ''}</b></td><td>${c.vang ? '<b class="bad">vắng</b> ' : ''}${c.ghi.map((g) => `<span class="vht">${esc(g)}</span>`).join('')}</td>
+          <td>${c.ly_do ? `<span class="mut">${esc(c.ly_do.loai)}: ${esc(c.ly_do.ghi_chu || '')} — <b>${esc(c.ly_do.tt)}</b></span>` : coTheGui ? `<button class="btn nho" data-ld="${esc(c.ngay)}">Gửi lý do</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>
+      <p class="mut">1 công = ngày có vào ca hoặc kết ca hợp lệ (thiếu kết ca vẫn tính, nhưng cần nhắc). Vắng = thứ 2–7 đã qua không có công. Muộn = vào sau 8:15 (mọi nơi), chỉ để nhắc, không trừ công. Lý do được duyệt → ngày đó tính 1 công. Gộp chấm trên app cũ và trên One.</p></div>`;
+  } else if (!r.xem_het) html += '<div class="panel"><p class="mut">Không có bảng công.</p></div>';
+  o.innerHTML = html;
+  $('#ccth').onchange = () => { CC_S.thang = $('#ccth').value; veBangCong(); };
+  o.querySelectorAll('[data-nv]').forEach((tr) => (tr.onclick = () => { CC_S.nv = tr.dataset.nv; veBangCong(); }));
+  o.querySelectorAll('[data-duyet]').forEach((b) => (b.onclick = async () => { b.disabled = true; const k = await api('cc_duyet', { ma: b.dataset.duyet, trang_thai: b.dataset.tt }); if (!k.ok) bao(k.loi); veBangCong(); }));
+  o.querySelectorAll('[data-ld]').forEach((b) => (b.onclick = () => {
+    const ngay = b.dataset.ld, td = b.parentNode;
+    td.innerHTML = `<select class="o" id="ldl">${r.loai_ly_do.map((l) => `<option>${esc(l)}</option>`).join('')}</select><input class="o" id="ldg" placeholder="Ghi rõ lý do"><button class="btn nho p" id="ldok">Gửi</button>`;
+    $('#ldok').onclick = async () => { const k = await api('cc_ly_do', { ngay, loai: $('#ldl').value, ghi_chu: $('#ldg').value }); if (!k.ok) { bao(k.loi); return; } bao('Đã gửi lý do, chờ quản lý duyệt.'); veBangCong(); };
+  }));
 }

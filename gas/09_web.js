@@ -37,6 +37,12 @@ function xuLy_(p) {
     case 'ha_tang': return haTang_(nv);
     case 'van_hanh': return vanHanh_(nv, p);
     case 'doi_chieu': return doiChieuApi_(nv, p);
+    case 'cc_hom_nay': return ccHomNay_(nv);
+    case 'cc_cham': return ccCham_(nv, p);
+    case 'bang_cong': return bangCong_(nv, p);
+    case 'cc_ly_do': return ccLyDo_(nv, p);
+    case 'cc_duyet': return ccDuyet_(nv, p);
+    case 'cc_anh': return ccAnh_(nv, p);
     case 'ds_mo_moi': if (!coQuyenPB_(nv, 'dieu-hanh')) return { ok: false, loi: 'Không có quyền.' }; return dsMoMoi_(p.thang);
     case 'ds_thanh_hoa': if (!coQuyenPB_(nv, 'dieu-hanh')) return { ok: false, loi: 'Không có quyền.' }; return dsThanhHoa_(p.thang);
     case 'ghi': return ghiMoi_(nv, p);
