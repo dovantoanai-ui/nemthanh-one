@@ -3,7 +3,7 @@
  * NGUYÊN TẮC: Sheet CŨ chỉ ĐỌC (openById + getValues). Mọi ghi chỉ vào 8 sổ NT mới.
  */
 var ONE = {
-  PHIEN_BAN: '0.7.0',
+  PHIEN_BAN: '0.8.0',
   SO: {            // 8 sổ mới (Drive "NemThanh One — Dữ liệu")
     NT1: '1zBmuqX3sWTAXopc05IHxMz05I9FfrqkA4jz56U7ptWU', // danh mục
     NT2: '1x3_FNwkOJ27bvIqPsbesrHYrug1sS-SeJpupPySkWSQ', // bán hàng
@@ -39,7 +39,8 @@ var PHONG_BAN_MAC_DINH = [
   ['giao-van',   'Giao vận',       'Vận đơn, hóa đơn, ngày công', 3],
   ['kho',        'Kho & Sản xuất', 'Nhập – gửi – bán lẻ, sản lượng', 4],
   ['ke-toan',    'Kế toán',        'Công nợ, sổ quỹ, đối chiếu', 5],
-  ['cskh',       'CSKH',           'Khách lẻ, phản hồi', 6]
+  ['cskh',       'CSKH',           'Phản hồi khách, nhật ký cửa hàng', 6],
+  ['crm',        'CRM khách lẻ',   'Khách lẻ, đơn lẻ, chăm sóc, hạng', 7]
 ];
 
 /**

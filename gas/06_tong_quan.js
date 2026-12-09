@@ -8,7 +8,8 @@ var TQ_NGUON = {
   'ke-toan':    ['NT5.quy_tien_mat', 'NT5.so_quy_hn', 'NT5.de_xuat_chi', 'NT3.hoa_don_gan_day'],
   'kinh-doanh': ['NT3.hoa_don_gan_day', 'NT2.ghe_tham', 'NT2.don_dat_hang'],
   'giao-van':   ['NT3.hoa_don_gan_day', 'NT3.loi_hoa_don', 'NT6.cham_cong_gan_day'],
-  'cskh':       ['NT2.crm_khach', 'NT2.crm_don', 'NT2.crm_viec', 'NT2.crm_hang_cho_mess', 'NT2.khach_one', 'NT2.don_le_one', 'NT2.cham_soc_one']
+  'cskh':       ['NT2.phan_hoi_one', 'NT2.ch_nhat_ky'],
+  'crm':        ['NT2.crm_khach', 'NT2.crm_don', 'NT2.crm_don_cu', 'NT2.crm_cham_soc', 'NT2.crm_viec', 'NT2.crm_hang_cho_mess', 'NT2.khach_one', 'NT2.don_le_one', 'NT2.cham_soc_one']
 };
 
 function tongQuan_(nv, pb) {
@@ -22,7 +23,7 @@ function tongQuanDem_(pb) {
   var khoa = 'tq|' + pb + '|' + homNay_() + '|' + TQ_NGUON[pb].map(demBan_).join('|');
   var k = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, khoa));
   var dem = demLay_(k); if (dem) return dem;
-  var f = { 'kho': tqKho_, 'ke-toan': tqKeToan_, 'kinh-doanh': tqKinhDoanh_, 'giao-van': tqGiaoVan_, 'cskh': tqCskh_ }[pb];
+  var f = { 'kho': tqKho_, 'ke-toan': tqKeToan_, 'kinh-doanh': tqKinhDoanh_, 'giao-van': tqGiaoVan_, 'cskh': tqCskh_, 'crm': tqCrm_ }[pb];
   var kq = f(); kq.ok = true; kq.tinh_luc = bayGio_();
   demGhi_(k, kq, 21600);
   return kq;

@@ -2,7 +2,7 @@
  * CRM khách lẻ trên One — đọc bảng chép từ sổ CRM cũ (NT2.crm_*) + phiếu nhập trên One (khach_one, don_le_one, cham_soc_one).
  * Sổ CRM cũ chỉ ĐỌC. Số lần mua / tổng chi / hạng lấy nguyên từ CRM (đã gồm số khách cũ nạp 1 lần), không tự tính lại.
  */
-var CRM_PB = ['cskh', 'dieu-hanh'];
+var CRM_PB = ['crm', 'cskh', 'dieu-hanh'];
 var CRM_VIEC_DONG = ['xong', 'bo_qua', 'huy'];
 
 function crmQuyen_(nv) { return nv.vai === 'chu' || dsPB_(nv).some(function (p) { return CRM_PB.indexOf(p) >= 0; }); }
@@ -91,25 +91,97 @@ function crmViec_(nv) {
   return { ok: true, viec: viec.slice(0, 100), so_viec: viec.length, mess: mess };
 }
 
-/* ---------- Tổng quan CSKH ---------- */
-function tqCskh_() {
-  var ds = crmDanhBa_(), nay = homNay_(), moc30 = ngayLui_(30), thang = dauThang_();
-  var hang = { kim_cuong: 0, bach_kim: 0, vang: 0 };
-  ds.forEach(function (x) { if (hang[x.hang] != null) hang[x.hang]++; });
-  var donThang = docBang_('NT2', 'crm_don').filter(function (r) { var d = ngayISO_(r.ngay); return d && d >= thang && !/huy/.test(bo_dau_(r.trang_thai)); });
-  var donOne = {}; docBang_('NT2', 'don_le_one').filter(function (r) { return r.ngay >= thang && conHieuLuc_(r); }).forEach(function (r) { donOne[r.ma] = Number(r.tong_tien) || 0; });
-  var tienThang = donThang.reduce(function (a, r) { return a + (Number(r.tong_tien) || 0); }, 0) + Object.keys(donOne).reduce(function (a, m) { return a + donOne[m]; }, 0);
+/* ---------- Dashboard CRM khách lẻ ---------- */
+function thangLui_(n) { var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - n); return Utilities.formatDate(d, ONE_TZ_(), 'yyyy-MM'); }
+/** Mọi đơn khách lẻ về 1 dạng {ngay, sdt, tien, kenh, nguon}: CRM (bỏ đơn hủy) + One (gộp theo mã) + lịch sử cũ. */
+function crmMoiDon_() {
+  var ds = [];
+  docBang_('NT2', 'crm_don').forEach(function (r) { if (/huy/.test(bo_dau_(r.trang_thai))) return; ds.push({ ngay: ngayISO_(r.ngay) || '', sdt: chuanSdt_(r.sdt_mua), tien: Number(r.tong_tien) || 0, kenh: r.kenh_chot || 'khác', nguon: 'CRM' }); });
+  var g = {}; docBang_('NT2', 'don_le_one').filter(conHieuLuc_).forEach(function (r) { if (!g[r.ma]) { g[r.ma] = 1; ds.push({ ngay: r.ngay, sdt: chuanSdt_(r.sdt), tien: Number(r.tong_tien) || 0, kenh: r.kenh || 'Khác', nguon: 'One' }); } });
+  docBang_('NT2', 'crm_don_cu').forEach(function (r) { ds.push({ ngay: ngayISO_(r.ngay) || '', sdt: chuanSdt_(r.sdt), tien: Number(r.tong_tien) || 0, kenh: r.nguon || 'cũ', nguon: 'Cũ' }); });
+  return ds.filter(function (x) { return x.ngay; });
+}
+function tqCrm_() {
+  var kh = crmDanhBa_(), nay = homNay_(), moc30 = ngayLui_(30), thang = homNay_().slice(0, 7), don = crmMoiDon_();
+  var daMua = kh.filter(function (x) { return x.so_lan_mua > 0; }), quay = kh.filter(function (x) { return x.so_lan_mua >= 2; });
+  var donThang = don.filter(function (x) { return x.ngay.slice(0, 7) === thang; }), tienThang = donThang.reduce(function (a, x) { return a + x.tien; }, 0);
   var v = crmViec_({ vai: 'chu' });
-  var bay = bayNgay_(), dem = {}; bay.forEach(function (d) { dem[d] = 0; });
-  docBang_('NT2', 'crm_don').forEach(function (r) { var d = ngayISO_(r.ngay); if (dem[d] != null) dem[d]++; });
-  var gom7 = {}; docBang_('NT2', 'don_le_one').filter(conHieuLuc_).forEach(function (r) { if (dem[r.ngay] != null && !gom7[r.ma]) { gom7[r.ma] = 1; dem[r.ngay]++; } });
+  // 6 tháng
+  var th = []; for (var i = 5; i >= 0; i--) th.push(thangLui_(i));
+  var dTh = {}, tTh = {}, kTh = {}; th.forEach(function (t) { dTh[t] = 0; tTh[t] = 0; kTh[t] = {}; });
+  don.forEach(function (x) { var t = x.ngay.slice(0, 7); if (dTh[t] != null) { dTh[t]++; tTh[t] += x.tien; kTh[t][x.sdt] = 1; } });
+  // hạng
+  var HG = { kim_cuong: 'Kim cương', bach_kim: 'Bạch kim', vang: 'Vàng', '': 'Chưa xếp hạng' }, hang = {};
+  kh.forEach(function (x) { var k = HG[x.hang] ? x.hang : ''; var o = hang[k] || (hang[k] = { n: 0, chi: 0 }); o.n++; o.chi += x.tong_chi; });
+  // khu vực
+  var kv = {}; kh.forEach(function (x) { var k = x.khu_vuc || 'Chưa rõ'; var o = kv[k] || (kv[k] = { n: 0, mua: 0, chi: 0 }); o.n++; if (x.so_lan_mua > 0) o.mua++; o.chi += x.tong_chi; });
+  // kênh 90 ngày
+  var moc90 = ngayLui_(90), kenh = {};
+  don.filter(function (x) { return x.ngay >= moc90; }).forEach(function (x) { var k = String(x.kenh || 'khác').toLowerCase(); var o = kenh[k] || (kenh[k] = { n: 0, t: 0 }); o.n++; o.t += x.tien; });
+  // đến chu kỳ mua lại: mua cuối cách 21–60 ngày (21 = chu kỳ mặc định trong cài đặt CRM)
+  var den = kh.filter(function (x) { return x.lan_mua_cuoi && x.lan_mua_cuoi <= ngayLui_(21) && x.lan_mua_cuoi >= ngayLui_(60); })
+    .sort(function (a, b) { return b.tong_chi - a.tong_chi; });
+  // kết quả chăm sóc 30 ngày
+  var kq = {};
+  docBang_('NT2', 'crm_cham_soc').forEach(function (r) { var d = String(r.luc).slice(0, 10); if (d >= moc30) { var k = r.ket_qua || '(trống)'; kq[k] = (kq[k] || 0) + 1; } });
+  docBang_('NT2', 'cham_soc_one').filter(conHieuLuc_).forEach(function (r) { if (r.ngay >= moc30) { var k = r.ket_qua + ' (One)'; kq[k] = (kq[k] || 0) + 1; } });
+  var top = kh.slice().sort(function (a, b) { return b.tong_chi - a.tong_chi; }).slice(0, 15);
+  var nhanTh = function (t) { return t.slice(5) + '/' + t.slice(2, 4); };
   return {
-    the: [{ n: 'Khách trong danh bạ', v: ds.length }, { n: 'Khách mua trong 30 ngày', v: ds.filter(function (x) { return x.lan_mua_cuoi >= moc30; }).length },
-      { n: 'Kim cương / Bạch kim / Vàng', v: hang.kim_cuong + ' / ' + hang.bach_kim + ' / ' + hang.vang },
-      { n: 'Đơn khách lẻ tháng này', v: donThang.length + Object.keys(donOne).length }, { n: 'Tiền đơn tháng này', v: tienThang, k: 'tien' },
+    the: [{ n: 'Khách trong danh bạ', v: kh.length }, { n: 'Khách đã mua', v: daMua.length }, { n: 'Khách mua lại (≥ 2 lần)', v: quay.length },
+      { n: 'Tỉ lệ mua lại', v: daMua.length ? Math.round(quay.length * 100 / daMua.length) + '%' : '—' },
+      { n: 'Khách mua trong 30 ngày', v: kh.filter(function (x) { return x.lan_mua_cuoi >= moc30; }).length },
+      { n: 'Đơn tháng này', v: donThang.length }, { n: 'Tiền đơn tháng này', v: tienThang, k: 'tien' },
+      { n: 'Trung bình / đơn (tháng)', v: donThang.length ? Math.round(tienThang / donThang.length) : 0, k: 'tien' },
       { n: 'Việc chăm sóc đang mở', v: v.so_viec, k: v.so_viec ? 'warn' : 'ok' }, { n: 'Hàng chờ Messenger', v: v.mess.length, k: v.mess.length ? 'warn' : 'ok' }],
-    bieu: { t: 'Số đơn khách lẻ 7 ngày', nhan: bay.map(nhanNgay_), cot: bay.map(function (d) { return dem[d]; }) },
-    bang: [{ t: 'Việc chăm sóc đang mở (mới nhất)', cot: ['Ngày', 'Khách', 'SĐT', 'Việc', 'Lý do'], dong: v.viec.slice(0, 15).map(function (x) { return [x.ngay, x.ten, x.sdt, x.loai, x.ly_do]; }) }],
-    gc: 'Khách, đơn, hạng, việc chăm sóc chép từ CRM khách lẻ mỗi 15 phút; đơn / khách / chăm sóc nhập trên One cộng thêm. Ghi chăm sóc trên One không đổi trạng thái việc trong CRM cũ.'
+    bieu_ds: [{ t: 'Số đơn khách lẻ 6 tháng', nhan: th.map(nhanTh), cot: th.map(function (t) { return dTh[t]; }) },
+      { t: 'Tiền đơn khách lẻ 6 tháng (triệu đ)', nhan: th.map(nhanTh), cot: th.map(function (t) { return Math.round(tTh[t] / 1e5) / 10; }) },
+      { t: 'Số khách mua mỗi tháng', nhan: th.map(nhanTh), cot: th.map(function (t) { return Object.keys(kTh[t]).length; }) }],
+    bang: [
+      { t: 'Khách theo hạng', cot: ['Hạng', 'Số khách', 'Tổng chi (đ)'], thanh: 1, dong: ['kim_cuong', 'bach_kim', 'vang', ''].filter(function (k) { return hang[k]; }).map(function (k) { return [HG[k], hang[k].n, hang[k].chi]; }) },
+      { t: 'Khách theo khu vực', cot: ['Khu vực', 'Số khách', 'Đã mua', 'Tổng chi (đ)'], thanh: 1, dong: Object.keys(kv).sort(function (a, b) { return kv[b].n - kv[a].n; }).map(function (k) { return [k, kv[k].n, kv[k].mua, kv[k].chi]; }) },
+      { t: 'Đơn theo kênh chốt (90 ngày)', cot: ['Kênh', 'Số đơn', 'Tiền (đ)'], thanh: 1, dong: Object.keys(kenh).sort(function (a, b) { return kenh[b].n - kenh[a].n; }).map(function (k) { return [k, kenh[k].n, kenh[k].t]; }) },
+      { t: 'Kết quả chăm sóc 30 ngày', cot: ['Kết quả', 'Số lần'], thanh: 1, dong: Object.keys(kq).sort(function (a, b) { return kq[b] - kq[a]; }).map(function (k) { return [k, kq[k]]; }) },
+      { t: 'Đến chu kỳ mua lại (' + den.length + ' khách)', cot: ['Khách', 'SĐT', 'Lần mua', 'Mua cuối', 'Tổng chi (đ)'], dong: den.slice(0, 20).map(function (x) { return [x.ten, x.sdt, x.so_lan_mua, x.lan_mua_cuoi, x.tong_chi]; }),
+        gc: 'Mua lần cuối cách nay 21–60 ngày (21 ngày = chu kỳ mua lại mặc định trong cài đặt CRM). Xếp theo tổng chi.' },
+      { t: 'Top 15 khách theo tổng chi', cot: ['Khách', 'SĐT', 'Hạng', 'Lần mua', 'Mua cuối', 'Tổng chi (đ)'], dong: top.map(function (x) { return [x.ten, x.sdt, HG[x.hang] || '', x.so_lan_mua, x.lan_mua_cuoi, x.tong_chi]; }) }],
+    gc: 'Số khách, lần mua, tổng chi, hạng lấy nguyên từ CRM khách lẻ (chép mỗi 15 phút). Đơn = đơn CRM (bỏ đơn hủy) + đơn nhập trên One + lịch sử đơn khách cũ.'
   };
+}
+
+/* ---------- Dashboard CSKH: phản hồi khách + nhật ký cửa hàng ---------- */
+function tqCskh_() {
+  var ph = docBang_('NT2', 'phan_hoi_one').filter(function (r) { return r.trang_thai !== 'Đã hủy'; }), nk = docBang_('NT2', 'ch_nhat_ky');
+  var dem = function (ds, k) { var o = {}; ds.forEach(function (r) { var x = r[k] || '(trống)'; o[x] = (o[x] || 0) + 1; }); return Object.keys(o).sort(function (a, b) { return o[b] - o[a]; }).map(function (x) { return [x, o[x]]; }); };
+  var mo = ph.filter(function (r) { return r.trang_thai !== 'Đã xong'; }), bay = bayNgay_(), d7 = {};
+  bay.forEach(function (d) { d7[d] = 0; }); ph.forEach(function (r) { if (d7[r.ngay] != null) d7[r.ngay]++; });
+  var cot = Object.keys(nk[0] || {}).filter(function (c) { return c.charAt(0) !== '_'; }).slice(0, 7);
+  return {
+    the: [{ n: 'Phản hồi khách (tất cả)', v: ph.length }, { n: 'Chưa xử lý xong', v: mo.length, k: mo.length ? 'warn' : 'ok' },
+      { n: 'Phản hồi gấp chưa xong', v: mo.filter(function (r) { return r.muc_do === 'Gấp'; }).length, k: 'warn' }, { n: 'Dòng nhật ký cửa hàng', v: nk.length }],
+    bieu: { t: 'Phản hồi khách 7 ngày', nhan: bay.map(nhanNgay_), cot: bay.map(function (d) { return d7[d]; }) },
+    bang: [{ t: 'Phản hồi theo trạng thái', cot: ['Trạng thái', 'Số'], thanh: 1, dong: dem(ph, 'trang_thai') },
+      { t: 'Phản hồi theo kênh', cot: ['Kênh', 'Số'], thanh: 1, dong: dem(ph, 'kenh') },
+      { t: 'Phản hồi chưa xong', cot: ['Ngày', 'Khách', 'Kênh', 'Nội dung', 'Mức độ'], dong: mo.slice(-20).reverse().map(function (r) { return [r.ngay, r.khach, r.kenh, r.noi_dung, r.muc_do]; }) },
+      { t: 'Nhật ký cửa hàng mới nhất', cot: cot, dong: nk.slice(-20).reverse().map(function (r) { return cot.map(function (c) { return r[c]; }); }) }],
+    gc: 'Khách lẻ, đơn lẻ, chăm sóc: xem mục CRM khách lẻ.'
+  };
+}
+
+/* ---------- Hạ tầng (chỉ Chủ): đường dẫn các sổ dữ liệu ---------- */
+var TEN_SO = { NT1: 'NT1 · Danh mục', NT2: 'NT2 · Bán hàng + CRM', NT3: 'NT3 · Giao vận', NT4: 'NT4 · Kho', NT5: 'NT5 · Kế toán 🔒', NT6: 'NT6 · Nhân sự 🔒', NT7: 'NT7 · Điều hành', NT8: 'NT8 · Hệ thống' };
+var TEN_CU = { MASTER: 'MasterData', VDS: 'Vận đơn – sale (van-don-sale)', DH: 'App Điều hành cũ', KHO_HN: 'Kho Hà Nội', KHO_TH: 'Kho Thanh Hóa', PB: 'Bot phòng ban (đơn đặt hàng)',
+  HGV: 'Bot giao việc', KT_TELE: 'Kế toán Telegram (quỹ, đề xuất chi)', MISA: 'MISA (sổ quỹ HN)', CRM: 'CRM khách lẻ (so-khach-le)' };
+function haTang_(nv) {
+  if (nv.vai !== 'chu') return { ok: false, loi: 'Chỉ Chủ xem được.' };
+  var url = function (id) { return 'https://docs.google.com/spreadsheets/d/' + id + '/edit'; };
+  var p = PropertiesService.getScriptProperties();
+  var moi = Object.keys(ONE.SO).map(function (k) {
+    var bang = DONG_BO.filter(function (j) { return j.so === k; }).map(function (j) { var t = Number(p.getProperty('ONE_DB_' + j.ma) || 0);
+      return { ten: j.dich, tu: TEN_CU[j.nguon] + ' › ' + j.tab, phut: j.phut, cuoi: t ? Utilities.formatDate(new Date(t), ONE_TZ_(), 'dd/MM HH:mm') : 'chưa chép' }; });
+    var one = Object.keys(GHI).filter(function (b) { return GHI[b].so === k; }).map(function (b) { return GHI[b].tab; });
+    return { ma: k, ten: TEN_SO[k], url: url(ONE.SO[k]), bang: bang, one: one };
+  });
+  var cu = Object.keys(ONE.CU).map(function (k) { return { ma: k, ten: TEN_CU[k] || k, url: url(ONE.CU[k]), so_viec: DONG_BO.filter(function (j) { return j.nguon === k; }).length }; });
+  return { ok: true, moi: moi, cu: cu, api: ScriptApp.getService().getUrl(), app: 'https://dovantoanai-ui.github.io/nemthanh-one/', ma_nguon: 'https://github.com/dovantoanai-ui/nemthanh-one', phien_ban: ONE.PHIEN_BAN };
 }

@@ -1,5 +1,5 @@
 /** Đọc dữ liệu cho màn hình — kiểm quyền theo phòng ban + lọc theo người với vai Nhân viên. */
-var TAT_CA_PB = ['dieu-hanh','kinh-doanh','giao-van','kho','ke-toan','cskh'];
+var TAT_CA_PB = ['dieu-hanh','kinh-doanh','giao-van','kho','ke-toan','cskh','crm'];
 var BANG = {
   // Điều hành
   viec:          { so:'NT7', tab:'viec',          pb:['dieu-hanh'], ngay:'tao_luc', gop:['NT7', 'viec_one'] }, // việc hệ cũ + việc giao trên One
@@ -18,14 +18,14 @@ var BANG = {
   hoa_don_one:     { so:'NT3', tab:'hoa_don_one',     pb:['giao-van','ke-toan','kinh-doanh','dieu-hanh'], ngay:'ngay', nguoi:'nguoi_tao', loc:['giao-van'] },
   phan_hoi_one:    { so:'NT2', tab:'phan_hoi_one',    pb:['cskh','kinh-doanh','dieu-hanh'], ngay:'ngay' },
   // CSKH — CRM khách lẻ (chép từ sổ CRM cũ) + phiếu nhập trên One
-  crm_khach:     { so:'NT2', tab:'crm_khach',     pb:['cskh','dieu-hanh'], ngay:'lan_mua_cuoi' },
-  crm_don:       { so:'NT2', tab:'crm_don',       pb:['cskh','dieu-hanh'], ngay:'ngay' },
-  crm_cham_soc:  { so:'NT2', tab:'crm_cham_soc',  pb:['cskh','dieu-hanh'], ngay:'luc' },
-  crm_viec:      { so:'NT2', tab:'crm_viec',      pb:['cskh','dieu-hanh'], ngay:'ngay' },
+  crm_khach:     { so:'NT2', tab:'crm_khach',     pb:['crm','cskh','dieu-hanh'], ngay:'lan_mua_cuoi' },
+  crm_don:       { so:'NT2', tab:'crm_don',       pb:['crm','cskh','dieu-hanh'], ngay:'ngay' },
+  crm_cham_soc:  { so:'NT2', tab:'crm_cham_soc',  pb:['crm','cskh','dieu-hanh'], ngay:'luc' },
+  crm_viec:      { so:'NT2', tab:'crm_viec',      pb:['crm','cskh','dieu-hanh'], ngay:'ngay' },
   crm_hang_cho_mess:{ so:'NT2', tab:'crm_hang_cho_mess', pb:['cskh','dieu-hanh'], ngay:'thoi_gian' },
-  khach_one:     { so:'NT2', tab:'khach_one',     pb:['cskh','dieu-hanh'], ngay:'tao_luc' },
-  don_le_one:    { so:'NT2', tab:'don_le_one',    pb:['cskh','dieu-hanh','ke-toan'], ngay:'ngay' },
-  cham_soc_one:  { so:'NT2', tab:'cham_soc_one',  pb:['cskh','dieu-hanh'], ngay:'ngay' },
+  khach_one:     { so:'NT2', tab:'khach_one',     pb:['crm','cskh','dieu-hanh'], ngay:'tao_luc' },
+  don_le_one:    { so:'NT2', tab:'don_le_one',    pb:['crm','cskh','dieu-hanh','ke-toan'], ngay:'ngay' },
+  cham_soc_one:  { so:'NT2', tab:'cham_soc_one',  pb:['crm','cskh','dieu-hanh'], ngay:'ngay' },
   phieu_kho_one: { so:'NT4', tab:'phieu_kho_one', pb:['kho','dieu-hanh','ke-toan'], ngay:'ngay', nguoi:'nguoi_tao', loc:['kho'] },
   de_xuat:       { so:'NT7', tab:'de_xuat',       pb:['dieu-hanh'], ngay:'luc' },
   nhan_xet:      { so:'NT7', tab:'nhan_xet',      pb:['dieu-hanh'] },

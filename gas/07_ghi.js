@@ -5,10 +5,10 @@
 var GHI = {
   viec_one: { so: 'NT7', tab: 'viec_one', pb: ['dieu-hanh'], vai: ['chu', 'ql'], tienTo: 'VO',
     cot: ['ma', 'tao_luc', 'nguoi_tao', 'khoi', 'bo_phan', 'nguoi_nhan', 'viec', 'bat_dau', 'han', 'trang_thai', 'uu_tien', 'nguon', 'ghi_chu', 'sua_luc', 'sua_boi'],
-    nhap: { viec: 'chu', nguoi_nhan: 'chu', han: 'ngay', uu_tien: ['Thường', 'Gấp'], ghi_chu: 'chu?', bo_phan: 'chu?' },
-    sua: { trang_thai: ['Chờ nhận', 'Đang làm', 'Xin gia hạn', 'Hoàn thành', 'Đã hủy'], han: 'ngay', ghi_chu: 'chu?', nguoi_nhan: 'chu' },
+    nhap: { viec: 'chu', nguoi_nhan: 'chu', khoi: ['Sản xuất', 'Vận hành', 'Kinh doanh', 'Khác'], bat_dau: 'ngay?', han: 'ngay', uu_tien: ['Thường', 'Gấp'], ghi_chu: 'chu?', bo_phan: 'chu?' },
+    sua: { trang_thai: ['Chờ nhận', 'Đang làm', 'Xin gia hạn', 'Hoàn thành', 'Đã hủy'], bat_dau: 'ngay?', han: 'ngay', ghi_chu: 'chu?', nguoi_nhan: 'chu' },
     choNguoiNhan: ['trang_thai', 'ghi_chu'], // người nhận (mọi phòng) đổi được trạng thái + ghi chú việc của mình
-    mac_dinh: { trang_thai: 'Chờ nhận', nguon: 'one', uu_tien: 'Thường' } },
+    mac_dinh: { trang_thai: 'Chờ nhận', nguon: 'one', uu_tien: 'Thường', khoi: 'Khác' } },
   quyet_de_xuat: { so: 'NT7', tab: 'quyet_de_xuat_one', pb: ['dieu-hanh'], vai: ['chu'], tienTo: 'QD',
     cot: ['ma', 'tao_luc', 'nguoi_tao', 'de_xuat_ma', 'quyet', 'ghi_chu'],
     nhap: { de_xuat_ma: 'chu', quyet: ['Duyệt', 'Bỏ', 'Để sau', 'Hoàn thành'], ghi_chu: 'chu?' } },
@@ -83,16 +83,16 @@ var GHI = {
     nhap: { ngay: 'ngay', khach: 'chu', kenh: ['Điện thoại', 'Zalo', 'Messenger', 'Tại cửa hàng', 'Khác'], noi_dung: 'chu', muc_do: ['Thường', 'Gấp'], xu_ly: 'chu?' },
     sua: { trang_thai: ['Mới', 'Đang xử lý', 'Đã xong'], xu_ly: 'chu?' }, mac_dinh: { trang_thai: 'Mới' } },
   // CRM khách lẻ: ghi trên One (sổ CRM cũ chỉ đọc)
-  khach_one: { so: 'NT2', tab: 'khach_one', pb: ['cskh'], vai: ['chu', 'ql', 'nv'], tienTo: 'KH',
+  khach_one: { so: 'NT2', tab: 'khach_one', pb: ['crm', 'cskh'], vai: ['chu', 'ql', 'nv'], tienTo: 'KH',
     cot: ['ma', 'tao_luc', 'nguoi_tao', 'sdt', 'ten_goi', 'xung_ho', 'dia_chi', 'khu_vuc', 'nguon', 'ghi_chu', 'trang_thai', 'sua_luc', 'sua_boi'],
     nhap: { sdt: 'sdt', ten_goi: 'chu', xung_ho: ['anh/chị', 'anh', 'chị'], dia_chi: 'chu?', khu_vuc: ['Hà Nội', 'Thanh Hóa', 'Khác'], nguon: ['Messenger', 'Zalo', 'Điện thoại', 'TikTok', 'Shopee', 'Giới thiệu', 'Khác'], ghi_chu: 'chu?' },
     sua: { trang_thai: ['Hiệu lực', 'Đã hủy'], ten_goi: 'chu', dia_chi: 'chu?', ghi_chu: 'chu?' }, mac_dinh: { trang_thai: 'Hiệu lực' } },
-  don_le_one: { so: 'NT2', tab: 'don_le_one', pb: ['cskh'], vai: ['chu', 'ql', 'nv'], tienTo: 'DL',
+  don_le_one: { so: 'NT2', tab: 'don_le_one', pb: ['crm', 'cskh'], vai: ['chu', 'ql', 'nv'], tienTo: 'DL',
     cot: ['ma', 'tao_luc', 'nguoi_tao', 'ngay', 'sdt', 'kenh', 'san_pham', 'so_luong', 'tong_tien', 'thanh_toan', 'dia_chi_giao', 'ghi_chu', 'trang_thai', 'sua_luc', 'sua_boi'],
     nhap: { ngay: 'ngay', sdt: 'sdt', kenh: ['Messenger', 'Zalo', 'Điện thoại', 'Tại cửa hàng', 'Khác'], tong_tien: 'tien', thanh_toan: ['Chưa thanh toán', 'Chuyển khoản', 'Tiền mặt / COD'], dia_chi_giao: 'chu?', ghi_chu: 'chu?' },
     dongSP: { so_luong: 'so' },
     sua: { trang_thai: ['Mới', 'Đã giao', 'Hủy'], thanh_toan: ['Chưa thanh toán', 'Chuyển khoản', 'Tiền mặt / COD'], ghi_chu: 'chu?' }, mac_dinh: { trang_thai: 'Mới' } },
-  cham_soc_one: { so: 'NT2', tab: 'cham_soc_one', pb: ['cskh'], vai: ['chu', 'ql', 'nv'], tienTo: 'CS',
+  cham_soc_one: { so: 'NT2', tab: 'cham_soc_one', pb: ['crm', 'cskh'], vai: ['chu', 'ql', 'nv'], tienTo: 'CS',
     cot: ['ma', 'tao_luc', 'nguoi_tao', 'ngay', 'sdt', 'kenh', 'ket_qua', 'y_kien', 'hen_ngay', 'viec_id', 'trang_thai', 'sua_luc', 'sua_boi'],
     nhap: { ngay: 'ngay', sdt: 'sdt', kenh: ['Zalo', 'Điện thoại', 'Messenger', 'Khác'], ket_qua: ['Đã liên hệ', 'Có đơn', 'Hẹn lại', 'Không nghe máy', 'Không mua nữa', 'Bỏ qua'], y_kien: 'chu?', hen_ngay: 'ngay?', viec_id: 'chu?' },
     sua: { trang_thai: ['Hiệu lực', 'Đã hủy'], y_kien: 'chu?' }, mac_dinh: { trang_thai: 'Hiệu lực' } }
