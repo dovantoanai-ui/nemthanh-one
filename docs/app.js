@@ -36,6 +36,7 @@ const MENU = {
 };
 Object.keys(MENU).forEach((k) => { if (k !== 'ke-toan') MENU[k].push(['Đề xuất chi', 'nhap', 'de_xuat_chi_one', 'de_xuat_chi_one']); if (k !== 'dieu-hanh') MENU[k].splice(1, 0, ['Việc của tôi', 'viec_toi'], ['Sổ ngày', 'so_ngay']); });
 MENU['kinh-doanh'].push(['Phản hồi khách', 'nhap', 'phan_hoi_one', 'phan_hoi_one']);
+Object.keys(MENU).forEach((k) => MENU[k].push(['Lương', 'luong'])); /* mục Lương (docs/luong.js): mọi phòng, kể cả Điều hành */
 const NHAN_COT = { ngay: 'Ngày', cua_hang: 'Cửa hàng', nguoi_giao: 'Người giao', san_pham: 'Sản phẩm', so_luong: 'SL', thanh_tien: 'Thành tiền',
   tinh_trang: 'Tình trạng', trang_thai: 'Trạng thái', ghi_chu: 'Ghi chú', nhan_vien: 'Nhân viên', nv: 'NV', sale: 'Sale', noi_dung: 'Nội dung' };
 
@@ -114,6 +115,7 @@ async function manDangNhap(khoiTao) {
   f.querySelector('.pad').onclick = (e) => { const k = e.target.dataset.k; if (!k) return; if (k === 'x') pin = pin.slice(0, -1); else if (k === 'ok') return vao(); else if (pin.length < 6) pin += k; ve(); };
   document.onkeydown = (e) => { if (!$('#dots') || e.target.tagName === 'INPUT') return; if (/^\d$/.test(e.key) && pin.length < 6) { pin += e.key; ve(); } else if (e.key === 'Backspace') { pin = pin.slice(0, -1); ve(); } else if (e.key === 'Enter') vao(); };
   $('#vao').onclick = vao;
+  if (!kt) { f.insertAdjacentHTML('beforeend', '<button class="link" id="xl" type="button">Xem lương (không cần đăng nhập)</button>'); $('#xl').onclick = () => moLuongDangNhap(); }
 }
 
 function doiPin(batBuoc) {
@@ -200,6 +202,7 @@ function chonMan(menu, i) {
   if (m[1] === 'van_hanh') return manVanHanh(body);
   if (m[1] === 'doi_chieu') return manDoiChieu(body);
   if (m[1] === 'crm_viec') return manCrmViec(body);
+  if (m[1] === 'luong') return manLuong(body);
   return manBang(body, m[0], m[2]);
 }
 
