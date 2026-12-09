@@ -16,9 +16,52 @@ var GHI = {
     nhap: { kho: ['Hà Nội', 'Thanh Hóa'], ngay: 'ngay', loai: ['Nhập kho', 'Xuất giao', 'Nhận về', 'Gửi Hà Nội', 'Bán lẻ', 'Tặng', 'Hủy'],
             san_pham: 'sp', so_luong: 'so', nguoi_lien_quan: 'chu?', ghi_chu: 'chu?' },
     sua: { trang_thai: ['Hiệu lực', 'Đã hủy'], ghi_chu: 'chu?' },
-    mac_dinh: { trang_thai: 'Hiệu lực' } }
+    mac_dinh: { trang_thai: 'Hiệu lực' } },
+
+  // ===== KẾ TOÁN 🔒 =====
+  so_quy_one: { so: 'NT5', tab: 'so_quy_one', pb: ['ke-toan'], vai: ['chu', 'ql', 'nv'], tienTo: 'SQ',
+    cot: ['ma', 'tao_luc', 'nguoi_tao', 'ngay', 'quy', 'loai', 'so_tien', 'noi_dung', 'doi_tuong', 'ghi_chu', 'trang_thai', 'sua_luc', 'sua_boi'],
+    nhap: { ngay: 'ngay', quy: ['Tiền mặt HN', 'Tiền mặt TH', 'Ngân hàng'], loai: ['Thu', 'Chi'], so_tien: 'tien', noi_dung: 'chu', doi_tuong: 'chu?', ghi_chu: 'chu?' },
+    sua: { trang_thai: ['Hiệu lực', 'Đã hủy'], ghi_chu: 'chu?' }, mac_dinh: { trang_thai: 'Hiệu lực' } },
+  thu_tien_ch_one: { so: 'NT5', tab: 'thu_tien_ch_one', pb: ['ke-toan', 'giao-van', 'kinh-doanh'], vai: ['chu', 'ql', 'nv'], tienTo: 'TT',
+    cot: ['ma', 'tao_luc', 'nguoi_tao', 'ngay', 'cua_hang', 'so_tien', 'hinh_thuc', 'ghi_chu', 'trang_thai', 'sua_luc', 'sua_boi'],
+    nhap: { ngay: 'ngay', cua_hang: 'ch', so_tien: 'tien', hinh_thuc: ['Tiền mặt', 'Chuyển khoản'], ghi_chu: 'chu?' },
+    sua: { trang_thai: ['Chờ kế toán xác nhận', 'Đã xác nhận', 'Đã hủy'], ghi_chu: 'chu?' }, suaPb: ['ke-toan'],
+    mac_dinh: { trang_thai: 'Chờ kế toán xác nhận' } },
+  de_xuat_chi_one: { so: 'NT5', tab: 'de_xuat_chi_one', pb: TAT_CA_PB, vai: ['chu', 'ql', 'nv'], tienTo: 'DC',
+    cot: ['ma', 'tao_luc', 'nguoi_tao', 'ngay_can', 'so_tien', 'noi_dung', 'ly_do', 'trang_thai', 'ghi_chu_duyet', 'sua_luc', 'sua_boi'],
+    nhap: { ngay_can: 'ngay', so_tien: 'tien', noi_dung: 'chu', ly_do: 'chu?' },
+    sua: { trang_thai: ['Chờ duyệt', 'Duyệt', 'Từ chối', 'Đã chi'], ghi_chu_duyet: 'chu?' }, suaPb: ['ke-toan'],
+    mac_dinh: { trang_thai: 'Chờ duyệt' } },
+
+  // ===== KINH DOANH =====
+  don_dat_one: { so: 'NT2', tab: 'don_dat_one', pb: ['kinh-doanh'], vai: ['chu', 'ql', 'nv'], tienTo: 'DD',
+    cot: ['ma', 'tao_luc', 'nguoi_tao', 'ngay_giao', 'cua_hang', 'san_pham', 'so_luong', 'ghi_chu', 'trang_thai', 'sua_luc', 'sua_boi'],
+    nhap: { ngay_giao: 'ngay', cua_hang: 'ch', ghi_chu: 'chu?' }, dongSP: { so_luong: 'so' },
+    sua: { trang_thai: ['Mới', 'Đã giao', 'Hủy'], ghi_chu: 'chu?' }, suaPb: ['kinh-doanh', 'giao-van'], mac_dinh: { trang_thai: 'Mới' } },
+  ghe_tham_one: { so: 'NT2', tab: 'ghe_tham_one', pb: ['kinh-doanh'], vai: ['chu', 'ql', 'nv'], tienTo: 'GT',
+    cot: ['ma', 'tao_luc', 'nguoi_tao', 'ngay', 'cua_hang', 'ket_qua', 'ton_ke', 'ghi_chu'],
+    nhap: { ngay: 'ngay', cua_hang: 'ch', ket_qua: ['Có đơn', 'Không đơn', 'Đóng cửa', 'Khác'], ton_ke: 'chu?', ghi_chu: 'chu?' } },
+
+  // ===== GIAO VẬN =====
+  hoa_don_one: { so: 'NT3', tab: 'hoa_don_one', pb: ['giao-van'], vai: ['chu', 'ql', 'nv'], tienTo: 'HD',
+    cot: ['ma', 'tao_luc', 'nguoi_tao', 'ngay', 'cua_hang', 'san_pham', 'tinh_trang', 'so_luong', 'don_gia', 'thanh_tien', 'thanh_toan', 'ghi_chu', 'trang_thai', 'sua_luc', 'sua_boi'],
+    nhap: { ngay: 'ngay', cua_hang: 'ch', thanh_toan: ['Chưa thanh toán', 'Đã thanh toán'], ghi_chu: 'chu?' },
+    dongSP: { tinh_trang: ['Giao', 'Đổi', 'Tặng', 'Thu hồi'], so_luong: 'so' }, tinhGia: true,
+    sua: { trang_thai: ['Hiệu lực', 'Đã hủy'], thanh_toan: ['Chưa thanh toán', 'Đã thanh toán'], ghi_chu: 'chu?' }, mac_dinh: { trang_thai: 'Hiệu lực' } },
+
+  // ===== CSKH =====
+  phan_hoi_one: { so: 'NT2', tab: 'phan_hoi_one', pb: ['cskh', 'kinh-doanh'], vai: ['chu', 'ql', 'nv'], tienTo: 'PH',
+    cot: ['ma', 'tao_luc', 'nguoi_tao', 'ngay', 'khach', 'kenh', 'noi_dung', 'muc_do', 'xu_ly', 'trang_thai', 'sua_luc', 'sua_boi'],
+    nhap: { ngay: 'ngay', khach: 'chu', kenh: ['Điện thoại', 'Zalo', 'Messenger', 'Tại cửa hàng', 'Khác'], noi_dung: 'chu', muc_do: ['Thường', 'Gấp'], xu_ly: 'chu?' },
+    sua: { trang_thai: ['Mới', 'Đang xử lý', 'Đã xong'], xu_ly: 'chu?' }, mac_dinh: { trang_thai: 'Mới' } }
 };
 
+function coQuyenSua_(nv, g) {
+  if (nv.vai === 'chu') return true;
+  if (g.suaPb) return dsPB_(nv).some(function (p) { return g.suaPb.indexOf(p) >= 0; });
+  return coQuyenGhi_(nv, g);
+}
 function coQuyenGhi_(nv, g) {
   if (g.vai.indexOf(nv.vai || 'nv') < 0) return false;
   return nv.vai === 'chu' || dsPB_(nv).some(function (p) { return g.pb.indexOf(p) >= 0; });
@@ -33,6 +76,8 @@ function kiemGT_(ten, luat, v) {
   if (luat === 'chu') return v.slice(0, 500);
   if (luat === 'ngay') { var d = ngayISO_(v); if (!d) throw new Error('"' + ten + '" phải là ngày'); return d; }
   if (luat === 'so') { var n = Number(v.replace(',', '.')); if (!(n > 0) || n > 1e7) throw new Error('"' + ten + '" phải là số > 0'); return n; }
+  if (luat === 'tien') { var t = Math.round(Number(v.replace(/[.\s]/g, '').replace(',', '.'))); if (!(t > 0) || t > 1e11) throw new Error('"' + ten + '" phải là số tiền > 0'); return t; }
+  if (luat === 'ch') { if (dsCuaHang_().indexOf(v) < 0) throw new Error('Cửa hàng "' + v + '" không có trong danh mục'); return v; }
   if (luat === 'sp') { if (dsSanPham_().indexOf(v) < 0) throw new Error('Sản phẩm "' + v + '" không có trong danh mục'); return v; }
   return v;
 }
@@ -40,12 +85,25 @@ function kiemGT_(ten, luat, v) {
 function dsSanPham_() {
   return docBang_('NT1', 'san_pham').map(function (r) { return String(r.ten_san_pham || r.ten_misa || '').trim(); }).filter(String);
 }
+function dsCuaHang_() {
+  var k = 'ds_ch|' + demBan_('NT1.cua_hang'), dem = demLay_(k); if (dem) return dem;
+  var gap = {}, ds = [];
+  docBang_('NT1', 'cua_hang').forEach(function (r) { var t = String(r.sieu_thi || '').trim(); if (t && !gap[t]) { gap[t] = 1; ds.push(t); } });
+  ds.sort(function (a, b) { return a.localeCompare(b, 'vi'); });
+  demGhi_(k, ds, 21600); return ds;
+}
+/** Giá bán theo cửa hàng × SP (bảng giá chép từ DanhMucSieuThi). */
+function giaBan_(cuaHang, sp) {
+  var k = 'gia|' + demBan_('NT1.bang_gia'), m = demLay_(k);
+  if (!m) { m = {}; docBang_('NT1', 'bang_gia').forEach(function (r) { var g = Number(String(r.gia).replace(/[^\d.]/g, '')); if (g > 0) m[bo_dau_(r.cua_hang) + '|' + bo_dau_(r.san_pham)] = g; }); demGhi_(k, m, 21600); }
+  return m[bo_dau_(cuaHang) + '|' + bo_dau_(sp)] || 0;
+}
 /** Danh sách cho ô chọn (SP từ MasterData, người từ nhân viên). */
 function dsChon_() {
-  var dem = demLay_('ds_chon|' + demBan_('NT1.san_pham') + '|' + demBan_('NT1.nhan_vien')); if (dem) return dem;
-  var kq = { ok: true, san_pham: dsSanPham_(),
+  var kd = 'ds_chon|' + demBan_('NT1.san_pham') + '|' + demBan_('NT1.nhan_vien') + '|' + demBan_('NT1.cua_hang'), dem = demLay_(kd); if (dem) return dem;
+  var kq = { ok: true, san_pham: dsSanPham_(), cua_hang: dsCuaHang_(),
     nguoi: docBang_('NT1', 'nhan_vien').filter(function (x) { return x.trang_thai !== 'nghi'; }).map(function (x) { return x.ten_goi || x.ten; }).sort() };
-  demGhi_('ds_chon|' + demBan_('NT1.san_pham') + '|' + demBan_('NT1.nhan_vien'), kq, 21600);
+  demGhi_(kd, kq, 21600);
   return kq;
 }
 
@@ -56,30 +114,48 @@ function ghiMoi_(nv, p) {
   try { Object.keys(g.nhap).forEach(function (k) { o[k] = kiemGT_(k, g.nhap[k], d[k]); }); }
   catch (e) { return { ok: false, loi: e.message }; }
   Object.keys(g.mac_dinh || {}).forEach(function (k) { if (o[k] === '' || o[k] == null) o[k] = g.mac_dinh[k]; });
+  var cacDong = [{}];
+  if (g.dongSP) {
+    var ct = Array.isArray(d.chi_tiet) ? d.chi_tiet : [];
+    try {
+      cacDong = ct.filter(function (x) { return x && x.san_pham; }).map(function (x) {
+        var y = { san_pham: kiemGT_('san_pham', 'sp', x.san_pham) };
+        Object.keys(g.dongSP).forEach(function (k) { y[k] = kiemGT_(k, g.dongSP[k], x[k]); });
+        if (g.tinhGia) { var gia = y.tinh_trang === 'Giao' ? giaBan_(o.cua_hang, y.san_pham) : 0; y.don_gia = gia || ''; y.thanh_tien = gia ? Math.round(gia * y.so_luong) : ''; }
+        return y;
+      });
+    } catch (e) { return { ok: false, loi: e.message }; }
+    if (!cacDong.length) return { ok: false, loi: 'Chưa có dòng sản phẩm nào.' };
+    if (cacDong.length > 60) return { ok: false, loi: 'Tối đa 60 dòng / phiếu.' };
+  }
   if (p.bang === 'quyet_de_xuat' && !docBang_('NT7', 'de_xuat').some(function (r) { return r.ma === o.de_xuat_ma; })) return { ok: false, loi: 'Không thấy đề xuất ' + o.de_xuat_ma };
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var sh = tabMoi_(g.so, g.tab);
     if (sh.getLastRow() === 0) { sh.getRange(1, 1, 1, g.cot.length).setValues([g.cot]); sh.setFrozenRows(1); }
     // chống ghi trùng khi bấm 2 lần: cùng người + cùng nội dung trong 60 giây
-    var khoaTrung = nv.id + '|' + p.bang + '|' + JSON.stringify(o);
+    var khoaTrung = nv.id + '|' + p.bang + '|' + JSON.stringify(o) + JSON.stringify(cacDong);
     var c = CacheService.getScriptCache(), kt = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, khoaTrung));
     if (c.get('trung|' + kt)) return { ok: false, loi: 'Vừa ghi y hệt dòng này rồi (chống bấm 2 lần).' };
     o.ma = g.tienTo + Utilities.formatDate(new Date(), ONE_TZ_(), 'yyMMdd') + '-' + Utilities.getUuid().slice(0, 4);
     o.tao_luc = bayGio_(); o.nguoi_tao = nv.ten_goi || nv.ten;
-    var dong = g.cot.map(function (k) { return o[k] == null ? '' : String(o[k]); });
+    var bang = cacDong.map(function (x) { var y = {}; Object.keys(o).forEach(function (k) { y[k] = o[k]; }); Object.keys(x).forEach(function (k) { y[k] = x[k]; });
+      return g.cot.map(function (k) { return y[k] == null ? '' : String(y[k]); }); });
     var r = sh.getLastRow() + 1;
-    sh.getRange(r, 1, 1, dong.length).setNumberFormat('@').setValues([dong]);
+    sh.getRange(r, 1, bang.length, g.cot.length).setNumberFormat('@').setValues(bang);
+    if (g.dongSP) o.chi_tiet = cacDong;
     c.put('trung|' + kt, '1', 60);
     demMoi_(g.so + '.' + g.tab);
     nhatKy_(nv.id, 'ghi_' + p.bang, g.so + '.' + g.tab, o.ma, null, o);
-    return { ok: true, ma: o.ma, dong: o };
+    var kq = { ok: true, ma: o.ma, so_dong: bang.length };
+    if (g.tinhGia) { kq.tong_tien = cacDong.reduce(function (a, x) { return a + (Number(x.thanh_tien) || 0); }, 0); kq.thieu_gia = cacDong.filter(function (x) { return x.tinh_trang === 'Giao' && !x.don_gia; }).map(function (x) { return x.san_pham; }); }
+    return kq;
   } finally { lock.releaseLock(); }
 }
 
 function suaDong_(nv, p) {
   var g = GHI[p.bang]; if (!g || !g.sua) return { ok: false, loi: 'Bảng không sửa được.' };
-  if (!coQuyenGhi_(nv, g)) return { ok: false, loi: 'Không có quyền.' };
+  if (!coQuyenSua_(nv, g)) return { ok: false, loi: 'Không có quyền sửa.' };
   var moi = {};
   try { Object.keys(p.moi || {}).forEach(function (k) { if (!g.sua[k]) throw new Error('Không sửa được cột ' + k); moi[k] = kiemGT_(k, g.sua[k], p.moi[k]); }); }
   catch (e) { return { ok: false, loi: e.message }; }
@@ -87,18 +163,20 @@ function suaDong_(nv, p) {
   try {
     var sh = soMoi_(g.so).getSheetByName(g.tab); if (!sh) return { ok: false, loi: 'Chưa có dữ liệu.' };
     var v = sh.getDataRange().getValues(), h = v[0], iMa = h.indexOf('ma');
+    var thay = 0, cuDau = null;
     for (var r = 1; r < v.length; r++) {
       if (String(v[r][iMa]) !== String(p.ma)) continue;
       var cu = {}; h.forEach(function (k, i) { cu[k] = v[r][i]; });
-      if (nv.vai === 'nv' && cu.nguoi_tao !== (nv.ten_goi || nv.ten)) return { ok: false, loi: 'Chỉ sửa được dòng mình tạo.' };
+      if (nv.vai === 'nv' && !g.suaPb && cu.nguoi_tao !== (nv.ten_goi || nv.ten)) return { ok: false, loi: 'Chỉ sửa được dòng mình tạo.' };
       Object.keys(moi).forEach(function (k) { var i = h.indexOf(k); if (i >= 0) v[r][i] = String(moi[k]); });
       var iL = h.indexOf('sua_luc'), iB = h.indexOf('sua_boi');
       if (iL >= 0) v[r][iL] = bayGio_(); if (iB >= 0) v[r][iB] = nv.ten_goi || nv.ten;
       sh.getRange(r + 1, 1, 1, h.length).setNumberFormat('@').setValues([v[r].map(String)]);
-      demMoi_(g.so + '.' + g.tab);
-      nhatKy_(nv.id, 'sua_' + p.bang, g.so + '.' + g.tab, p.ma, cu, moi);
-      return { ok: true };
+      thay++; cuDau = cuDau || cu;
     }
-    return { ok: false, loi: 'Không thấy mã ' + p.ma };
+    if (!thay) return { ok: false, loi: 'Không thấy mã ' + p.ma };
+    demMoi_(g.so + '.' + g.tab);
+    nhatKy_(nv.id, 'sua_' + p.bang, g.so + '.' + g.tab, p.ma, cuDau, moi);
+    return { ok: true, so_dong: thay };
   } finally { lock.releaseLock(); }
 }

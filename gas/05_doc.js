@@ -4,6 +4,13 @@ var BANG = {
   // Điều hành
   viec:          { so:'NT7', tab:'viec',          pb:['dieu-hanh'], ngay:'tao_luc', gop:['NT7', 'viec_one'] }, // việc hệ cũ + việc giao trên One
   quyet_de_xuat: { so:'NT7', tab:'quyet_de_xuat_one', pb:['dieu-hanh'], ngay:'tao_luc' },
+  so_quy_one:      { so:'NT5', tab:'so_quy_one',      pb:['ke-toan'], ngay:'ngay' },
+  thu_tien_ch_one: { so:'NT5', tab:'thu_tien_ch_one', pb:['ke-toan','giao-van','kinh-doanh'], ngay:'ngay', nguoi:'nguoi_tao', xemHet:['ke-toan'] },
+  de_xuat_chi_one: { so:'NT5', tab:'de_xuat_chi_one', pb:TAT_CA_PB, ngay:'ngay_can', nguoi:'nguoi_tao', xemHet:['ke-toan','dieu-hanh'] },
+  don_dat_one:     { so:'NT2', tab:'don_dat_one',     pb:['kinh-doanh','giao-van','dieu-hanh'], ngay:'ngay_giao', nguoi:'nguoi_tao', xemHet:['giao-van','dieu-hanh'] },
+  ghe_tham_one:    { so:'NT2', tab:'ghe_tham_one',    pb:['kinh-doanh','dieu-hanh'], ngay:'ngay', nguoi:'nguoi_tao', loc:['kinh-doanh'] },
+  hoa_don_one:     { so:'NT3', tab:'hoa_don_one',     pb:['giao-van','ke-toan','kinh-doanh','dieu-hanh'], ngay:'ngay', nguoi:'nguoi_tao', loc:['giao-van'] },
+  phan_hoi_one:    { so:'NT2', tab:'phan_hoi_one',    pb:['cskh','kinh-doanh','dieu-hanh'], ngay:'ngay' },
   phieu_kho_one: { so:'NT4', tab:'phieu_kho_one', pb:['kho','dieu-hanh','ke-toan'], ngay:'ngay', nguoi:'nguoi_tao', loc:['kho'] },
   de_xuat:       { so:'NT7', tab:'de_xuat',       pb:['dieu-hanh'], ngay:'luc' },
   nhan_xet:      { so:'NT7', tab:'nhan_xet',      pb:['dieu-hanh'] },
@@ -43,6 +50,7 @@ function duocXem_(nv, cfg) {
   if (nv.vai === 'chu') return { ok: true, loc: false };
   var cua = dsPB_(nv).filter(function (p) { return cfg.pb.indexOf(p) >= 0; });
   if (!cua.length) return { ok: false };
+  if (cfg.xemHet) return { ok: true, loc: !dsPB_(nv).some(function (p) { return cfg.xemHet.indexOf(p) >= 0; }) }; // 🔒 ngoài phòng phụ trách: chỉ thấy dòng mình tạo
   var loc = nv.vai === 'nv' && !!cfg.nguoi && cua.every(function (p) { return (cfg.loc || []).indexOf(p) >= 0; });
   return { ok: true, loc: loc };
 }

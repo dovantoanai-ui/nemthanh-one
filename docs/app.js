@@ -21,16 +21,18 @@ const svg = (k) => `<svg viewBox="0 0 24 24" class="sv"><path d="${ICO[k] || ICO
 const MENU = {
   'dieu-hanh': [['Hôm nay', 'hom_nay'], ['Việc', 'nhap', 'viec', 'viec_one'], ['Đề xuất', 'de_xuat'], ['Kế hoạch', 'bang', 'ke_hoach'],
     ['Cảnh báo', 'bang', 'canh_bao'], ['Nhận xét', 'bang', 'nhan_xet'], ['Chấm công', 'bang', 'cham_cong'], ['Đồng bộ dữ liệu', 'bang', 'log_dong_bo'], ['Danh mục', 'danh_muc', null, true]],
-  'kinh-doanh': [['Tổng quan', 'tong_quan'], ['Đơn đặt', 'bang', 'don_dat_hang'], ['Đơn phát sinh', 'bang', 'don_phat_sinh'], ['Ghé thăm', 'bang', 'ghe_tham'],
+  'kinh-doanh': [['Tổng quan', 'tong_quan'], ['Đơn đặt (nhập mới)', 'nhap', 'don_dat_one', 'don_dat_one'], ['Ghé thăm (nhập mới)', 'nhap', 'ghe_tham_one', 'ghe_tham_one'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt', 'bang', 'don_dat_hang'], ['Đơn phát sinh', 'bang', 'don_phat_sinh'], ['Ghé thăm', 'bang', 'ghe_tham'],
     ['Cửa hàng', 'bang', 'cua_hang'], ['Nhật ký cửa hàng', 'bang', 'ch_nhat_ky'], ['KPI tháng', 'bang', 'kpi_thang']],
-  'giao-van': [['Tổng quan', 'tong_quan'], ['Hóa đơn', 'bang', 'hoa_don'], ['Lỗi hóa đơn', 'bang', 'loi_hoa_don'], ['Trạng thái giao', 'bang', 'trang_thai_giao'],
+  'giao-van': [['Tổng quan', 'tong_quan'], ['Hóa đơn giao (nhập mới)', 'nhap', 'hoa_don_one', 'hoa_don_one'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt trên One', 'nhap', 'don_dat_one', 'don_dat_one'], ['Hóa đơn', 'bang', 'hoa_don'], ['Lỗi hóa đơn', 'bang', 'loi_hoa_don'], ['Trạng thái giao', 'bang', 'trang_thai_giao'],
     ['Đơn phát sinh', 'bang', 'don_phat_sinh'], ['Chấm công', 'bang', 'cham_cong']],
   'kho': [['Tổng quan', 'tong_quan'], ['Phiếu kho (nhập mới)', 'nhap', 'phieu_kho_one', 'phieu_kho_one'], ['Kho Hà Nội', 'bang', 'kho_ha_noi'], ['Kho Thanh Hóa', 'bang', 'kho_thanh_hoa'], ['Sản lượng', 'bang', 'san_luong'],
     ['Gửi Hà Nội', 'bang', 'gui_ha_noi'], ['Bán lẻ Thanh Hóa', 'bang', 'ban_le_th'], ['Chấm công', 'bang', 'cham_cong']],
-  'ke-toan': [['Tổng quan', 'tong_quan'], ['Công nợ – giao dịch', 'bang', 'cong_no_giao_dich'], ['Sổ quỹ HN', 'bang', 'so_quy_hn'], ['Quỹ tiền mặt', 'bang', 'quy_tien_mat'],
+  'ke-toan': [['Tổng quan', 'tong_quan'], ['Sổ quỹ (nhập mới)', 'nhap', 'so_quy_one', 'so_quy_one'], ['Thu tiền CH (xác nhận)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đề xuất chi (duyệt)', 'nhap', 'de_xuat_chi_one', 'de_xuat_chi_one'], ['Hóa đơn giao trên One', 'nhap', 'hoa_don_one', 'hoa_don_one'], ['Công nợ – giao dịch', 'bang', 'cong_no_giao_dich'], ['Sổ quỹ HN', 'bang', 'so_quy_hn'], ['Quỹ tiền mặt', 'bang', 'quy_tien_mat'],
     ['Đề xuất chi', 'bang', 'de_xuat_chi'], ['Hóa đơn', 'bang', 'hoa_don'], ['Chấm công', 'bang', 'cham_cong']],
-  'cskh': [['Tổng quan', 'tong_quan'], ['Nhật ký cửa hàng', 'bang', 'ch_nhat_ky'], ['Cửa hàng', 'bang', 'cua_hang'], ['Chấm công', 'bang', 'cham_cong']]
+  'cskh': [['Tổng quan', 'tong_quan'], ['Phản hồi khách (nhập mới)', 'nhap', 'phan_hoi_one', 'phan_hoi_one'], ['Nhật ký cửa hàng', 'bang', 'ch_nhat_ky'], ['Cửa hàng', 'bang', 'cua_hang'], ['Chấm công', 'bang', 'cham_cong']]
 };
+Object.keys(MENU).forEach((k) => { if (k !== 'ke-toan') MENU[k].push(['Đề xuất chi', 'nhap', 'de_xuat_chi_one', 'de_xuat_chi_one']); });
+MENU['kinh-doanh'].push(['Phản hồi khách', 'nhap', 'phan_hoi_one', 'phan_hoi_one']);
 const NHAN_COT = { ngay: 'Ngày', cua_hang: 'Cửa hàng', nguoi_giao: 'Người giao', san_pham: 'Sản phẩm', so_luong: 'SL', thanh_tien: 'Thành tiền',
   tinh_trang: 'Tình trạng', trang_thai: 'Trạng thái', ghi_chu: 'Ghi chú', nhan_vien: 'Nhân viên', nv: 'NV', sale: 'Sale', noi_dung: 'Nội dung' };
 
@@ -257,8 +259,33 @@ const FORM = {
   phieu_kho_one: { nut: '+ Phiếu kho', ai: ['chu', 'ql', 'nv'],
     them: [['kho', 'Kho', ['Hà Nội', 'Thanh Hóa']], ['ngay', 'Ngày', 'ngay'], ['loai', 'Loại', ['Nhập kho', 'Xuất giao', 'Nhận về', 'Gửi Hà Nội', 'Bán lẻ', 'Tặng', 'Hủy']],
       ['san_pham', 'Sản phẩm', 'sp'], ['so_luong', 'Số lượng', 'so'], ['nguoi_lien_quan', 'Người giao / nhận', 'nguoi?'], ['ghi_chu', 'Ghi chú', 'chu?']],
-    sua: [['trang_thai', 'Trạng thái', ['Hiệu lực', 'Đã hủy']], ['ghi_chu', 'Ghi chú', 'chu?']] }
+    sua: [['trang_thai', 'Trạng thái', ['Hiệu lực', 'Đã hủy']], ['ghi_chu', 'Ghi chú', 'chu?']] },
+  so_quy_one: { nut: '+ Thu / chi quỹ', ai: ['chu', 'ql', 'nv'],
+    them: [['ngay', 'Ngày', 'ngay'], ['quy', 'Quỹ', ['Tiền mặt HN', 'Tiền mặt TH', 'Ngân hàng']], ['loai', 'Loại', ['Thu', 'Chi']], ['so_tien', 'Số tiền (đ)', 'tien'], ['noi_dung', 'Nội dung', 'chu'], ['doi_tuong', 'Người nộp / nhận', 'chu?'], ['ghi_chu', 'Ghi chú', 'chu?']],
+    sua: [['trang_thai', 'Trạng thái', ['Hiệu lực', 'Đã hủy']], ['ghi_chu', 'Ghi chú', 'chu?']] },
+  thu_tien_ch_one: { nut: '+ Thu tiền cửa hàng', ai: ['chu', 'ql', 'nv'],
+    them: [['ngay', 'Ngày', 'ngay'], ['cua_hang', 'Cửa hàng', 'ch'], ['so_tien', 'Số tiền (đ)', 'tien'], ['hinh_thuc', 'Hình thức', ['Tiền mặt', 'Chuyển khoản']], ['ghi_chu', 'Ghi chú', 'chu?']],
+    sua: [['trang_thai', 'Trạng thái', ['Chờ kế toán xác nhận', 'Đã xác nhận', 'Đã hủy']], ['ghi_chu', 'Ghi chú', 'chu?']], suaPb: ['ke-toan'] },
+  de_xuat_chi_one: { nut: '+ Đề xuất chi', ai: ['chu', 'ql', 'nv'],
+    them: [['ngay_can', 'Cần chi ngày', 'ngay'], ['so_tien', 'Số tiền (đ)', 'tien'], ['noi_dung', 'Chi cho việc gì', 'vb'], ['ly_do', 'Lý do', 'chu?']],
+    sua: [['trang_thai', 'Trạng thái', ['Chờ duyệt', 'Duyệt', 'Từ chối', 'Đã chi']], ['ghi_chu_duyet', 'Ghi chú duyệt', 'chu?']], suaPb: ['ke-toan'] },
+  don_dat_one: { nut: '+ Đơn đặt', ai: ['chu', 'ql', 'nv'],
+    them: [['ngay_giao', 'Ngày giao', 'ngay'], ['cua_hang', 'Cửa hàng', 'ch'], ['ghi_chu', 'Ghi chú', 'chu?']], dongSP: [['so_luong', 'SL', 'so']],
+    sua: [['trang_thai', 'Trạng thái', ['Mới', 'Đã giao', 'Hủy']], ['ghi_chu', 'Ghi chú', 'chu?']], suaPb: ['kinh-doanh', 'giao-van'] },
+  ghe_tham_one: { nut: '+ Ghé thăm', ai: ['chu', 'ql', 'nv'],
+    them: [['ngay', 'Ngày', 'ngay'], ['cua_hang', 'Cửa hàng', 'ch'], ['ket_qua', 'Kết quả', ['Có đơn', 'Không đơn', 'Đóng cửa', 'Khác']], ['ton_ke', 'Tồn trên kệ', 'chu?'], ['ghi_chu', 'Ghi chú', 'chu?']] },
+  hoa_don_one: { nut: '+ Hóa đơn giao', ai: ['chu', 'ql', 'nv'],
+    them: [['ngay', 'Ngày', 'ngay'], ['cua_hang', 'Cửa hàng', 'ch'], ['thanh_toan', 'Thanh toán', ['Chưa thanh toán', 'Đã thanh toán']], ['ghi_chu', 'Ghi chú', 'chu?']],
+    dongSP: [['tinh_trang', 'Loại', ['Giao', 'Đổi', 'Tặng', 'Thu hồi']], ['so_luong', 'SL', 'so']],
+    sua: [['trang_thai', 'Trạng thái', ['Hiệu lực', 'Đã hủy']], ['thanh_toan', 'Thanh toán', ['Chưa thanh toán', 'Đã thanh toán']], ['ghi_chu', 'Ghi chú', 'chu?']] },
+  phan_hoi_one: { nut: '+ Phản hồi khách', ai: ['chu', 'ql', 'nv'],
+    them: [['ngay', 'Ngày', 'ngay'], ['khach', 'Khách (tên / SĐT)', 'chu'], ['kenh', 'Kênh', ['Điện thoại', 'Zalo', 'Messenger', 'Tại cửa hàng', 'Khác']], ['noi_dung', 'Nội dung', 'vb'], ['muc_do', 'Mức độ', ['Thường', 'Gấp']], ['xu_ly', 'Đã xử lý thế nào', 'chu?']],
+    sua: [['trang_thai', 'Trạng thái', ['Mới', 'Đang xử lý', 'Đã xong']], ['xu_ly', 'Đã xử lý thế nào', 'chu?']] }
 };
+function dongSPHtml(f, x) {
+  return `<div class="dsp">${oNhapGon(['san_pham', 'Sản phẩm', 'sp'], x && x.san_pham)}${f.dongSP.map((c) => oNhapGon(c, x && x[c[0]])).join('')}<button class="btn nho" type="button" onclick="this.parentNode.remove()">✕</button></div>`;
+}
+function oNhapGon(f, v) { return oNhap(f, v).replace(/^<label>.*?<\/label>/, '').replace('class="o"', `class="o" title="${esc(f[1])}" data-sp="1"`).replace(/data-k=/, 'data-c='); }
 let DS_CHON = null;
 async function dsChon() { if (DS_CHON) return DS_CHON; await apiDem('ds_chon', {}, (r) => { if (r.ok) DS_CHON = r; }); return DS_CHON || { san_pham: [], nguoi: [] }; }
 function oNhap(f, gt) {
@@ -266,26 +293,38 @@ function oNhap(f, gt) {
   let o;
   if (Array.isArray(kieu)) o = `<select class="o" data-k="${k}">${kieu.map((x) => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
   else if (kieu === 'sp' || kieu === 'nguoi' || kieu === 'nguoi?') { const ds = kieu === 'sp' ? DS_CHON.san_pham : DS_CHON.nguoi; o = `<select class="o" data-k="${k}">${kieu === 'nguoi?' ? '<option value="">—</option>' : '<option value="">— chọn —</option>'}${ds.map((x) => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`; }
+  else if (kieu === 'ch') o = `<input class="o" list="dl_ch" data-k="${k}" value="${esc(v)}" placeholder="Gõ vài chữ tên cửa hàng…" autocomplete="off">`;
+  else if (kieu === 'tien') o = `<input class="o" inputmode="numeric" data-k="${k}" value="${esc(v)}" placeholder="vd 1500000" oninput="this.nextElementSibling&&(this.nextElementSibling.textContent=(Number(this.value.replace(/\\D/g,''))||0).toLocaleString('vi-VN')+' đ')"><small class="mut"></small>`;
   else if (kieu === 'ngay') o = `<input type="date" class="o" data-k="${k}" value="${esc(String(v).slice(0, 10) || homNay())}">`;
   else if (kieu === 'so') o = `<input type="number" inputmode="decimal" min="0" step="any" class="o" data-k="${k}" value="${esc(v)}">`;
   else if (kieu === 'vb') o = `<textarea class="o" rows="3" data-k="${k}">${esc(v)}</textarea>`;
   else o = `<input class="o" data-k="${k}" value="${esc(v)}">`;
   return `<label>${esc(nhan)}${String(kieu).endsWith('?') ? '' : ' *'}</label>${o}`;
 }
-const layForm = () => Object.fromEntries([...document.querySelectorAll('#hop [data-k]')].map((x) => [x.dataset.k, x.value]));
+const layForm = () => {
+  const o = Object.fromEntries([...document.querySelectorAll('#hop [data-k]')].map((x) => [x.dataset.k, x.value]));
+  const dsp = [...document.querySelectorAll('#hop .dsp')];
+  if (dsp.length) o.chi_tiet = dsp.map((d) => Object.fromEntries([...d.querySelectorAll('[data-c]')].map((x) => [x.dataset.c, x.value]))).filter((x) => x.san_pham);
+  return o;
+};
+const dlCH = () => `<datalist id="dl_ch">${DS_CHON.cua_hang.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>`;
 async function manNhap(body, ten, bangDoc, bangGhi) {
   const f = FORM[bangGhi];
   const duocGhi = f && f.ai.includes(S.toi.vai);
   body.innerHTML = `<div class="loc" style="margin-top:0"><h2 class="t" style="margin:0">${esc(ten)}</h2><span class="sp"></span>${duocGhi ? `<button class="btn o" id="them">${esc(f.nut)}</button>` : ''}</div><div id="ds"><div class="tai">Đang tải…</div></div>`;
   const moForm = async (gt, loi) => {
     await dsChon();
-    hop(`<h3>${esc(f.nut.replace('+ ', ''))}</h3>${f.them.map((x) => oNhap(x, gt && gt[x[0]])).join('')}<div class="loi" id="hl">${esc(loi || '')}</div><div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="hok">Lưu</button></div>`);
+    const ct = (gt && gt.chi_tiet && gt.chi_tiet.length) ? gt.chi_tiet : [null, null, null];
+    hop(`<h3>${esc(f.nut.replace('+ ', ''))}</h3>${f.them.map((x) => oNhap(x, gt && gt[x[0]])).join('')}${f.them.some((x) => x[2] === 'ch') ? dlCH() : ''}
+      ${f.dongSP ? `<label>Sản phẩm *</label><div id="dsps">${ct.map((x) => dongSPHtml(f, x)).join('')}</div><button class="btn nho" type="button" id="themsp">+ Thêm dòng</button>` : ''}
+      <div class="loi" id="hl">${esc(loi || '')}</div><div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="hok">Lưu</button></div>`);
+    if (f.dongSP) $('#themsp').onclick = () => $('#dsps').insertAdjacentHTML('beforeend', dongSPHtml(f));
     $('#hok').onclick = async () => {
       const dong = layForm();
       dongHop(); bao('Đang lưu…'); // đóng ngay, lưu ngầm; lỗi thì mở lại form kèm dữ liệu
       const r = await api('ghi', { bang: bangGhi, dong });
       if (!r.ok) return moForm(dong, r.loi);
-      bao('Đã lưu ' + r.ma); if ($('#ds')) veDsNhap(bangDoc, bangGhi);
+      bao('Đã lưu ' + r.ma + (r.so_dong > 1 ? ` (${r.so_dong} dòng)` : '') + (r.tong_tien ? ` · ${soVN(r.tong_tien)} đ` : '') + (r.thieu_gia && r.thieu_gia.length ? ` · CHƯA có giá: ${r.thieu_gia.join(', ')}` : '')); if ($('#ds')) veDsNhap(bangDoc, bangGhi);
     };
   };
   if (duocGhi) $('#them').onclick = () => moForm();
@@ -300,9 +339,9 @@ async function veDsNhap(bangDoc, bangGhi) {
     const an = new Set(['tao_luc', 'sua_luc', 'sua_boi', 'giaoviec_ma', 'tep', 'nguon', 'khoi', 'bat_dau']);
     const cot = Object.keys(r.dong[0]).filter((c) => !c.startsWith('_') && !an.has(c));
     const coNguon = '_nguon' in r.dong[0];
-    const suaDuoc = (d) => f && f.sua && f.ai.includes(S.toi.vai) && (bangDoc === bangGhi || d._nguon === 'One') && (S.toi.vai !== 'nv' || d.nguoi_tao === S.toi.ten_goi);
+    const suaDuoc = (d) => f && f.sua && (bangDoc === bangGhi || d._nguon === 'One') && (S.toi.vai === 'chu' || (f.suaPb ? (S.toi.phong_ban || []).some((x) => f.suaPb.includes(x)) : f.ai.includes(S.toi.vai) && (S.toi.vai !== 'nv' || d.nguoi_tao === S.toi.ten_goi)));
     ds.innerHTML = `<div class="panel"><p class="mut">${cu ? '<span class="st s4">đang cập nhật…</span> ' : ''}${soVN(r.tong)} dòng${coNguon ? ' · gộp việc hệ cũ và việc giao trên One' : ''}</p><div class="cuon"><table><thead><tr>${coNguon ? '<th>Nguồn</th>' : ''}${cot.map((c) => `<th>${esc(c.replace(/_/g, ' '))}</th>`).join('')}<th></th></tr></thead><tbody>
-      ${r.dong.map((d, i) => `<tr>${coNguon ? `<td><span class="st ${d._nguon === 'One' ? 's1' : 's4'}">${esc(d._nguon)}</span></td>` : ''}${cot.map((c) => `<td title="${esc(d[c])}">${esc(String(d[c]).replace('T', ' ').replace(/:00$/, ''))}</td>`).join('')}<td>${suaDuoc(d) ? `<button class="btn nho" data-s="${i}">Sửa</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
+      ${r.dong.map((d, i) => `<tr>${coNguon ? `<td><span class="st ${d._nguon === 'One' ? 's1' : 's4'}">${esc(d._nguon)}</span></td>` : ''}${cot.map((c) => `<td title="${esc(d[c])}">${esc(String(d[c]).replace('T', ' ').replace(/:00$/, ''))}</td>`).join('')}<td>${suaDuoc(d) && (i === 0 || r.dong[i - 1].ma !== d.ma) ? `<button class="btn nho" data-s="${i}">Sửa</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
     ds.querySelectorAll('[data-s]').forEach((b) => (b.onclick = async () => {
       const d = r.dong[Number(b.dataset.s)]; await dsChon();
       hop(`<h3>Sửa ${esc(d.ma)}</h3>${f.sua.map((x) => oNhap(x, d[x[0]])).join('')}<div class="loi" id="hl"></div><div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="hok">Lưu</button></div>`);
