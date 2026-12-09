@@ -6,11 +6,38 @@ var GHI = {
   viec_one: { so: 'NT7', tab: 'viec_one', pb: ['dieu-hanh'], vai: ['chu', 'ql'], tienTo: 'VO',
     cot: ['ma', 'tao_luc', 'nguoi_tao', 'khoi', 'bo_phan', 'nguoi_nhan', 'viec', 'bat_dau', 'han', 'trang_thai', 'uu_tien', 'nguon', 'ghi_chu', 'sua_luc', 'sua_boi'],
     nhap: { viec: 'chu', nguoi_nhan: 'chu', han: 'ngay', uu_tien: ['Thường', 'Gấp'], ghi_chu: 'chu?', bo_phan: 'chu?' },
-    sua: { trang_thai: ['Chờ nhận', 'Đang làm', 'Hoàn thành', 'Đã hủy'], han: 'ngay', ghi_chu: 'chu?', nguoi_nhan: 'chu' },
+    sua: { trang_thai: ['Chờ nhận', 'Đang làm', 'Xin gia hạn', 'Hoàn thành', 'Đã hủy'], han: 'ngay', ghi_chu: 'chu?', nguoi_nhan: 'chu' },
+    choNguoiNhan: ['trang_thai', 'ghi_chu'], // người nhận (mọi phòng) đổi được trạng thái + ghi chú việc của mình
     mac_dinh: { trang_thai: 'Chờ nhận', nguon: 'one', uu_tien: 'Thường' } },
   quyet_de_xuat: { so: 'NT7', tab: 'quyet_de_xuat_one', pb: ['dieu-hanh'], vai: ['chu'], tienTo: 'QD',
     cot: ['ma', 'tao_luc', 'nguoi_tao', 'de_xuat_ma', 'quyet', 'ghi_chu'],
-    nhap: { de_xuat_ma: 'chu', quyet: ['Duyệt', 'Không duyệt', 'Hoãn'], ghi_chu: 'chu?' } },
+    nhap: { de_xuat_ma: 'chu', quyet: ['Duyệt', 'Bỏ', 'Để sau', 'Hoàn thành'], ghi_chu: 'chu?' } },
+  // Đề xuất gửi trên One: QL gửi → anh quyết → QL báo xong → anh xác nhận hoàn thành
+  de_xuat_one: { so: 'NT7', tab: 'de_xuat_one', pb: ['dieu-hanh'], vai: ['chu', 'ql'], tienTo: 'DX',
+    cot: ['ma', 'tao_luc', 'nguoi_tao', 'noi_dung', 'ly_do', 'can_gi', 'han_mong_muon', 'trang_thai', 'ghi_chu_anh', 'sua_luc', 'sua_boi'],
+    nhap: { noi_dung: 'chu', ly_do: 'chu?', can_gi: 'chu?', han_mong_muon: 'ngay?' },
+    sua: { trang_thai: ['Chờ quyết', 'Duyệt', 'Bỏ', 'Để sau', 'Báo xong', 'Hoàn thành'], ghi_chu_anh: 'chu?' },
+    kiemSua: function (nv, cu, moi) {
+      if (nv.vai === 'chu') return '';
+      if (moi.ghi_chu_anh != null) return 'Chỉ anh ghi chú quyết.';
+      if (moi.trang_thai && moi.trang_thai !== 'Báo xong') return 'Chỉ anh quyết đề xuất.';
+      if (moi.trang_thai === 'Báo xong' && cu.trang_thai !== 'Duyệt') return 'Chỉ báo xong đề xuất đã duyệt.';
+      return '';
+    }, mac_dinh: { trang_thai: 'Chờ quyết' } },
+  nhan_xet_one: { so: 'NT7', tab: 'nhan_xet_one', pb: ['dieu-hanh'], vai: ['chu', 'ql'], tienTo: 'NX',
+    cot: ['ma', 'tao_luc', 'nguoi_tao', 'ma_goc', 'noi_dung'], nhap: { ma_goc: 'chu', noi_dung: 'chu' } },
+  // Sổ ngày riêng từng người (chỉ chính mình đọc / sửa)
+  so_ngay_one: { so: 'NT7', tab: 'so_ngay_one', pb: TAT_CA_PB, vai: ['chu', 'ql', 'nv'], tienTo: 'SN', rieng: true,
+    cot: ['ma', 'tao_luc', 'nguoi_tao', 'ngay', 'nhom', 'viec', 'ke_hoach_ma', 'xong', 'xong_luc', 'trang_thai', 'sua_luc', 'sua_boi'],
+    nhap: { ngay: 'ngay', nhom: 'chu?', viec: 'chu', ke_hoach_ma: 'chu?' },
+    sua: { xong: ['', '1'], xong_luc: 'chu?', viec: 'chu', nhom: 'chu?', ngay: 'ngay', trang_thai: ['Hiệu lực', 'Đã xóa'] }, mac_dinh: { trang_thai: 'Hiệu lực' } },
+  cuoi_ngay_one: { so: 'NT7', tab: 'cuoi_ngay_one', pb: TAT_CA_PB, vai: ['chu', 'ql', 'nv'], tienTo: 'CN', rieng: true, khongTrung: true,
+    cot: ['ma', 'tao_luc', 'nguoi_tao', 'ngay', 'tam_trang', 'nang_luong', 'ngu_gio', 'ghi_chu'],
+    nhap: { ngay: 'ngay', tam_trang: 'chu?', nang_luong: 'chu?', ngu_gio: 'chu?', ghi_chu: 'chu?' } },
+  ke_hoach_one: { so: 'NT7', tab: 'ke_hoach_one', pb: TAT_CA_PB, vai: ['chu', 'ql', 'nv'], tienTo: 'KH', rieng: true,
+    cot: ['ma', 'tao_luc', 'nguoi_tao', 'ky', 'ky_gia_tri', 'muc_tieu', 'chi_so_do', 'trang_thai', 'ghi_chu', 'sua_luc', 'sua_boi'],
+    nhap: { ky: ['Tháng', 'Tuần'], ky_gia_tri: 'chu', muc_tieu: 'chu', chi_so_do: 'chu?' },
+    sua: { trang_thai: ['Đang làm', 'Đạt', 'Không đạt', 'Bỏ'], muc_tieu: 'chu', ghi_chu: 'chu?' }, mac_dinh: { trang_thai: 'Đang làm' } },
   phieu_kho_one: { so: 'NT4', tab: 'phieu_kho_one', pb: ['kho'], vai: ['chu', 'ql', 'nv'], tienTo: 'PK',
     cot: ['ma', 'tao_luc', 'nguoi_tao', 'kho', 'ngay', 'loai', 'san_pham', 'so_luong', 'nguoi_lien_quan', 'ghi_chu', 'trang_thai', 'sua_luc', 'sua_boi'],
     nhap: { kho: ['Hà Nội', 'Thanh Hóa'], ngay: 'ngay', loai: ['Nhập kho', 'Xuất giao', 'Nhận về', 'Gửi Hà Nội', 'Bán lẻ', 'Tặng', 'Hủy'],
@@ -72,6 +99,7 @@ function kiemGT_(ten, luat, v) {
   v = v == null ? '' : String(v).trim();
   if (Array.isArray(luat)) { if (luat.indexOf(v) < 0) throw new Error('"' + ten + '" phải là: ' + luat.join(' / ')); return v; }
   if (luat === 'chu?') return v.slice(0, 500);
+  if (luat === 'ngay?') { if (!v) return ''; var d0 = ngayISO_(v); if (!d0) throw new Error('"' + ten + '" phải là ngày'); return d0; }
   if (!v) throw new Error('Thiếu "' + ten + '"');
   if (luat === 'chu') return v.slice(0, 500);
   if (luat === 'ngay') { var d = ngayISO_(v); if (!d) throw new Error('"' + ten + '" phải là ngày'); return d; }
@@ -134,6 +162,14 @@ function ghiMoi_(nv, p) {
     var sh = tabMoi_(g.so, g.tab);
     if (sh.getLastRow() === 0) { sh.getRange(1, 1, 1, g.cot.length).setValues([g.cot]); sh.setFrozenRows(1); }
     // chống ghi trùng khi bấm 2 lần: cùng người + cùng nội dung trong 60 giây
+    if (g.khongTrung) { // 1 dòng / người / ngày: có rồi thì ghi đè
+      var vv = sh.getDataRange().getValues(), hh = vv[0];
+      for (var j = 1; j < vv.length; j++) if (vv[j][hh.indexOf('nguoi_tao')] === (nv.ten_goi || nv.ten) && String(vv[j][hh.indexOf('ngay')]) === o.ngay) {
+        o.ma = vv[j][0]; o.tao_luc = vv[j][1]; o.nguoi_tao = vv[j][2];
+        sh.getRange(j + 1, 1, 1, g.cot.length).setNumberFormat('@').setValues([g.cot.map(function (k) { return o[k] == null ? '' : String(o[k]); })]);
+        demMoi_(g.so + '.' + g.tab); return { ok: true, ma: o.ma, so_dong: 1 };
+      }
+    }
     var khoaTrung = nv.id + '|' + p.bang + '|' + JSON.stringify(o) + JSON.stringify(cacDong);
     var c = CacheService.getScriptCache(), kt = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, khoaTrung));
     if (c.get('trung|' + kt)) return { ok: false, loi: 'Vừa ghi y hệt dòng này rồi (chống bấm 2 lần).' };
@@ -155,7 +191,8 @@ function ghiMoi_(nv, p) {
 
 function suaDong_(nv, p) {
   var g = GHI[p.bang]; if (!g || !g.sua) return { ok: false, loi: 'Bảng không sửa được.' };
-  if (!coQuyenSua_(nv, g)) return { ok: false, loi: 'Không có quyền sửa.' };
+  var quyen = coQuyenSua_(nv, g);
+  if (!quyen && !g.choNguoiNhan) return { ok: false, loi: 'Không có quyền sửa.' };
   var moi = {};
   try { Object.keys(p.moi || {}).forEach(function (k) { if (!g.sua[k]) throw new Error('Không sửa được cột ' + k); moi[k] = kiemGT_(k, g.sua[k], p.moi[k]); }); }
   catch (e) { return { ok: false, loi: e.message }; }
@@ -167,7 +204,14 @@ function suaDong_(nv, p) {
     for (var r = 1; r < v.length; r++) {
       if (String(v[r][iMa]) !== String(p.ma)) continue;
       var cu = {}; h.forEach(function (k, i) { cu[k] = v[r][i]; });
-      if (nv.vai === 'nv' && !g.suaPb && cu.nguoi_tao !== (nv.ten_goi || nv.ten)) return { ok: false, loi: 'Chỉ sửa được dòng mình tạo.' };
+      var cuaToi = cu.nguoi_tao === (nv.ten_goi || nv.ten);
+      var laNguoiNhan = g.choNguoiNhan && khopNguoi_(cu.nguoi_nhan, nv) && Object.keys(moi).every(function (k) { return g.choNguoiNhan.indexOf(k) >= 0; });
+      if (g.rieng && !cuaToi) return { ok: false, loi: 'Chỉ sửa được dòng của mình.' };
+      if (!laNguoiNhan) {
+        if (!quyen) return { ok: false, loi: 'Không có quyền sửa.' };
+        if (nv.vai === 'nv' && !g.suaPb && !cuaToi) return { ok: false, loi: 'Chỉ sửa được dòng mình tạo.' };
+      }
+      if (g.kiemSua) { var lk = g.kiemSua(nv, cu, moi); if (lk) return { ok: false, loi: lk }; }
       Object.keys(moi).forEach(function (k) { var i = h.indexOf(k); if (i >= 0) v[r][i] = String(moi[k]); });
       var iL = h.indexOf('sua_luc'), iB = h.indexOf('sua_boi');
       if (iL >= 0) v[r][iL] = bayGio_(); if (iB >= 0) v[r][iB] = nv.ten_goi || nv.ten;

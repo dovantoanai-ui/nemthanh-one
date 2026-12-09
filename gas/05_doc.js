@@ -3,6 +3,12 @@ var TAT_CA_PB = ['dieu-hanh','kinh-doanh','giao-van','kho','ke-toan','cskh'];
 var BANG = {
   // Điều hành
   viec:          { so:'NT7', tab:'viec',          pb:['dieu-hanh'], ngay:'tao_luc', gop:['NT7', 'viec_one'] }, // việc hệ cũ + việc giao trên One
+  de_xuat_one:   { so:'NT7', tab:'de_xuat_one',   pb:['dieu-hanh'], ngay:'tao_luc' },
+  nhan_xet_one:  { so:'NT7', tab:'nhan_xet_one',  pb:['dieu-hanh'], ngay:'tao_luc' },
+  so_ngay_one:   { so:'NT7', tab:'so_ngay_one',   pb:TAT_CA_PB, ngay:'ngay', nguoi:'nguoi_tao', rieng:true },
+  cuoi_ngay_one: { so:'NT7', tab:'cuoi_ngay_one', pb:TAT_CA_PB, ngay:'ngay', nguoi:'nguoi_tao', rieng:true },
+  ke_hoach_one:  { so:'NT7', tab:'ke_hoach_one',  pb:TAT_CA_PB, ngay:'tao_luc', nguoi:'nguoi_tao', rieng:true, chuXemHet:true },
+  viec_cua_toi:  { so:'NT7', tab:'viec_one',      pb:TAT_CA_PB, ngay:'tao_luc', nguoi:'nguoi_nhan', rieng:true, gop:['NT7', 'viec'] },
   quyet_de_xuat: { so:'NT7', tab:'quyet_de_xuat_one', pb:['dieu-hanh'], ngay:'tao_luc' },
   so_quy_one:      { so:'NT5', tab:'so_quy_one',      pb:['ke-toan'], ngay:'ngay' },
   thu_tien_ch_one: { so:'NT5', tab:'thu_tien_ch_one', pb:['ke-toan','giao-van','kinh-doanh'], ngay:'ngay', nguoi:'nguoi_tao', xemHet:['ke-toan'] },
@@ -47,6 +53,7 @@ var BANG = {
 };
 
 function duocXem_(nv, cfg) {
+  if (cfg.rieng) return { ok: true, loc: !(nv.vai === 'chu' && cfg.chuXemHet) }; // dữ liệu riêng: ai cũng chỉ thấy của mình
   if (nv.vai === 'chu') return { ok: true, loc: false };
   var cua = dsPB_(nv).filter(function (p) { return cfg.pb.indexOf(p) >= 0; });
   if (!cua.length) return { ok: false };
@@ -76,7 +83,12 @@ function docMan_(nv, p) {
 }
 function docManTinh_(nv, p, cfg, q, gh) {
   var ds = docBang_(cfg.so, cfg.tab);
-  if (cfg.gop) { ds.forEach(function (r) { r._nguon = 'hệ cũ'; }); ds = docBang_(cfg.gop[0], cfg.gop[1]).map(function (r) { r._nguon = 'One'; return r; }).concat(ds); }
+  if (cfg.gop) {
+    var chinhLaOne = /_one$/.test(cfg.tab);
+    ds = ds.map(function (r) { var x = Object.assign({}, r); x._nguon = chinhLaOne ? 'One' : 'hệ cũ'; return x; });
+    var phu = docBang_(cfg.gop[0], cfg.gop[1]).map(function (r) { var x = Object.assign({}, r); x._nguon = chinhLaOne ? 'hệ cũ' : 'One'; return x; });
+    ds = chinhLaOne ? ds.concat(phu) : phu.concat(ds);
+  }
   if (q.loc) ds = ds.filter(function (r) { return khopNguoi_(r[cfg.nguoi], nv); });
   if (cfg.ngay && (p.tu || p.den)) ds = ds.filter(function (r) { var d = ngayISO_(r[cfg.ngay]); return d && (!p.tu || d >= p.tu) && (!p.den || d <= p.den); });
   if (p.tim) { var t = bo_dau_(p.tim); ds = ds.filter(function (r) { return Object.keys(r).some(function (k) { return bo_dau_(r[k]).indexOf(t) >= 0; }); }); }
@@ -116,4 +128,31 @@ function homNayTinh_() {
   return { ok: true, ngay: nay, bay_ngay: bay, cham_cong: { so_nguoi: Object.keys(nguoiCC).length, ds: nguoiCC },
     viec_mo: viec.length, viec_qua_han: viec.filter(function (r) { var h = ngayISO_(r.han); return h && h < nay; }).length,
     de_xuat_cho: dx.slice(0, 20), loi_hd_mo: loi.length, dong_bo_cuoi: cuoi };
+}
+
+/** Sổ ngày của chính mình: việc ngày đó + tồn đọng 14 ngày + cuối ngày + kế hoạch kỳ đang xem. */
+function soNgay_(nv, ngay) {
+  ngay = ngayISO_(ngay) || homNay_();
+  var toi = nv.ten_goi || nv.ten;
+  var cua = function (r) { return r.nguoi_tao === toi; };
+  var dong = docBang_('NT7', 'so_ngay_one').filter(function (r) { return cua(r) && r.trang_thai !== 'Đã xóa'; });
+  var d0 = new Date(ngay + 'T00:00:00Z'); d0.setUTCDate(d0.getUTCDate() - 14); var tu = d0.toISOString().slice(0, 10);
+  var thang = ngay.slice(0, 7), tuan = tuanISO_(ngay);
+  var kh = docBang_('NT7', 'ke_hoach_one').filter(function (r) { return cua(r) && r.trang_thai !== 'Bỏ' && ((r.ky === 'Tháng' && r.ky_gia_tri === thang) || (r.ky === 'Tuần' && r.ky_gia_tri === tuan)); });
+  kh.forEach(function (k) { var g = dong.filter(function (r) { return r.ke_hoach_ma === k.ma; }); k.so_viec = g.length; k.so_xong = g.filter(function (r) { return r.xong === '1'; }).length; });
+  return { ok: true, ngay: ngay, thang: thang, tuan: tuan,
+    dong: dong.filter(function (r) { return r.ngay === ngay; }),
+    ton: dong.filter(function (r) { return r.ngay < ngay && r.ngay >= tu && r.xong !== '1'; }),
+    cuoi: docBang_('NT7', 'cuoi_ngay_one').filter(function (r) { return cua(r) && r.ngay === ngay; })[0] || null,
+    ke_hoach: kh, nhom: Object.keys(dong.reduce(function (a, r) { if (r.nhom) a[r.nhom] = 1; return a; }, {})) };
+}
+function tuanISO_(ngay) {
+  var m = String(ngay).match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return '';
+  var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])), day = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() + 4 - day);
+  var y0 = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return d.getUTCFullYear() + '-W' + ('0' + Math.ceil(((d - y0) / 86400000 + 1) / 7)).slice(-2);
+}
+/** Số việc mới của tôi (Chờ nhận) — hiện số đếm ở cổng. */
+function viecMoiCuaToi_(nv) {
+  return docBang_('NT7', 'viec_one').concat(docBang_('NT7', 'viec')).filter(function (r) { return khopNguoi_(r.nguoi_nhan, nv) && /cho nhan/.test(bo_dau_(r.trang_thai)); }).length;
 }

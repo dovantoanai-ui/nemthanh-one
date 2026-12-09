@@ -28,6 +28,8 @@ function xuLy_(p) {
     case 'bang': return docMan_(nv, p);
     case 'tong_quan': return tongQuan_(nv, p.pb);
     case 'ds_chon': return dsChon_();
+    case 'so_ngay': return soNgay_(nv, p.ngay);
+    case 'viec_moi': return { ok: true, so: viecMoiCuaToi_(nv) };
     case 'ghi': return ghiMoi_(nv, p);
     case 'sua': return suaDong_(nv, p);
     case 'hom_nay': if (!coQuyenPB_(nv, 'dieu-hanh')) return { ok: false, loi: 'Không có quyền.' }; return homNayDH_(nv);
