@@ -25,3 +25,9 @@ App hợp nhất 6 phòng ban NemThanh (V-261209-01). Chạy SONG SONG hệ cũ,
 
 ## Đồng bộ
 `chayDongBo` chạy mỗi 10 phút (trigger do `caiDat` tạo). Bảng ánh xạ cũ → mới: `DONG_BO` trong `gas/00_cau_hinh.js`, chép ra NT8.anh_xa. Nhật ký: NT8.log_dong_bo.
+
+## Nhật ký sửa
+| Ngày | Mã việc | Sửa gì | Phiên bản |
+|---|---|---|---|
+| 15/12/2026 | V-261215-02 | Thêm mục **Báo cáo AI** (Điều hành, chỉ Chủ): bảng "Tổng quan bộ máy" đọc thẳng Sheet agent-ceo (`ONE.BO_MAY`, chỉ đọc, đệm 10 phút, nút Đọc lại); route `bo_may` nằm sau chốt vai chu ở `09_web.js` + kiểm lại trong `23_bo_may.js`; lọc phòng / tình trạng / tìm, link bấm được. | API 0.20.0 @44 · app v33 |
+| 15/12/2026 | V-261209-01 | Đệm + tính sẵn KPI và số báo cáo tuần / tháng (`demBoc_`, `tinhSanTongQuan_`). | API 0.19.3 @43 |
