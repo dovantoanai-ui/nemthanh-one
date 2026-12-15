@@ -18,7 +18,9 @@ function bamPin_(pin, muoi) {
   return b64_(d);
 }
 function taoToken_(nv, chuId) { // chuId: Chủ đang xem thay nhân viên này (phiên chỉ xem)
-  var o = { n: nv.id, e: Date.now() + ONE.PHIEN_GIO * 3600 * 1000 }; if (chuId) o.x = chuId;
+  // Phiên thường 30 ngày, gắn dấu PIN (v): đổi / đặt lại PIN là phiên cũ mất hiệu lực. Xem thay: 12 giờ.
+  var o = { n: nv.id, e: Date.now() + (chuId ? ONE.XEM_THAY_GIO : ONE.PHIEN_GIO) * 3600 * 1000 };
+  if (chuId) o.x = chuId; else o.v = dauPin_(nv.id);
   var pl = JSON.stringify(o);
   var sig = Utilities.computeHmacSha256Signature(pl, khoaKy_());
   return b64_(pl) + '.' + b64_(sig);
@@ -33,6 +35,7 @@ function kiemToken_(tok) {
   if (sig !== a[1]) return null;
   var o = JSON.parse(pl);
   if (!o.e || o.e < Date.now()) return null;
+  if (o.v && o.v !== dauPin_(o.n)) return null;
   var nv = timNV_(o.n);
   if (!nv || nv.trang_thai === 'nghi') return null;
   if (o.x) { var chu = timNV_(o.x); if (!chu || chu.vai !== 'chu') return null; nv = JSON.parse(JSON.stringify(nv)); nv._xem_thay = o.x; }
@@ -41,6 +44,16 @@ function kiemToken_(tok) {
 
 function docND_() { return docBang_('NT8', 'nguoi_dung'); }
 function ghiND_(ds) { ghiObj_('NT8', 'nguoi_dung', COT_ND, ds); }
+/** 8 ký tự đầu mã băm PIN hiện tại — gắn vào token để đổi PIN là phiên cũ hết hiệu lực. */
+function dauPin_(nvId) { var r = docND_().filter(function (x) { return x.nv_id === nvId; })[0]; return String((r && r.pin_bam) || '').slice(0, 8); }
+/** Ghi riêng 1 dòng (đăng nhập) thay vì ghi lại cả bảng; tiêu đề lệch thì ghi cả bảng như cũ. */
+function ghiDongND_(ds, r) {
+  var i = ds.indexOf(r), sh = soMoi_('NT8').getSheetByName('nguoi_dung');
+  if (i < 0 || !sh || sh.getRange(1, 1, 1, COT_ND.length).getValues()[0].join('|') !== COT_ND.join('|')) return ghiND_(ds);
+  sh.getRange(i + 2, 1, 1, COT_ND.length).setValues([COT_ND.map(function (c) { return r[c] == null ? '' : String(r[c]); })]);
+  demMoi_('NT8.nguoi_dung'); delete _bangNho['NT8.nguoi_dung'];
+  if (typeof _memoBang !== 'undefined') delete _memoBang['NT8.nguoi_dung'];
+}
 
 /** Danh sách tên cho màn đăng nhập (chỉ tên + phòng ban, không gì khác). */
 function dsDangNhap_() {
@@ -60,10 +73,10 @@ function dangNhap_(p) {
     if (bamPin_(String(p.pin || ''), r.muoi) !== r.pin_bam) {
       r.sai_lien = Number(r.sai_lien || 0) + 1;
       if (r.sai_lien >= ONE.SAI_TOI_DA) { r.khoa_den = now + ONE.KHOA_PHUT * 60000; r.sai_lien = 0; }
-      ghiND_(ds); Utilities.sleep(600);
+      ghiDongND_(ds, r); Utilities.sleep(600);
       return { ok: false, loi: 'PIN không đúng.' };
     }
-    r.sai_lien = 0; r.khoa_den = ''; r.dang_nhap_cuoi = bayGio_(); ghiND_(ds);
+    r.sai_lien = 0; r.khoa_den = ''; r.dang_nhap_cuoi = bayGio_(); ghiDongND_(ds, r);
     var nv = timNV_(p.nv_id);
     if (!nv || nv.trang_thai === 'nghi') return { ok: false, loi: 'Tài khoản đã ngừng.' };
     nhatKyDN_(nv.id, 'dang_nhap');

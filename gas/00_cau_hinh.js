@@ -3,7 +3,7 @@
  * NGUYÊN TẮC: Sheet CŨ chỉ ĐỌC (openById + getValues). Mọi ghi chỉ vào 8 sổ NT mới.
  */
 var ONE = {
-  PHIEN_BAN: '0.20.0',
+  PHIEN_BAN: '0.20.1',
   SO: {            // 8 sổ mới (Drive "NemThanh One — Dữ liệu")
     NT1: '1zBmuqX3sWTAXopc05IHxMz05I9FfrqkA4jz56U7ptWU', // danh mục
     NT2: '1x3_FNwkOJ27bvIqPsbesrHYrug1sS-SeJpupPySkWSQ', // bán hàng
@@ -28,7 +28,8 @@ var ONE = {
     MISA:   '1RQkZK7XrUBQL0nsfXvT4f6gHQIDWc24s5CnzPAJ2emw',
     CRM:    '1eIbbqqTukW1XKmJcWsSA4BCsq_SxhwWowroRci0rS8s'  // so-khach-le (CRM khách lẻ)
   },
-  PHIEN_GIO: 12,        // phiên đăng nhập 12 giờ
+  PHIEN_GIO: 720,       // phiên đăng nhập 30 ngày (anh chốt 15/12); đổi PIN là phiên cũ mất hiệu lực
+  XEM_THAY_GIO: 12,     // phiên Chủ xem thay NV
   SAI_TOI_DA: 8,        // sai PIN 8 lần → khóa 10 phút
   KHOA_PHUT: 10,
   GAN_DAY_NGAY: 62      // bảng "gần đây" cho tab lớn

@@ -82,11 +82,16 @@ async function manDangNhap(khoiTao) {
     <div><h1>Một app cho cả công ty.</h1><p>Điều hành · Kinh doanh · Giao vận · Kho &amp; Sản xuất · Kế toán · CSKH — chung một chỗ đăng nhập, chung một bộ dữ liệu.</p></div>
     <p class="mut" style="color:#7fa892">Hệ cũ vẫn chạy song song.</p></div>
     <div class="r"><div class="form" id="f"><div class="tai">Đang tải danh sách…</div></div></div></div>`;
-  const r = await api('ds_dang_nhap');
+  // Danh sách tên nhớ trên máy: hiện ngay, hỏi máy chủ bản mới ở nền (lần đầu mới phải chờ)
+  let luu = null; try { luu = JSON.parse(localStorage.getItem('one_ds_dn') || 'null'); } catch (e) {}
+  const r = luu && !khoiTao ? { ok: true, ds: luu, co_chu: true } : await api('ds_dang_nhap');
+  if (r.ok && r.co_chu && !luu) localStorage.setItem('one_ds_dn', JSON.stringify(r.ds || []));
   const f = $('#f');
   if (!r.ok) { f.innerHTML = `<h2>Chưa kết nối được</h2><p class="loi">${esc(r.loi)}</p><button class="cta" onclick="manDangNhap()">Thử lại</button>`; return; }
   const ds = r.ds || [];
   const kt = khoiTao || !r.co_chu;
+  if (luu && !khoiTao) api('ds_dang_nhap').then((m) => { if (!m.ok || !m.co_chu) return; localStorage.setItem('one_ds_dn', JSON.stringify(m.ds || [])); ds.splice(0, ds.length, ...(m.ds || []));
+    const sel = $('#nv'); if (sel) { const v = sel.value; sel.innerHTML = '<option value=""></option>' + ds.map((x) => `<option value="${esc(x.id)}">${esc(x.ten_day || x.ten)}</option>`).join(''); sel.value = v; } });
   const opts = ds.map((x) => `<option value="${esc(x.id)}">${esc(x.ten_day || x.ten)}${x.chuc_vu ? ' — ' + esc(x.chuc_vu) : ''}</option>`).join('');
   f.innerHTML = `<h2>${kt ? 'Khởi tạo tài khoản Chủ' : 'Đăng nhập'}</h2>
     <p class="mut">${kt ? 'Chọn tên anh, nhập mã khởi tạo (chạy hàm caiDat / taoMaKhoiTao trong Apps Script để lấy) rồi đặt PIN mới.' : 'Chọn tên và nhập PIN cá nhân.'}</p>
@@ -138,6 +143,7 @@ function doiPin(batBuoc) {
     if ($('#p1').value !== $('#p2').value) return ($('#pl').textContent = 'Hai lần nhập PIN mới không khớp.');
     const r = await api('doi_pin', { pin_cu: $('#p0').value, pin_moi: $('#p1').value });
     if (!r.ok) return ($('#pl').textContent = r.loi);
+    if (r.token) { S.tok = r.token; localStorage.setItem(K.tok, S.tok); } // đổi PIN là phiên cũ hết hiệu lực → giữ phiên mới
     dongHop(); bao('Đã đổi PIN.'); if (batBuoc) batDau();
   };
 }
