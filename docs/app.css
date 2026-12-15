@@ -170,3 +170,4 @@ html,body,button,a,input,select,textarea,label{touch-action:manipulation}
 .tabsx{display:flex;flex-wrap:wrap;gap:5px;padding:8px 10px;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 6px 14px rgba(0,0,0,.06)}.tabsx[hidden]{display:none}.tabsx button{background:var(--bg);border:0;border-radius:99px;padding:5px 11px;min-height:32px;font-size:13px;font-weight:600}.tabsx button.on{background:var(--g6);color:#fff}
 @media (min-width:761px){.tabsx{display:none!important}}
 .side .sthem{color:var(--mute);font-size:13px}.side .sx[hidden]{display:none}
+@media (max-width:760px){.tabs{gap:4px;padding:6px 8px;overflow:hidden}.tabs button{flex:1 1 auto;padding:4px 6px;min-height:30px;font-size:12px;white-space:nowrap}.tabs .them{max-width:96px}}
