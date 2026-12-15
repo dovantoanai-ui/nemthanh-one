@@ -4,7 +4,7 @@
  * Ghi vào NT7.bao_cao_one (chỉ thêm dòng). File lên Drive (folder riêng, không chia sẻ) — xem/tải qua API, không mở link công khai.
  */
 var BC = {
-  COT: ['ma', 'luc', 'ngay', 'nv_id', 'nguoi_bc', 'nguoi', 'vai', 'loai', 'ma_viec', 'ten_viec', 'noi_dung', 'da_lam', 'vuong', 'mai', 'tep_ten', 'tep_id', 'tep_mime'],
+  COT: ['ma', 'luc', 'ngay', 'nv_id', 'nguoi_bc', 'nguoi', 'vai', 'loai', 'ma_viec', 'ten_viec', 'noi_dung', 'da_lam', 'vuong', 'mai', 'tep_ten', 'tep_id', 'tep_mime', 'nhan'],
   FOLDER_CHA: '1Oh11ajzaHiuthQG7i7CZ76r-SGKNuDH3', // 01_giam_doc_ceo_dieu_hanh (system-registry drive_folders)
   TEN_FOLDER: 'NemThanh One — tệp báo cáo',
   TEP_TOI_DA: 8 * 1024 * 1024
@@ -48,7 +48,11 @@ function bcXem_(nv, p) {
   var thu = { 'Việc giao': 0 }; viec.sort(function (a, b) { return (a.xong - b.xong) || ((thu[a.loai] == null) - (thu[b.loai] == null)) || String(a.han || '9').localeCompare(String(b.han || '9')); });
   var ngayBC = bc.filter(function (r) { return r.loai === 'ngay' && ngayISO_(r.ngay) === ngay; }).map(bcGon_);
   var tlNgay = bc.filter(function (r) { return r.loai === 'tl' && r.ma_viec === 'N:' + ngay; }).map(bcGon_);
-  return { ok: true, ngay: ngay, nguoi: { id: ng.id, ten: ng.ten || ng.ten_goi, chuc_vu: ng.chuc_vu }, la_toi: ng.id === nv.id, ql: bcLaQL_(nv),
+  var tu7 = ngayCong_(ngay, -7);
+  var gap = bc.filter(function (r) { return r.loai === 'gap' && String(r.ngay) >= tu; }).reverse().map(function (r) { var o = bcGon_(r); o.k = 'G:' + r.ma; o.nhan = r.ten_viec; o.tl = tl[o.k] || []; return o; });
+  var choToi = (ng.id === nv.id && bcLaQL_(nv)) ? docBangSheet_('NT7', 'bao_cao_one').filter(function (r) { return r.loai === 'gap' && String(r.ngay) >= tu7 && String(r.nhan || '').split(',').indexOf(nv.id) >= 0; })
+    .reverse().map(function (r) { return { ma: r.ma, luc: String(r.luc).replace('T', ' ').slice(0, 16), nv_id: r.nv_id, nguoi: r.nguoi_bc, nd: r.noi_dung }; }) : [];
+  return { ok: true, ngay: ngay, nguoi: { id: ng.id, ten: ng.ten || ng.ten_goi, chuc_vu: ng.chuc_vu }, la_toi: ng.id === nv.id, ql: bcLaQL_(nv), gap: gap, gap_cho_toi: choToi,
     viec: viec, bc_ngay: ngayBC, tl_ngay: tlNgay,
     dem: { tong: viec.length, xong: viec.filter(function (v) { return v.xong; }).length, tre: viec.filter(function (v) { return v.tre; }).length } };
 }
@@ -61,22 +65,22 @@ function bcGui_(nv, p) {
   if (loai === 'ngay' && ng.id !== nv.id) return { ok: false, loi: 'Báo cáo cuối ngày chỉ người đó nộp.' };
   var nd = String(p.noi_dung || '').trim().slice(0, 3000), daLam = String(p.da_lam || '').trim().slice(0, 3000), vuong = String(p.vuong || '').trim().slice(0, 2000), mai = String(p.mai || '').trim().slice(0, 2000);
   if (!nd && !daLam && !p.tep) return { ok: false, loi: loai === 'ngay' ? 'Ghi "Đã làm" trước khi nộp.' : 'Nhập nội dung hoặc chọn file.' };
-  if (loai === 'tl' && !/^[VKSN]:/.test(String(p.ma_viec || ''))) return { ok: false, loi: 'Thiếu việc.' };
+  if (loai === 'tl' && !/^[VKSNG]:/.test(String(p.ma_viec || ''))) return { ok: false, loi: 'Thiếu việc.' };
   var tep = null;
   if (p.tep) { tep = bcLuuTep_(p.tep, ng); if (!tep.ok) return tep; }
   var ngay = loai === 'ngay' ? (ngayISO_(p.ngay) || homNay_()) : homNay_();
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
   try {
-    var sh = tabMoi_('NT7', 'bao_cao_one');
-    if (sh.getLastRow() === 0) { sh.appendRow(BC.COT); sh.getRange(1, 1, sh.getMaxRows(), BC.COT.length).setNumberFormat('@'); }
+    var sh = bcTab_();
     var ma = 'BC' + Utilities.formatDate(new Date(), ONE_TZ_(), 'yyMMddHHmmss') + Math.floor(Math.random() * 90 + 10);
-    var o = { ma: ma, luc: bayGio_(), ngay: ngay, nv_id: ng.id, nguoi_bc: ng.ten_goi || ng.ten, nguoi: nv.ten_goi || nv.ten, vai: nv.vai, loai: loai,
+    var o = { ma: ma, luc: bayGio_(), ngay: ngay, nv_id: ng.id, nguoi_bc: ng.ten_goi || ng.ten, nguoi: nv.ten || nv.ten_goi, vai: nv.vai, loai: loai,
       ma_viec: loai === 'tl' ? String(p.ma_viec) : '', ten_viec: String(p.ten_viec || '').slice(0, 300), noi_dung: nd, da_lam: daLam, vuong: vuong, mai: mai,
       tep_ten: tep ? tep.ten : '', tep_id: tep ? tep.id : '', tep_mime: tep ? tep.mime : '' };
     sh.appendRow(BC.COT.map(function (c) { return o[c]; }));
     demMoi_('NT7.bao_cao_one');
-    return { ok: true, ma: ma, dong: bcGon_(o) };
   } finally { lock.releaseLock(); }
+  if (ng.id !== nv.id) tbThem_(nv.ten || nv.ten_goi, '💬 ' + (nv.ten || nv.ten_goi) + ' trả lời báo cáo của bạn', (o.ten_viec ? '[' + o.ten_viec + '] ' : '') + (nd || '(file đính kèm)'), 'nv', [ng.id], ng.ten || ng.ten_goi);
+  return { ok: true, ma: ma, dong: bcGon_(o) };
 }
 function bcFolder_() {
   var pr = PropertiesService.getScriptProperties(), id = pr.getProperty('BC_FOLDER');
@@ -123,7 +127,7 @@ function bcTong_(nv, p) {
     var ngayNop = {}; cua.forEach(function (r) { if (r.loai === 'ngay') ngayNop[ngayISO_(r.ngay)] = 1; });
     var soNop = ngayLam.filter(function (d) { return ngayNop[d]; }).length;
     return { id: x.id, ten: x.ten || x.ten_goi, chuc_vu: x.chuc_vu, viec: v.length, xong: xong.length, dung_han: dungHan.length, tre: tre.length, kh: k.length, kh_dat: kDat.length,
-      nop: soNop, ngay_lam: ngayLam.length, tl: cua.filter(function (r) { return r.loai === 'tl' && r.nguoi === (x.ten_goi || x.ten); }).length,
+      nop: soNop, ngay_lam: ngayLam.length, tl: cua.filter(function (r) { return r.loai === 'tl' && (r.nguoi === x.ten || r.nguoi === x.ten_goi); }).length,
       pt_dung_han: v.length ? Math.round(dungHan.length * 100 / v.length) : null, pt_nop: ngayLam.length ? Math.round(soNop * 100 / ngayLam.length) : null };
   });
   return { ok: true, thang: thang, ngay_lam: ngayLam.length, dong: dong,
@@ -137,3 +141,34 @@ function tuanThang_(tuan) { // 'YYYY-Www' → tháng của ngày thứ Năm tu�
 
 /** Anh chạy 1 lần trong trình sửa Apps Script để cấp quyền Drive (tạo sẵn folder tệp báo cáo). */
 function capQuyenDrive() { var f = bcFolder_(); Logger.log('OK folder: ' + f.getName() + ' — ' + f.getUrl()); }
+
+function bcTab_() {
+  var sh = tabMoi_('NT7', 'bao_cao_one');
+  if (sh.getLastRow() === 0) { sh.appendRow(BC.COT); sh.getRange(1, 1, sh.getMaxRows(), BC.COT.length).setNumberFormat('@'); }
+  else if (sh.getLastColumn() < BC.COT.length) sh.getRange(1, 1, 1, BC.COT.length).setValues([BC.COT]); // thêm cột mới (nhan) vào tiêu đề cũ
+  return sh;
+}
+/** Danh sách người nhận hỗ trợ gấp: Giám đốc (chu) + quản lý (ql). */
+function bcNguoiNhanGap_() {
+  return docBang_('NT1', 'nhan_vien').filter(function (x) { return (x.vai === 'chu' || x.vai === 'ql') && x.trang_thai !== 'nghi'; })
+    .map(function (x) { return { id: x.id, ten: x.ten || x.ten_goi, chuc_vu: x.chuc_vu, vai: x.vai }; });
+}
+/** Hỗ trợ / phản hồi gấp: ghi vào báo cáo của người gửi + bấm chuông người nhận. */
+function bcGap_(nv, p) {
+  var ds = bcNguoiNhanGap_(), nhan = ds.filter(function (x) { return [].concat(p.nhan || []).indexOf(x.id) >= 0 && x.id !== nv.id; });
+  if (!nhan.length) return { ok: false, loi: 'Chọn người nhận (quản lý hoặc giám đốc).' };
+  var nd = String(p.noi_dung || '').trim().slice(0, 3000); if (!nd && !p.tep) return { ok: false, loi: 'Nhập nội dung cần hỗ trợ.' };
+  var tep = null; if (p.tep) { tep = bcLuuTep_(p.tep, nv); if (!tep.ok) return tep; }
+  var ten = nhan.map(function (x) { return x.ten; }).join(', '), ma;
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    var sh = bcTab_();
+    ma = 'BC' + Utilities.formatDate(new Date(), ONE_TZ_(), 'yyMMddHHmmss') + Math.floor(Math.random() * 90 + 10);
+    var o = { ma: ma, luc: bayGio_(), ngay: homNay_(), nv_id: nv.id, nguoi_bc: nv.ten || nv.ten_goi, nguoi: nv.ten || nv.ten_goi, vai: nv.vai, loai: 'gap', ma_viec: '', ten_viec: ten,
+      noi_dung: nd, tep_ten: tep ? tep.ten : '', tep_id: tep ? tep.id : '', tep_mime: tep ? tep.mime : '', nhan: nhan.map(function (x) { return x.id; }).join(',') };
+    sh.appendRow(BC.COT.map(function (c) { return o[c] == null ? '' : o[c]; }));
+    demMoi_('NT7.bao_cao_one');
+  } finally { lock.releaseLock(); }
+  tbThem_(nv.ten || nv.ten_goi, '🆘 Cần hỗ trợ gấp — ' + (nv.ten || nv.ten_goi), nd + (tep ? '\n📎 ' + tep.ten : '') + '\n→ Mở Báo cáo để trả lời (mục "Hỗ trợ gấp gửi tôi").', 'nv', nhan.map(function (x) { return x.id; }), ten);
+  return { ok: true, ma: ma, ten_nhan: ten };
+}

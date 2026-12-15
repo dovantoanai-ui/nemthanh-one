@@ -29,13 +29,16 @@ function tbGui_(nv, p) {
     ten = nvs.filter(function (n) { return gt.indexOf(n.id) >= 0; }).map(function (n) { return n.ten || n.ten_goi; }).join(', '); }
   else return { ok: false, loi: 'Chọn gửi cho ai.' };
   if (pv !== 'all' && !gt.length) return { ok: false, loi: 'Chưa chọn phòng ban / người nhận.' };
+  return { ok: true, ma: tbThem_(nv.ten_goi || nv.ten, td, nd, pv, gt, ten), ten_nhan: ten };
+}
+function tbThem_(gui, td, nd, pv, gt, ten) {
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
   try {
     var sh = tabMoi_('NT7', 'thong_bao_one');
     if (sh.getLastRow() === 0) { sh.appendRow(TB.COT); sh.getRange(1, 1, sh.getMaxRows(), TB.COT.length).setNumberFormat('@'); }
     var ma = 'TB' + Utilities.formatDate(new Date(), ONE_TZ_(), 'yyMMddHHmmss') + Math.floor(Math.random() * 90 + 10);
-    sh.appendRow([ma, bayGio_(), nv.ten_goi || nv.ten, td, nd, pv, gt.join(','), ten]);
-    return { ok: true, ma: ma, ten_nhan: ten };
+    sh.appendRow([ma, bayGio_(), gui, td, nd, pv, [].concat(gt || []).join(','), ten]);
+    return ma;
   } finally { lock.releaseLock(); }
 }
 function tbDoc_(nv, p) {

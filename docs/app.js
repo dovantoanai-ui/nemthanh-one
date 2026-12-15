@@ -21,7 +21,7 @@ const svg = (k) => `<svg viewBox="0 0 24 24" class="sv"><path d="${ICO[k] || ICO
 /* Menu mỗi phòng: [nhãn, loại màn, khóa bảng, chỉ Chủ?] */
 const MENU = {
   'dieu-hanh': [['Hôm nay', 'hom_nay'], ['Doanh số mở mới', 'bao_cao', 'ds_mo_moi'], ['Doanh số Thanh Hóa', 'bao_cao', 'ds_thanh_hoa'], ['Vận hành', 'van_hanh'], ['Việc', 'nhap', 'viec', 'viec_one'], ['Đề xuất', 'de_xuat'], ['Việc của tôi', 'viec_toi'], ['Sổ ngày', 'so_ngay'], ['Kế hoạch', 'bang', 'ke_hoach'],
-    ['Cảnh báo', 'bang', 'canh_bao'], ['Nhận xét', 'bang', 'nhan_xet'], ['Chấm công & bảng công', 'cham_cong'], ['Nhật ký chấm công (app cũ)', 'bang', 'cham_cong'], ['Đồng bộ dữ liệu', 'bang', 'log_dong_bo'], ['Danh mục', 'danh_muc', null, true], ['Đối chiếu hệ cũ', 'doi_chieu', null, true], ['Hạ tầng', 'ha_tang', null, true]],
+    ['Cảnh báo', 'bang', 'canh_bao'], ['Nhận xét', 'bang', 'nhan_xet'], ['Chấm công & bảng công', 'cham_cong'], ['Nhật ký chấm công (app cũ)', 'bang', 'cham_cong'], ['Đồng bộ dữ liệu', 'bang', 'log_dong_bo'], ['Danh mục', 'danh_muc', null, true], ['Mật khẩu (PIN)', 'mat_khau', null, true], ['Đối chiếu hệ cũ', 'doi_chieu', null, true], ['Hạ tầng', 'ha_tang', null, true]],
   'kinh-doanh': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Lên đơn nhanh', 'len_don'], ['Bản đồ cửa hàng', 'ban_do'], ['Doanh số mở mới', 'bao_cao', 'ds_mo_moi'], ['Hóa đơn giao (nhập mới)', 'nhap', 'hoa_don_one', 'hoa_don_one'], ['Đơn đặt (nhập mới)', 'nhap', 'don_dat_one', 'don_dat_one'], ['Ghé thăm (nhập mới)', 'nhap', 'ghe_tham_one', 'ghe_tham_one'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt', 'bang', 'don_dat_hang'], ['Đơn phát sinh', 'bang', 'don_phat_sinh'], ['Ghé thăm', 'bang', 'ghe_tham'],
     ['Cửa hàng', 'bang', 'cua_hang'], ['Nhật ký cửa hàng', 'bang', 'ch_nhat_ky'], ['KPI tháng', 'bang', 'kpi_thang']],
   'giao-van': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Hóa đơn giao (nhập mới)', 'nhap', 'hoa_don_one', 'hoa_don_one'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt trên One', 'nhap', 'don_dat_one', 'don_dat_one'], ['Hóa đơn', 'bang', 'hoa_don'], ['Lỗi hóa đơn', 'bang', 'loi_hoa_don'], ['Trạng thái giao', 'bang', 'trang_thai_giao'],
@@ -213,6 +213,7 @@ function chonMan(menu, i) {
   if (m[1] === 'doi_chieu') return manDoiChieu(body);
   if (m[1] === 'cham_cong') return manChamCong(body);
   if (m[1] === 'bc') return manBC(body);
+  if (m[1] === 'mat_khau') return manMatKhau(body);
   if (m[1] === 'len_don') return manLenDon(body);
   if (m[1] === 'ban_do') return manBanDo(body);
   if (m[1] === 'crm_viec') return manCrmViec(body);
@@ -1072,6 +1073,9 @@ function veBC(body, r, cu) {
       <input type="date" class="o" id="bcngay" value="${esc(r.ngay)}" max="${nay}" style="width:auto"></div>
     <p class="mut">${esc(r.nguoi.ten)} · ${esc(r.nguoi.chuc_vu || '')}${cu ? ' · <span class="st s4">đang cập nhật…</span>' : ''}</p>
     <div class="chips" style="margin:6px 0 12px"><span class="st s2">${d.tong} việc</span> <span class="st s1">xong ${d.xong}</span> ${d.tre ? `<span class="st s3">trễ ${d.tre}</span>` : ''} <span class="st ${daNop ? 's1' : 's3'}">${daNop ? 'đã nộp báo cáo ngày' : 'chưa nộp báo cáo ngày'}</span></div>
+    ${r.la_toi ? '<button class="btn gap" id="bcgap">🆘 Hỗ trợ / phản hồi gấp</button>' : ''}
+    ${(r.gap_cho_toi || []).length ? `<div class="panel" style="border-color:#d64545"><h3>🆘 Hỗ trợ gấp gửi tôi (7 ngày)</h3>${r.gap_cho_toi.map((g) => `<div class="bctl"><a href="#" data-gnv="${esc(g.nv_id)}"><b>${esc(g.nguoi)}</b></a> <span class="mut">${esc(g.luc)}</span><br>${esc(g.nd)}</div>`).join('')}<p class="mut">Bấm tên để mở báo cáo của người đó và trả lời.</p></div>` : ''}
+    ${(r.gap || []).length ? `<h3 class="t">🆘 Hỗ trợ gấp</h3>${r.gap.map((g) => `<div class="panel bcv tre"><span class="st s3">Gửi ${esc(g.nhan)}</span>${bcTL(g)}${g.tl.map(bcTL).join('')}${bcO(g.k + '|Hỗ trợ gấp')}</div>`).join('')}` : ''}
     <h3 class="t">Việc</h3>${r.viec.length ? r.viec.map(the).join('') : '<div class="panel trong">Chưa có việc nào: không có việc được giao, kế hoạch tuần/tháng hay việc ở Sổ ngày.</div>'}
     <h3 class="t">Báo cáo cuối ngày ${esc(ddmmJ(r.ngay))}</h3><div class="panel">${r.bc_ngay.map(bcTL).join('')}${r.tl_ngay.map(bcTL).join('')}
       ${r.la_toi ? `<div id="bcform"><label>Đã làm hôm nay *</label><textarea class="o" id="bcda" rows="3"></textarea><label>Vướng / cần hỗ trợ</label><textarea class="o" id="bcvu" rows="2"></textarea><label>Mai làm</label><textarea class="o" id="bcmai" rows="2"></textarea>
@@ -1081,6 +1085,8 @@ function veBC(body, r, cu) {
   $('#bcngay').onchange = (e) => { BC_S.ngay = e.target.value; manBC(body); };
   if ($('#bctong')) $('#bctong').onclick = () => { BC_S.xem = 'tong'; manBC(body); };
   if ($('#bctoi')) $('#bctoi').onclick = () => { BC_S.nv = ''; manBC(body); };
+  body.querySelectorAll('[data-gnv]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); BC_S.nv = a.dataset.gnv; manBC(body); }));
+  if ($('#bcgap')) $('#bcgap').onclick = () => moGap(veLai);
   body.querySelectorAll('[data-tep]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); moTep(a.dataset.tep); }));
   body.querySelectorAll('[data-v]').forEach((b) => (b.onclick = async () => { b.disabled = true; const k = await api('sua', { bang: 'viec_one', ma: b.dataset.v, moi: { trang_thai: b.dataset.tt } }); if (!k.ok) { b.disabled = false; return bao(k.loi); } bao('Đã cập nhật'); veLai(); }));
   body.querySelectorAll('[data-sn]').forEach((x) => (x.onchange = async () => { const k = await api('sua', { bang: 'so_ngay_one', ma: x.dataset.sn, moi: { xong: x.checked ? '1' : '', xong_luc: x.checked ? new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 19) : '' } }); if (!k.ok) { x.checked = !x.checked; return bao(k.loi); } veLai(); }));
@@ -1190,4 +1196,47 @@ function quayVeGoc() { const g = layGoc(); if (!g) return; localStorage.removeIt
 function datPhien(tok, toi, pb) {
   S.tok = tok; S.toi = toi; localStorage.setItem(K.tok, tok); localStorage.setItem(K.toi, JSON.stringify(toi)); if (pb) localStorage.setItem('one_pb', JSON.stringify(pb));
   DS_CHON = null; S.viecMoi = null; S.dang = null; BC_S.nv = ''; BC_S.xem = 'mot'; TB_S = { ds: [], chua: 0, gui: false, luc: 0 };
+}
+
+/* ---------- MẬT KHẨU (PIN) — chỉ Chủ: tạo PIN ngẫu nhiên; PIN chỉ hiện 1 lần ở màn này; mọi người tự đổi PIN không cần duyệt ---------- */
+async function manMatKhau(body, moi) {
+  body.innerHTML = '<div class="tai">Đang tải…</div>';
+  const r = await api('mk_ds'); if ($('#body') !== body) return;
+  if (!r.ok) { body.innerHTML = `<div class="panel bad">${esc(r.loi)}</div>`; return; }
+  const ds = r.ds;
+  body.innerHTML = `<h2 class="t">Mật khẩu (PIN)</h2>
+    ${moi ? `<div class="panel" style="border-color:#1e9e5a"><h3>PIN mới vừa tạo (${moi.length}) — chỉ hiện lần này</h3><p class="mut">Báo riêng cho từng người (gặp trực tiếp hoặc nhắn riêng), đừng gửi vào nhóm chung. Mỗi người vào app → Đổi PIN để đặt số dễ nhớ, không cần anh duyệt. Rời màn này là PIN không xem lại được nữa (chỉ tạo lại).</p>
+      <table><tbody>${moi.map((x) => `<tr><td><b>${esc(x.ten)}</b><br><span class="mut">${esc(x.chuc_vu || '')}</span></td><td style="font-size:22px;letter-spacing:4px"><b>${esc(x.pin)}</b></td></tr>`).join('')}</tbody></table>
+      <div class="hang" style="justify-content:flex-start"><button class="btn" id="mkcp">Sao chép danh sách</button></div></div>` : ''}
+    <div class="panel"><div class="loc" style="margin:0 0 8px"><label class="mut"><input type="checkbox" id="mkhet"> Chọn tất cả (trừ anh)</label><span class="sp"></span><button class="btn p" id="mktao">Tạo PIN ngẫu nhiên cho người đã chọn</button></div>
+    <div class="cuon"><table><thead><tr><th></th><th>Người</th><th>PIN</th><th>Đặt / đổi lúc</th><th>Đăng nhập cuối</th></tr></thead><tbody>
+    ${ds.map((x) => `<tr><td><input type="checkbox" class="mkc" value="${esc(x.id)}" ${x.vai === 'chu' ? 'data-chu="1"' : ''}></td><td><b>${esc(x.ten)}</b><br><span class="mut">${esc(x.chuc_vu || '')}</span></td>
+      <td>${!x.co_pin ? '<span class="st s3">chưa có</span>' : x.tu_doi ? '<span class="st s1">đã tự đổi</span>' : '<span class="st s2">anh đặt</span>'}${x.khoa ? ' <span class="st s3">đang khóa</span>' : ''}</td><td class="mut">${esc(x.doi_luc)}</td><td class="mut">${esc(x.dn_cuoi)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="mut">"Anh đặt" = vẫn là PIN anh / hệ thống tạo (gồm PIN 1111 hiện tại). "Đã tự đổi" = người đó đã tự đặt PIN riêng. Tạo PIN mới cho ai thì PIN cũ của người đó hết dùng ngay (kể cả 1111).</p></div>`;
+  $('#mkhet').onchange = (e) => body.querySelectorAll('.mkc').forEach((c) => { if (!c.dataset.chu) c.checked = e.target.checked; });
+  $('#mktao').onclick = async (e) => {
+    const ids = [...body.querySelectorAll('.mkc:checked')].map((c) => c.value); if (!ids.length) return bao('Chưa chọn người.');
+    if (!confirm(`Tạo PIN ngẫu nhiên mới cho ${ids.length} người?\nPIN cũ của họ hết dùng ngay; anh phải báo PIN mới cho từng người.`)) return;
+    e.target.disabled = true; const k = await api('mk_tao', { ids }); if (!k.ok) { e.target.disabled = false; return bao(k.loi); }
+    manMatKhau(body, k.ds);
+  };
+  if ($('#mkcp')) $('#mkcp').onclick = () => navigator.clipboard.writeText(moi.map((x) => `${x.ten}: ${x.pin}`).join('\n')).then(() => bao('Đã sao chép'), () => bao('Không sao chép được'));
+}
+
+async function moGap(xong) {
+  hop('<h3>🆘 Hỗ trợ / phản hồi gấp</h3><div class="tai">Đang tải…</div>');
+  const r = await api('bc_nhan_gap'); if (!r.ok) return hop(`<p class="loi">${esc(r.loi)}</p><button class="btn" onclick="dongHop()">Đóng</button>`);
+  hop(`<h3>🆘 Hỗ trợ / phản hồi gấp</h3><p class="mut">Người nhận được báo chuông ngay, trả lời hiện trong mục Báo cáo của bạn.</p>
+    <label>Gửi cho *</label>${r.ds.map((x) => `<label class="tbc"><input type="checkbox" value="${esc(x.id)}"> ${esc(x.ten)} <span class="mut">${esc(x.vai === 'chu' ? 'Giám đốc' : x.chuc_vu || 'Quản lý')}</span></label>`).join('')}
+    <label>Cần hỗ trợ / phản hồi gì *</label><textarea class="o" id="gpnd" rows="4" maxlength="3000"></textarea>
+    <label class="btn nho">📎 Đính kèm<input type="file" id="gptep" hidden></label> <span class="mut" id="gptn"></span>
+    <div class="loi" id="hl"></div><div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="gpok">Gửi gấp</button></div>`);
+  $('#gptep').onchange = () => ($('#gptn').textContent = $('#gptep').files[0] ? $('#gptep').files[0].name : '');
+  $('#gpok').onclick = async (e) => {
+    const nhan = [...document.querySelectorAll('.tbc input:checked')].map((x) => x.value); if (!nhan.length) return ($('#hl').textContent = 'Chọn người nhận.');
+    const nd = $('#gpnd').value.trim(); const f = $('#gptep').files[0]; if (!nd && !f) return ($('#hl').textContent = 'Nhập nội dung cần hỗ trợ.');
+    e.target.disabled = true; let tep = null; if (f) { try { tep = await docTep(f); } catch (x) { e.target.disabled = false; return ($('#hl').textContent = x.message || 'Không đọc được file'); } }
+    const k = await api('bc_gap', { nhan, noi_dung: nd, tep }); if (!k.ok) { e.target.disabled = false; return ($('#hl').textContent = k.loi); }
+    dongHop(); bao('Đã gửi gấp tới ' + k.ten_nhan); if (xong) xong();
+  };
 }

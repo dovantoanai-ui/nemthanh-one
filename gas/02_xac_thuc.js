@@ -2,7 +2,7 @@
  * Đăng nhập: chọn tên + PIN cá nhân. PIN băm SHA-256 lặp + muối, lưu NT8.nguoi_dung (sổ chỉ chủ sở hữu xem).
  * Token = base64(payload).base64(HMAC) — khóa HMAC tự sinh, chỉ nằm trong Script Properties.
  */
-var COT_ND = ['nv_id', 'pin_bam', 'muoi', 'doi_luc', 'phai_doi', 'sai_lien', 'khoa_den', 'dang_nhap_cuoi'];
+var COT_ND = ['nv_id', 'pin_bam', 'muoi', 'doi_luc', 'phai_doi', 'sai_lien', 'khoa_den', 'dang_nhap_cuoi', 'tu_doi'];
 
 function khoaKy_() {
   var p = PropertiesService.getScriptProperties();
@@ -79,7 +79,7 @@ function datPin_(nvId, pin, phaiDoi, ai) {
     var r = ds.filter(function (x) { return x.nv_id === nvId; })[0];
     if (!r) { r = { nv_id: nvId }; ds.push(r); }
     r.muoi = Utilities.getUuid(); r.pin_bam = bamPin_(String(pin), r.muoi);
-    r.doi_luc = bayGio_(); r.phai_doi = !!phaiDoi; r.sai_lien = 0; r.khoa_den = '';
+    r.doi_luc = bayGio_(); r.phai_doi = !!phaiDoi; r.sai_lien = 0; r.khoa_den = ''; r.tu_doi = ai === nvId ? 'true' : '';
     ghiND_(ds);
     nhatKy_(ai, phaiDoi ? 'dat_lai_pin' : 'doi_pin', 'NT8.nguoi_dung', nvId, null, null);
     return { ok: true };
