@@ -1288,9 +1288,13 @@ async function taiTB(ep) {
 }
 setInterval(() => { if (S.tok && document.visibilityState === 'visible') taiTB(true); }, 180000);
 let TB_MUC = 'cn';
-async function moTB(muc) {
+// Mở chuông: vẽ NGAY từ số đã có trên máy, hỏi máy chủ ở nền rồi vẽ lại nếu hộp còn mở (trước đây chờ tb_ds 3–5 giây mới hiện)
+function moTB(muc) {
   if (muc) TB_MUC = muc;
-  await taiTB(true);
+  if (!TB_S.luc) hop('<div class="tai">Đang tải thông báo…</div>'); else veTB();
+  if (Date.now() - TB_S.luc > 15000) taiTB(true).then(() => { const h = $('#hop'); if (!h.hidden && (h.querySelector('.tbtab') || h.querySelector('.tai'))) veTB(); });
+}
+function veTB() {
   const cn = TB_S.cn || [], tinCN = TB_S.ds.filter((x) => x.muc === 'cn'), cty = TB_S.ds.filter((x) => x.muc === 'cty');
   const soCN = cn.filter((x) => x.can).length + tinCN.filter((x) => !x.da_doc).length, soCT = cty.filter((x) => !x.da_xn).length;
   const tin = (x) => `<div class="tbi ${(x.muc === 'cty' ? x.da_xn : x.da_doc) ? '' : 'moi'}"><b>${esc(x.td)}</b><p>${esc(x.nd).replace(/\n/g, '<br>')}</p><span class="mut">${esc(x.gui)} → ${esc(x.nhan)} · ${esc(x.luc.slice(11))} ${esc(ddmmJ(x.luc.slice(0, 10)))}</span>
@@ -1303,11 +1307,11 @@ async function moTB(muc) {
   hop(`<div class="loc" style="margin:0"><h3 style="margin:0">Thông báo</h3><span class="sp"></span>${TB_S.gui ? '<button class="btn nho p" id="tbmoi">+ Gửi thông báo</button>' : ''}<button class="btn nho" onclick="dongHop()">Đóng</button></div>
     <div class="tbtab"><button class="${TB_MUC === 'cn' ? 'on' : ''}" data-muc="cn">👤 Cá nhân${soCN ? ` <b>${soCN}</b>` : ''}</button><button class="${TB_MUC === 'cty' ? 'on' : ''}" data-muc="cty">🏢 Công ty${soCT ? ` <b>${soCT}</b>` : ''}</button></div>
     <div style="max-height:62vh;overflow:auto;margin-top:6px">${than}</div>`);
-  document.querySelectorAll('.tbtab [data-muc]').forEach((b) => (b.onclick = () => moTB(b.dataset.muc)));
+  document.querySelectorAll('.tbtab [data-muc]').forEach((b) => (b.onclick = () => { TB_MUC = b.dataset.muc; veTB(); }));
   document.querySelectorAll('[data-xn]').forEach((b) => (b.onclick = async () => {
     b.disabled = true; const r = await api('tb_xn', { ma: b.dataset.xn });
     if (!r.ok) { b.disabled = false; return bao(r.loi); }
-    const x = TB_S.ds.find((y) => y.ma === b.dataset.xn); if (x) x.da_xn = true; TB_S.chua = Math.max(0, TB_S.chua - 1); veSoTB(); moTB();
+    const x = TB_S.ds.find((y) => y.ma === b.dataset.xn); if (x) x.da_xn = true; TB_S.chua = Math.max(0, TB_S.chua - 1); veSoTB(); veTB();
   }));
   if ($('#tbmoi')) $('#tbmoi').onclick = moFormTB;
   if (TB_MUC === 'cn') { const chua = tinCN.filter((x) => !x.da_doc).map((x) => x.ma); if (chua.length) { tinCN.forEach((x) => (x.da_doc = true)); TB_S.chua = Math.max(0, TB_S.chua - chua.length); veSoTB(); api('tb_doc', { ma: chua }); } }
