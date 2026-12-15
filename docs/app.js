@@ -240,7 +240,7 @@ function moPB(id) {
 function chonMan(menu, i) {
   S.man = i;
   document.querySelectorAll('[data-i]').forEach((b) => b.classList.toggle('on', Number(b.dataset.i) === i));
-  const th = document.querySelector('.tabs .them'); if (th) { th.classList.toggle('on', i >= S.nChinh); th.textContent = (i >= S.nChinh ? menu[i][0] : 'Thêm') + ' ▾'; }
+  const th = document.querySelector('.tabs .them'); if (th) { th.classList.toggle('on', i >= S.nChinh); th.textContent = 'Thêm ▾'; }
   const tx = document.querySelector('.tabsx'); if (tx) tx.hidden = true;
   const sx = document.querySelector('.side .sx'); if (sx && i >= S.nChinh) { sx.hidden = false; }
   const m = menu[i]; const body = $('#body');
