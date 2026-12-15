@@ -29,5 +29,6 @@ App hợp nhất 6 phòng ban NemThanh (V-261209-01). Chạy SONG SONG hệ cũ,
 ## Nhật ký sửa
 | Ngày | Mã việc | Sửa gì | Phiên bản |
 |---|---|---|---|
+| 15/12/2026 | V-261215-03 | Đăng nhập: phiên giữ **30 ngày** (`ONE.PHIEN_GIO` 720; xem thay vẫn 12 giờ `XEM_THAY_GIO`), token gắn dấu PIN `v` → đổi / đặt lại PIN là phiên cũ hết hiệu lực, `doi_pin` trả token mới; đăng nhập chỉ ghi 1 dòng NT8.nguoi_dung (`ghiDongND_`) thay vì cả bảng (5,8 → ~4 giây); app nhớ danh sách tên trên máy (`one_ds_dn`), tăng v CSS 19 → 34. | API 0.20.1 @45 · app v34 |
 | 15/12/2026 | V-261215-02 | Thêm mục **Báo cáo AI** (Điều hành, chỉ Chủ): bảng "Tổng quan bộ máy" đọc thẳng Sheet agent-ceo (`ONE.BO_MAY`, chỉ đọc, đệm 10 phút, nút Đọc lại); route `bo_may` nằm sau chốt vai chu ở `09_web.js` + kiểm lại trong `23_bo_may.js`; lọc phòng / tình trạng / tìm, link bấm được. | API 0.20.0 @44 · app v33 |
 | 15/12/2026 | V-261209-01 | Đệm + tính sẵn KPI và số báo cáo tuần / tháng (`demBoc_`, `tinhSanTongQuan_`). | API 0.19.3 @43 |
