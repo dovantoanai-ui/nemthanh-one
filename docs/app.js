@@ -52,8 +52,9 @@ async function api(loai, d = {}) {
   const lanToiDa = DOC_LAI_DUOC.has(loai) ? 3 : 1;
   for (let lan = 1; lan <= lanToiDa && !r; lan++) {
     try {
-      const res = await fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ loai, token: S.tok, ...d }) });
-      r = await res.json();
+      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), 30000); // không chờ mãi khi mạng / máy chủ treo
+      try { const res = await fetch(API_URL, { method: 'POST', redirect: 'follow', signal: ac.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ loai, token: S.tok, ...d }) });
+        r = await res.json(); } finally { clearTimeout(hen); }
     } catch (e) { if (lan < lanToiDa) await new Promise((ok) => setTimeout(ok, 500 * lan)); }
   }
   if (!r) r = { ok: false, loi: 'Không kết nối được máy chủ dữ liệu. Kiểm tra mạng rồi thử lại.' };
@@ -158,10 +159,18 @@ async function batDau() {
   const pbLuu = JSON.parse(localStorage.getItem('one_pb') || 'null');
   if (S.toi && pbLuu) { S.pb = pbLuu; veCong(); api('toi').then((r) => { if (r.ok) { S.toi = r.toi; S.pb = r.phong_ban || []; localStorage.setItem(K.toi, JSON.stringify(S.toi)); localStorage.setItem('one_pb', JSON.stringify(S.pb)); } }); return; }
   const r = await api('toi');
-  if (!r.ok) return;
+  if (!r.ok) { if (S.tok) manLoiMo(r.loi); return; }
   S.toi = r.toi; S.pb = r.phong_ban || []; localStorage.setItem(K.toi, JSON.stringify(S.toi)); localStorage.setItem('one_pb', JSON.stringify(S.pb));
   veCong();
 }
+/* Mở app không được: báo rõ + Thử lại / Đăng nhập lại (trước đây đứng im ở "Đang mở NemThanh One…") */
+function manLoiMo(loi) {
+  $('#app').innerHTML = `<div class="tai"><p><b>Chưa mở được NemThanh One</b></p><p class="mut">${esc(loi || 'Máy chủ chưa trả lời.')}</p>
+    <p><button class="btn p" onclick="location.reload()">Thử lại</button> <button class="btn" onclick="thoat()">Đăng nhập lại</button></p></div>`;
+}
+window.addEventListener('unhandledrejection', (e) => { if ($('#app') && /Đang mở NemThanh One/.test($('#app').textContent)) manLoiMo('Lỗi app: ' + ((e.reason && e.reason.message) || e.reason || '') + ' — chụp màn hình gửi em Claude.'); });
+window.addEventListener('error', (e) => { if ($('#app') && /Đang mở NemThanh One/.test($('#app').textContent)) manLoiMo('Lỗi app: ' + (e.message || '') + ' — chụp màn hình gửi em Claude.'); });
+setTimeout(() => { if (/Đang mở NemThanh One/.test(($('#app') || {}).textContent || '')) manLoiMo('Mở quá 20 giây — mạng chậm hoặc máy chủ bận.'); }, 20000);
 function veCong() {
   const cua = S.pb.filter((p) => p.trang_thai !== 'dong' && S.toi.phong_ban.includes(p.id));
   taiNgam(cua);
