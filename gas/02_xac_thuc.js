@@ -43,7 +43,7 @@ function ghiND_(ds) { ghiObj_('NT8', 'nguoi_dung', COT_ND, ds); }
 /** Danh sách tên cho màn đăng nhập (chỉ tên + phòng ban, không gì khác). */
 function dsDangNhap_() {
   var nd = {}; docND_().forEach(function (x) { if (x.pin_bam) nd[x.nv_id] = 1; });
-  return docBang_('NT1', 'nhan_vien').filter(function (x) { return x.trang_thai !== 'nghi'; })
+  return docBang_('NT1', 'nhan_vien').filter(function (x) { return x.trang_thai !== 'nghi' && x.chuc_vu !== 'Nghỉ việc'; })
     .map(function (x) { return { id: x.id, ten: x.ten_goi || x.ten, ten_day: x.ten || x.ten_goi, chuc_vu: x.chuc_vu || '', phong_ban: x.phong_ban, co_pin: !!nd[x.id] }; })
     .sort(function (a, b) { var t = function (s) { return String(s).trim().split(/\s+/).pop(); }; return t(a.ten_day).localeCompare(t(b.ten_day), 'vi') || String(a.ten_day).localeCompare(String(b.ten_day), 'vi'); });
 }
