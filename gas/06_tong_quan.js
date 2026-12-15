@@ -29,7 +29,16 @@ function tongQuanDem_(pb, chiNV) {
   return kq;
 }
 /** Tính sẵn mọi phòng (gọi cuối lượt đồng bộ). */
-function tinhSanTongQuan_() { Object.keys(TQ_NGUON).forEach(function (pb) { try { tongQuanDem_(pb); } catch (e) {} }); try { kiemSoat_({ vai: 'chu' }); } catch (e) {} }
+function tinhSanTongQuan_(batDau) {
+  Object.keys(TQ_NGUON).forEach(function (pb) { try { tongQuanDem_(pb); } catch (e) {} }); try { kiemSoat_({ vai: 'chu' }); } catch (e) {}
+  // Tính sẵn KPI + số báo cáo tuần của NV kinh doanh / giao vận (đệm 30 phút) — dừng khi gần hết giờ chạy
+  batDau = batDau || Date.now();
+  var ds = docBang_('NT1', 'nhan_vien').filter(function (x) { return x.trang_thai !== 'nghi' && x.chuc_vu !== 'Nghỉ việc' && /kinh-doanh|giao-van/.test(String(x.phong_ban)); });
+  for (var i = 0; i < ds.length && Date.now() - batDau < 270000; i++) {
+    try { kpiToi_({ vai: 'chu' }, { nv_id: ds[i].id }); } catch (e) {}
+    if (Date.now() - batDau < 270000) try { bcKy_({ vai: 'chu' }, { kieu: 'tuan', nv_id: ds[i].id }); } catch (e) {}
+  }
+}
 
 /** Nhân viên chỉ thấy dòng mang tên mình trong các bảng "theo người". */
 function locCuaToi_(kq, nv) {

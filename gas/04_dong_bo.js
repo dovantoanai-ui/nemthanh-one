@@ -33,7 +33,7 @@ function chayDongBo(epTatCa) {
     }
   } finally {
     p.deleteProperty('ONE_DB_DANG_CHAY');
-    if (ketQua.length) { _memoBang = {}; try { homNayDH_(); } catch (e) {} if (Date.now() - batDau < 300000) tinhSanTongQuan_(); } // tính sẵn màn Hôm nay cho lần mở kế
+    if (ketQua.length) { _memoBang = {}; try { homNayDH_(); } catch (e) {} if (Date.now() - batDau < 240000) tinhSanTongQuan_(batDau); } // tính sẵn màn Hôm nay cho lần mở kế
     if (log.getLastRow() > 5000) log.deleteRows(2, log.getLastRow() - 4000);
   }
   return ketQua.length + ' việc';

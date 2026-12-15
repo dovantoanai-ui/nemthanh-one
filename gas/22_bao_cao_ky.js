@@ -129,7 +129,7 @@ function bcKy_(nv, p) {
   var nop = bc.filter(function (r) { return r.loai === kieu; }).slice(-1)[0];
   var tl = bc.filter(function (r) { return r.loai === 'tl'; }).map(bcGon_);
   var tuongLai = kieu === 'tuan' ? ky > tuanISO_(nay) : ky > nay.slice(0, 7);
-  var so = {}; if (!tuongLai) { try { so = bckSo_(ng, kieu, ky); } catch (e) { so = { loi_so: String(e.message || e) }; } }
+  var so = {}; if (!tuongLai) { try { so = demBoc_('bck|' + ng.id + '|' + kieu + '|' + ky, ky < (kieu === 'tuan' ? tuanISO_(nay) : nay.slice(0, 7)) ? 21600 : 1800, function () { return bckSo_(ng, kieu, ky); }); } catch (e) { so = { loi_so: String(e.message || e) }; } }
   // Kế hoạch của kỳ (NT7.ke_hoach_one, người đó tự lập) + số việc Sổ ngày gắn với từng mục tiêu
   var sn = docBang_('NT7', 'so_ngay_one');
   var keHoach = docBang_('NT7', 'ke_hoach_one').filter(function (r) { return khopNguoi_(r.nguoi_tao, ng) && r.trang_thai !== 'Bỏ' && r.ky === (kieu === 'tuan' ? 'Tuần' : 'Tháng') && r.ky_gia_tri === ky; })

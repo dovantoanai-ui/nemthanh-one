@@ -6,7 +6,10 @@
  * Chỉ tiêu phụ lấy từ KPI_Thang (hệ cũ, chỉ đọc) đúng tháng đang xem — tháng chưa có chỉ tiêu thì ghi "chưa đặt", không bịa.
  */
 function kpiToi_(nv, p) {
-  var q = bcNguoi_(nv, p.nv_id); if (!q.ok) return q; var ng = q.ng;
+  var q = bcNguoi_(nv, p.nv_id); if (!q.ok) return q;
+  return demBoc_('kpi|' + q.ng.id + '|' + (p.thang || ''), 1800, function () { return kpiToiTinh_(q.ng, p); });
+}
+function kpiToiTinh_(ng, p) {
   var thang = /^\d{4}-\d{2}$/.test(p.thang || '') ? p.thang : homNay_().slice(0, 7), nay = homNay_();
   var tu = thang + '-01', den = Utilities.formatDate(new Date(+thang.slice(0, 4), +thang.slice(5, 7), 0), ONE_TZ_(), 'yyyy-MM-dd'); if (den > nay) den = nay;
   var kieu = kieuNV_(ng.chuc_vu); if (ng.vai === 'chu' || ng.vai === 'ql') kieu = 'ql';

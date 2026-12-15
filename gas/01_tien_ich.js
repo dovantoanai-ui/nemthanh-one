@@ -124,6 +124,12 @@ function demGhi_(k, o, giay) {
 }
 /** Đổi "phiên bản dữ liệu" của 1 bảng → mọi đệm cũ của bảng đó tự bỏ. */
 function demBan_(tab) { return PropertiesService.getScriptProperties().getProperty('ONE_PB_' + tab) || '0'; }
+/** Bọc 1 phép tính nặng bằng đệm (khóa gồm phiên bản hóa đơn + ngày) — lần mở sau trả ngay. */
+function demBoc_(khoa, giay, fn) {
+  var k = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, khoa + '|' + homNay_() + '|' + demBan_('NT3.hoa_don_gan_day') + '|' + ONE.PHIEN_BAN));
+  var dem = demLay_(k); if (dem) return dem;
+  var kq = fn(); if (kq && kq.ok !== false && !kq.loi_so) demGhi_(k, kq, giay); return kq;
+}
 function demMoi_(tab) { PropertiesService.getScriptProperties().setProperty('ONE_PB_' + tab, String(Date.now())); }
 
 /** Tiền 1 dòng hóa đơn — GIỐNG app cũ (van-don-sale 12_data_ngay): Giao = cột Thành tiền đầu (trống → SL × giá cửa hàng);
