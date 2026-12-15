@@ -169,7 +169,7 @@ function manCong(cua) {
       <p class="sub vmoi-p" ${S.viecMoi ? '' : 'hidden'}>🔔 Bạn có <b class="vmoi">${S.viecMoi || ''}</b> việc mới chờ nhận — mở phòng ban → "Việc của tôi"</p></div>
     <div class="grid">${cua.map((p) => `<button class="card" onclick="moPB('${esc(p.id)}')"><div class="ic">${svg(p.id)}</div><b>${esc(p.ten)}</b><span>${esc(p.mo_ta || '')}</span></button>`).join('') || '<div class="panel">Tài khoản chưa được gán phòng ban. Nhờ anh Toàn gán ở Danh mục.</div>'}</div>
     ${S.toi.vai === 'chu' || S.toi.vai === 'ql' ? '<div id="ks" class="ks"><div class="tai">Đang tải bảng kiểm soát…</div></div>' : ''}
-    <div class="chan">Dữ liệu đọc từ 8 sổ NemThanh One, đồng bộ từ hệ cũ mỗi 10–30 phút. · <a href="${BAN_CU}" target="_blank" rel="noopener">Mở hệ cũ</a></div></div>`;
+    <div class="chan">Dữ liệu đọc từ 8 sổ NemThanh One, đồng bộ từ hệ cũ mỗi 10–30 phút.</div></div>`;
   if ($('#ks')) apiDem('kiem_soat', {}, (r, cu) => { const el = $('#ks'); if (el) veKS(el, r, cu); });
 }
 /* ---------- BẢNG KIỂM SOÁT trang chủ (Chủ / Quản lý) — khung Dashboard Kinh doanh HN, so cùng kỳ ---------- */
@@ -230,7 +230,7 @@ function moPB(id) {
       ${chinh.map(nutM).join('')}${menu.length > chinh.length ? `<button class="sthem" onclick="this.classList.toggle('mo');this.nextElementSibling.hidden=!this.nextElementSibling.hidden">Mục khác (${menu.length - chinh.length}) ▾</button><div class="sx" hidden>${menu.slice(chinh.length).map((m, j) => nutM(m, j + chinh.length)).join('')}</div>` : ''}
       <h4>Tài khoản</h4><button onclick="doiPin()">Đổi PIN</button><button onclick="thoat()">Thoát</button></nav>
     <div class="main"><div class="top">${nhieu ? '<button class="btn" onclick="batDau()">← Phòng ban</button>' : ''}<span class="pill">${esc(p.ten)}</span><span class="sp"></span>
-      ${nutXemThay('btn')}${chuong('btn')}<span class="mut">${esc(S.toi.ten_goi)} · ${esc(vaiTen(S.toi.vai))}</span><a class="btn" href="${BAN_CU}" target="_blank" rel="noopener">Mở bản cũ</a></div>
+      ${nutXemThay('btn')}${chuong('btn')}<span class="mut">${esc(S.toi.ten_goi)} · ${esc(vaiTen(S.toi.vai))}</span></div>
       <div class="tabs">${chinh.map(nutM).join('')}${menu.length > chinh.length ? `<button class="them" onclick="const x=document.querySelector('.tabsx');x.hidden=!x.hidden">Thêm ▾</button>` : ''}</div>
       <div class="tabsx" hidden>${menu.slice(chinh.length).map((m, j) => nutM(m, j + chinh.length)).join('')}</div>
       <div class="body" id="body"></div></div></div>`;
