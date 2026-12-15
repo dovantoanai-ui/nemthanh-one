@@ -152,3 +152,5 @@ tr.vhk td{background:#eaf5ee;font-weight:700}
 .chuong{position:relative}.chuong .tbn{position:absolute;top:-6px;right:-6px;background:#d64545;color:#fff;border-radius:10px;font-size:11px;padding:1px 6px;line-height:16px}
 .tbi{border-bottom:1px solid var(--line);padding:10px 4px}.tbi.moi{background:rgba(214,69,69,.06);border-left:3px solid #d64545;padding-left:10px}.tbi p{margin:4px 0}
 .tbc{display:block;padding:6px 2px;font-weight:400}
+.pill.xt{background:#d64545;color:#fff}.xti{display:block;width:100%;text-align:left;padding:10px 8px;border:0;border-bottom:1px solid var(--line);background:none}
+.nvg{position:relative}.nvgy{position:absolute;left:0;right:0;top:100%;z-index:20;background:#fff;color:#1d2b24;border:1px solid #d9e2dc;border-radius:12px;max-height:260px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.15)}.nvgy button{display:block;width:100%;text-align:left;padding:11px 12px;border:0;border-bottom:1px solid #eef2ef;background:none;color:inherit;font-size:15px}.nvgy p{padding:10px 12px;margin:0}

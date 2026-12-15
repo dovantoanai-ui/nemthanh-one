@@ -19,8 +19,18 @@ function xuLy_(p) {
   }
   var nv = kiemToken_(p.token);
   if (!nv) return { ok: false, can_dang_nhap: true, loi: 'Phiên hết hạn, đăng nhập lại.' };
+  // Chủ xem thay nhân viên (anh giao 15/12): chỉ XEM — chặn mọi thao tác ghi để không ghi nhầm dưới tên người khác
+  if (nv._xem_thay && /^(doi_pin|cc_cham|cc_ly_do|cc_duyet|tb_gui|tb_doc|bc_gui|ghim_toa_do|ghi|sua|xem_thay|dong_bo_ngay)$|^dm_/.test(p.loai))
+    return { ok: false, loi: 'Đang xem thay nhân viên — chỉ xem, không ghi được. Bấm "Về tài khoản của tôi" để thao tác.' };
+  if (p.loai === 'xem_thay') {
+    if (nv.vai !== 'chu') return { ok: false, loi: 'Chỉ Chủ được xem thay nhân viên.' };
+    var ng = timNV_(p.nv_id); if (!ng || ng.trang_thai === 'nghi') return { ok: false, loi: 'Không thấy nhân viên.' };
+    nhatKy_(nv.id, 'xem_thay', 'nhan_vien', ng.id);
+    var hs = hoSo_(ng); hs.xem_thay = true;
+    return { ok: true, token: taoToken_(ng, nv.id), toi: hs, phong_ban: docPB_() };
+  }
   switch (p.loai) {
-    case 'toi': return { ok: true, toi: hoSo_(nv), phong_ban: docPB_() };
+    case 'toi': var hs0 = hoSo_(nv); if (nv._xem_thay) hs0.xem_thay = true; return { ok: true, toi: hs0, phong_ban: docPB_() };
     case 'doi_pin':
       var nd = docND_().filter(function (x) { return x.nv_id === nv.id; })[0];
       if (!nd || bamPin_(String(p.pin_cu || ''), nd.muoi) !== nd.pin_bam) return { ok: false, loi: 'PIN cũ không đúng.' };

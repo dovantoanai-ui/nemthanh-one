@@ -73,7 +73,7 @@ function donDem() { Object.keys(localStorage).filter((x) => x.startsWith('one_de
 function bao(t) { const b = $('#bao'); b.textContent = t; b.hidden = false; clearTimeout(bao._t); bao._t = setTimeout(() => (b.hidden = true), 3200); }
 function hop(html) { const h = $('#hop'); h.innerHTML = `<div class="k2">${html}</div>`; h.hidden = false; h.onclick = (e) => { if (e.target === h) dongHop(); }; }
 function dongHop() { $('#hop').hidden = true; $('#hop').innerHTML = ''; }
-function thoat(hetHan) { donDem(); localStorage.removeItem(K.tok); localStorage.removeItem(K.toi); S.tok = ''; S.toi = null; if (hetHan) bao('Phiên đã hết, mời đăng nhập lại.'); manDangNhap(); }
+function thoat(hetHan) { localStorage.removeItem('one_goc'); donDem(); localStorage.removeItem(K.tok); localStorage.removeItem(K.toi); S.tok = ''; S.toi = null; if (hetHan) bao('Phiên đã hết, mời đăng nhập lại.'); manDangNhap(); }
 
 /* ---------- ĐĂNG NHẬP ---------- */
 async function manDangNhap(khoiTao) {
@@ -90,7 +90,7 @@ async function manDangNhap(khoiTao) {
   const opts = ds.map((x) => `<option value="${esc(x.id)}">${esc(x.ten_day || x.ten)}${x.chuc_vu ? ' — ' + esc(x.chuc_vu) : ''}</option>`).join('');
   f.innerHTML = `<h2>${kt ? 'Khởi tạo tài khoản Chủ' : 'Đăng nhập'}</h2>
     <p class="mut">${kt ? 'Chọn tên anh, nhập mã khởi tạo (chạy hàm caiDat / taoMaKhoiTao trong Apps Script để lấy) rồi đặt PIN mới.' : 'Chọn tên và nhập PIN cá nhân.'}</p>
-    <label for="nv">Tên</label><select id="nv" class="o"><option value="">— chọn —</option>${opts}</select>
+    <label for="nvtim">Tên</label><div class="nvg"><input id="nvtim" class="o" placeholder="Gõ vài chữ đầu của tên…" autocomplete="off"><div id="nvgy" class="nvgy" hidden></div></div><select id="nv" hidden><option value=""></option>${opts}</select>
     ${kt ? '<label for="ma">Mã khởi tạo</label><input id="ma" class="o" autocomplete="off">' : ''}
     <label>${kt ? 'PIN mới (4–6 số)' : 'PIN'}</label>
     <div class="dots" id="dots"></div>
@@ -98,11 +98,21 @@ async function manDangNhap(khoiTao) {
     <button class="cta" id="vao">${kt ? 'Khởi tạo và vào' : 'Vào hệ thống'}</button><div class="loi" id="loi"></div>
     ${!kt && r.co_chu ? '' : ''}`;
   const nhoNV = localStorage.getItem('one_nv'); if (nhoNV) $('#nv').value = nhoNV;
+  // Gõ tên: gợi ý người có chữ nào trong tên bắt đầu bằng ký tự đã gõ (không cần dấu)
+  const nhan = (x) => `${x.ten_day || x.ten}${x.chuc_vu ? ' — ' + x.chuc_vu : ''}`, gy = $('#nvgy'), tim = $('#nvtim');
+  const chon = (x) => { $('#nv').value = x.id; tim.value = nhan(x); gy.hidden = true; $('#loi').textContent = ''; };
+  const goiY = () => { const q = boDauJ(tim.value).trim(); $('#nv').value = '';
+    const kq = ds.filter((x) => !q || boDauJ(nhan(x)).split(/[\s—-]+/).some((w) => w.startsWith(q)) || boDauJ(x.ten_day || x.ten).startsWith(q));
+    gy.innerHTML = kq.map((x) => `<button type="button" data-id="${esc(x.id)}">${esc(nhan(x))}</button>`).join('') || '<p class="mut">Không thấy tên này.</p>'; gy.hidden = false;
+    gy.querySelectorAll('[data-id]').forEach((b) => (b.onmousedown = (e) => { e.preventDefault(); chon(ds.find((y) => y.id === b.dataset.id)); })); };
+  tim.oninput = goiY; tim.onfocus = goiY; tim.onblur = () => setTimeout(() => (gy.hidden = true), 150);
+  tim.onkeydown = (e) => { if (e.key === 'Enter') { const b = gy.querySelector('[data-id]'); if (b) chon(ds.find((y) => y.id === b.dataset.id)); } };
+  if (nhoNV) { const x = ds.find((y) => y.id === nhoNV); if (x) tim.value = nhan(x); }
   let pin = '';
   const ve = () => { $('#dots').innerHTML = Array.from({ length: Math.max(4, pin.length) }, (_, i) => `<b class="${i < pin.length ? 'f' : ''}"></b>`).join(''); };
   ve();
   const vao = async () => {
-    const nv = $('#nv').value; if (!nv) return ($('#loi').textContent = 'Chọn tên trước.');
+    const nv = $('#nv').value; if (!nv) return ($('#loi').textContent = 'Gõ tên rồi chọn trong danh sách gợi ý.');
     if (pin.length < 4) return ($('#loi').textContent = 'PIN ít nhất 4 số.');
     $('#vao').disabled = true; $('#loi').textContent = '';
     const kq = kt ? await api('khoi_tao', { nv_id: nv, ma: $('#ma').value, pin }) : await api('dang_nhap', { nv_id: nv, pin });
@@ -154,7 +164,7 @@ function manCong(cua) {
   const gio = new Date().getHours();
   const chao = gio < 11 ? 'Chào buổi sáng' : gio < 14 ? 'Chào buổi trưa' : gio < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
   $('#app').innerHTML = `<div class="pt"><div class="hd"><div class="row"><div class="logo"><i>NT</i>NemThanh One</div><span class="sp"></span>
-      ${chuong('hbtn')}<button class="hbtn" onclick="doiPin()">Đổi PIN</button><button class="hbtn" onclick="thoat()">Thoát</button></div>
+      ${nutXemThay('hbtn')}${chuong('hbtn')}<button class="hbtn" onclick="doiPin()">Đổi PIN</button><button class="hbtn" onclick="thoat()">Thoát</button></div>
       <h1>${chao}, ${esc(S.toi.ten_goi)}</h1><p class="sub">${esc(vaiTen(S.toi.vai))} · chọn phòng ban để làm việc</p>
       <p class="sub vmoi-p" ${S.viecMoi ? '' : 'hidden'}>🔔 Bạn có <b class="vmoi">${S.viecMoi || ''}</b> việc mới chờ nhận — mở phòng ban → "Việc của tôi"</p></div>
     <div class="grid">${cua.map((p) => `<button class="card" onclick="moPB('${esc(p.id)}')"><div class="ic">${svg(p.id)}</div><b>${esc(p.ten)}</b><span>${esc(p.mo_ta || '')}</span></button>`).join('') || '<div class="panel">Tài khoản chưa được gán phòng ban. Nhờ anh Toàn gán ở Danh mục.</div>'}</div>
@@ -178,7 +188,7 @@ function moPB(id) {
       ${menu.map((m, i) => `<button data-i="${i}">${esc(m[0])}${m[1] === 'viec_toi' ? ` <b class="vmoi bad-n" ${S.viecMoi ? '' : 'hidden'}>${S.viecMoi || ''}</b>` : ''}</button>`).join('')}
       <h4>Tài khoản</h4><button onclick="doiPin()">Đổi PIN</button><button onclick="thoat()">Thoát</button></nav>
     <div class="main"><div class="top">${nhieu ? '<button class="btn" onclick="batDau()">← Phòng ban</button>' : ''}<span class="pill">${esc(p.ten)}</span><span class="sp"></span>
-      ${chuong('btn')}<span class="mut">${esc(S.toi.ten_goi)} · ${esc(vaiTen(S.toi.vai))}</span><a class="btn" href="${BAN_CU}" target="_blank" rel="noopener">Mở bản cũ</a></div>
+      ${nutXemThay('btn')}${chuong('btn')}<span class="mut">${esc(S.toi.ten_goi)} · ${esc(vaiTen(S.toi.vai))}</span><a class="btn" href="${BAN_CU}" target="_blank" rel="noopener">Mở bản cũ</a></div>
       <div class="tabs">${menu.map((m, i) => `<button data-i="${i}">${esc(m[0])}</button>`).join('')}</div>
       <div class="body" id="body"></div></div></div>`;
   document.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => chonMan(menu, Number(b.dataset.i))));
@@ -1149,4 +1159,35 @@ async function moFormTB() {
     if (!r.ok) { e.target.disabled = false; $('#hl').textContent = r.loi; return; }
     dongHop(); bao('Đã gửi thông báo tới ' + r.ten_nhan); taiTB(true);
   };
+}
+
+/* ---------- XEM NHƯ NHÂN VIÊN (chỉ Chủ): chuyển nhanh sang giao diện từng người, không đăng nhập lại; phiên này CHỈ XEM ---------- */
+const layGoc = () => { try { return JSON.parse(localStorage.getItem('one_goc') || 'null'); } catch (e) { return null; } };
+function nutXemThay(cls) {
+  const goc = layGoc();
+  if (goc) return `<span class="pill xt">Đang xem: ${esc(S.toi.ten || S.toi.ten_goi)} · chỉ xem</span><button class="${cls}" onclick="moXemThay()">👥 Đổi người</button><button class="${cls}" onclick="quayVeGoc()">↩ Về tài khoản tôi</button>`;
+  return S.toi && S.toi.vai === 'chu' ? `<button class="${cls}" onclick="moXemThay()">👥 Xem như NV</button>` : '';
+}
+async function moXemThay() {
+  hop('<h3>Xem như nhân viên</h3><div class="tai">Đang tải…</div>');
+  const r = await api('ds_dang_nhap'); const goc = layGoc(), toiId = goc ? goc.toi.id : S.toi.id;
+  const ds = (r.ds || []).filter((x) => x.id !== toiId);
+  hop(`<h3>Xem như nhân viên</h3><p class="mut">Mở đúng giao diện của người đó để xem (chỉ xem, không ghi được). Bấm "Về tài khoản tôi" để quay lại.</p>
+    <input class="o" id="xttim" placeholder="Gõ tên…"><div id="xtds" style="max-height:55vh;overflow:auto">${ds.map((x) => `<button class="xti" data-id="${esc(x.id)}"><b>${esc(x.ten_day || x.ten)}</b> <span class="mut">${esc(x.chuc_vu || '')}</span></button>`).join('')}</div>
+    <div class="hang"><button class="btn" onclick="dongHop()">Đóng</button></div>`);
+  $('#xttim').oninput = (e) => { const q = boDauJ(e.target.value); document.querySelectorAll('.xti').forEach((b) => (b.hidden = q && !boDauJ(b.textContent).includes(q))); };
+  document.querySelectorAll('.xti').forEach((b) => (b.onclick = () => xemThay(b.dataset.id)));
+}
+async function xemThay(id) {
+  let goc = layGoc();
+  if (!goc) { goc = { tok: S.tok, toi: S.toi, pb: JSON.parse(localStorage.getItem('one_pb') || 'null') }; }
+  bao('Đang chuyển…');
+  const r = await fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ loai: 'xem_thay', token: goc.tok, nv_id: id }) }).then((x) => x.json()).catch(() => ({ ok: false, loi: 'Không kết nối được.' }));
+  if (!r.ok) return bao(r.loi);
+  localStorage.setItem('one_goc', JSON.stringify(goc)); datPhien(r.token, r.toi, r.phong_ban); dongHop(); batDau();
+}
+function quayVeGoc() { const g = layGoc(); if (!g) return; localStorage.removeItem('one_goc'); datPhien(g.tok, g.toi, g.pb); batDau(); }
+function datPhien(tok, toi, pb) {
+  S.tok = tok; S.toi = toi; localStorage.setItem(K.tok, tok); localStorage.setItem(K.toi, JSON.stringify(toi)); if (pb) localStorage.setItem('one_pb', JSON.stringify(pb));
+  DS_CHON = null; S.viecMoi = null; S.dang = null; BC_S.nv = ''; BC_S.xem = 'mot'; TB_S = { ds: [], chua: 0, gui: false, luc: 0 };
 }
