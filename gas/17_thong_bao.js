@@ -83,7 +83,7 @@ function tbCaNhan_(nv) {
     if (!khopNguoi_(r.nguoi_nhan, nv) || /huy/.test(bo_dau_(r.trang_thai)) || bcLaXong_(r.trang_thai)) return;
     var han = ngayISO_(r.han), tre = han && han < nay, cho = /cho nhan/.test(bo_dau_(r.trang_thai));
     ds.push({ loai: 'viec', can: true, td: (tre ? '🔴 Quá hạn: ' : cho ? '🆕 Việc mới chờ nhận: ' : '📌 Chưa xác nhận hoàn thành: ') + r.viec,
-      nd: 'Giao bởi ' + (r.nguoi_tao || '—') + (han ? ' · hạn ' + han.slice(8) + '/' + han.slice(5, 7) : '') + ' · trạng thái: ' + (r.trang_thai || '—') + '. Bấm Nhận việc / Hoàn thành ở "Việc của tôi".', tre: tre });
+      nd: 'Giao bởi ' + (r.nguoi_tao || '—') + (han ? ' · hạn ' + han.slice(8) + '/' + han.slice(5, 7) : '') + ' · trạng thái: ' + (r.trang_thai || '—') + '. Bấm Nhận việc / Hoàn thành ở "Việc của tôi".' + klNhac_(r, nv), tre: tre });
   });
   try { bckChuaNop_(nv).forEach(function (x) { ds.push({ loai: 'bc', can: true, tre: !x.hom_nay, td: (x.hom_nay ? '📝 Hôm nay hạn nộp ' : '🔴 Chưa nộp ') + (x.kieu === 'tuan' ? 'báo cáo tuần ' + x.ky.slice(5) : 'báo cáo tháng ' + x.ky.slice(5) + '/' + x.ky.slice(0, 4)), nd: 'Hạn ' + x.han.slice(8) + '/' + x.han.slice(5, 7) + '. Nộp ở mục Báo cáo → ' + (x.kieu === 'tuan' ? 'Tuần' : 'Tháng') + '.' }); }); } catch (e) {}
   ds.sort(function (a, b) { return (b.can - a.can) || ((b.tre ? 1 : 0) - (a.tre ? 1 : 0)); });

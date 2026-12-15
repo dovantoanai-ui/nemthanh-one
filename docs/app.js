@@ -38,6 +38,7 @@ Object.keys(MENU).forEach((k) => { if (k !== 'ke-toan') MENU[k].push(['Đề xu�
 MENU['kinh-doanh'].push(['Phản hồi khách', 'nhap', 'phan_hoi_one', 'phan_hoi_one']);
 Object.keys(MENU).forEach((k) => MENU[k].splice(1, 0, ['Lương', 'luong']));
 Object.keys(MENU).forEach((k) => MENU[k].splice(1, 0, ['Báo cáo', 'bc'], ['KPI của tôi', 'kpi'])); /* Báo cáo từng người (anh giao 15/12): việc + trả lời + báo cáo cuối ngày */ /* mục Lương (docs/luong.js): mọi phòng, kể cả Điều hành; đứng thứ 2 để thanh tab trên điện thoại thấy ngay */
+Object.keys(MENU).forEach((k) => MENU[k].push(['Kỷ luật việc giao', 'ky_luat'])); /* anh chốt 15/12 (V-261215-06) */
 const NHAN_COT = { ngay: 'Ngày', cua_hang: 'Cửa hàng', nguoi_giao: 'Người giao', san_pham: 'Sản phẩm', so_luong: 'SL', thanh_tien: 'Thành tiền',
   tinh_trang: 'Tình trạng', trang_thai: 'Trạng thái', ghi_chu: 'Ghi chú', nhan_vien: 'Nhân viên', nv: 'NV', sale: 'Sale', noi_dung: 'Nội dung' };
 
@@ -301,6 +302,7 @@ function chonMan(menu, i) {
   if (m[1] === 'crm') return manCrm(body);
   if (m[1] === 'ha_tang') return manHaTang(body);
   if (m[1] === 'bo_may') return manBoMay(body);
+  if (m[1] === 'ky_luat') return manKyLuat(body);
   if (m[1] === 'bao_cao') return manBaoCao(body, m[0], m[2]);
   if (m[1] === 'van_hanh') return manVanHanh(body);
   if (m[1] === 'doi_chieu') return manDoiChieu(body);
@@ -887,6 +889,21 @@ function veViecKhac(ds, dong, kieu) {
 /** Báo cáo AI — bảng "Tổng quan bộ máy" (chỉ Chủ; máy chủ chặn theo vai). */
 const BM_S = { pb: '', tt: '', tim: '' };
 const BM_TT = [['✅', 'ổn'], ['🟡', 'đang làm / chờ anh'], ['⚠️', 'để mắt'], ['🔴', 'lỗi, kẹt'], ['💤', 'ngủ'], ['⏸️', 'đã bỏ']];
+/* KỶ LUẬT VIỆC GIAO (anh chốt 15/12): không nhận trong 24 giờ / chậm mỗi ngày → trừ thưởng 100k NV · 300k QL; bỏ Chủ nhật; việc giao trên One từ 16/12 */
+let KL_THANG = '';
+function manKyLuat(body) {
+  if (!KL_THANG) KL_THANG = homNay().slice(0, 7);
+  const lui = (n) => { const [y, m] = KL_THANG.split('-').map(Number), d = new Date(y, m - 1 + n, 1); KL_THANG = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); manKyLuat(body); };
+  apiDem('ky_luat', { thang: KL_THANG }, (r, cu) => {
+    if (!r.ok) { body.innerHTML = `<div class="panel loi">${esc(r.loi || 'Lỗi')}</div>`; return; }
+    const tong = r.tong.reduce((a, x) => a + x.tien, 0);
+    body.innerHTML = `<div class="loc"><button class="btn nho" id="klt">‹</button><b>Tháng ${esc(r.thang.slice(5))}/${esc(r.thang.slice(0, 4))}</b><button class="btn nho" id="kls">›</button><span class="sp"></span>${cu ? '<span class="st s4">đang cập nhật…</span>' : ''}</div>
+      <div class="panel"><p class="mut">Quy định (từ ${esc(r.tu.slice(8))}/${esc(r.tu.slice(5, 7))}/${esc(r.tu.slice(0, 4))}): không bấm <b>Nhận việc</b> trong 24 giờ, hoặc hoàn thành <b>chậm mỗi ngày</b> → trừ thưởng ${soVN(r.muc.nv)} đ nhân viên · ${soVN(r.muc.ql)} đ quản lý. Không tính Chủ nhật. Chỉ việc giao trên One.</p></div>
+      <div class="panel"><h3>Tổng theo người${tong ? ' · ' + soVN(tong) + ' đ' : ''}</h3>${r.tong.length ? `<div class="cuon"><table><thead><tr><th>Người</th><th>Vai</th><th>Lỗi</th><th>Ngày chậm</th><th>Trừ thưởng</th></tr></thead><tbody>${r.tong.map((x) => `<tr><td>${esc(x.ten)}</td><td>${esc(x.vai)}</td><td class="so">${x.so_loi}</td><td class="so">${x.so_ngay}</td><td class="so" style="color:#c63d2f;font-weight:600">${soVN(x.tien)} đ</td></tr>`).join('')}</tbody></table></div>` : '<div class="trong">Tháng này chưa ai vi phạm. 👍</div>'}</div>
+      ${r.dong.length ? `<div class="panel"><h3>Chi tiết (${r.dong.length})</h3>${r.dong.map((d) => `<div class="tbi"><b>${esc(d.ten)} · ${esc(d.loi)}${d.dang_chay ? ' <span class="st s3">còn tăng</span>' : ''}</b><p>${esc(d.viec)}</p><span class="mut">${esc(d.ma)} · giao bởi ${esc(d.giao)} · ${esc(d.mo_ta)} · trạng thái ${esc(d.trang_thai)}</span><div style="color:#c63d2f;font-weight:600">− ${soVN(d.tien)} đ</div></div>`).join('')}</div>` : ''}`;
+    $('#klt').onclick = () => lui(-1); $('#kls').onclick = () => lui(1);
+  });
+}
 async function manBoMay(body, lamMoi) {
   const ve = (r, cu) => {
     if ($('#body') !== body) return;

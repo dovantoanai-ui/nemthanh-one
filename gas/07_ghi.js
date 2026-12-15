@@ -4,7 +4,7 @@
  */
 var GHI = {
   viec_one: { so: 'NT7', tab: 'viec_one', pb: ['dieu-hanh'], vai: ['chu', 'ql'], tienTo: 'VO',
-    cot: ['ma', 'tao_luc', 'nguoi_tao', 'khoi', 'bo_phan', 'nguoi_nhan', 'viec', 'bat_dau', 'han', 'trang_thai', 'uu_tien', 'nguon', 'ghi_chu', 'sua_luc', 'sua_boi'],
+    cot: ['ma', 'tao_luc', 'nguoi_tao', 'khoi', 'bo_phan', 'nguoi_nhan', 'viec', 'bat_dau', 'han', 'trang_thai', 'uu_tien', 'nguon', 'ghi_chu', 'sua_luc', 'sua_boi', 'nhan_luc', 'xong_luc'],
     nhap: { viec: 'chu', nguoi_nhan: 'chu', khoi: ['Sản xuất', 'Vận hành', 'Kinh doanh', 'Khác'], bat_dau: 'ngay?', han: 'ngay', uu_tien: ['Thường', 'Gấp'], ghi_chu: 'chu?', bo_phan: 'chu?' },
     sua: { trang_thai: ['Chờ nhận', 'Đang làm', 'Xin gia hạn', 'Hoàn thành', 'Đã hủy'], bat_dau: 'ngay?', han: 'ngay', ghi_chu: 'chu?', nguoi_nhan: 'chu' },
     choNguoiNhan: ['trang_thai', 'ghi_chu'], // người nhận (mọi phòng) đổi được trạng thái + ghi chú việc của mình
@@ -231,6 +231,7 @@ function suaDong_(nv, p) {
       }
       if (g.kiemSua) { var lk = g.kiemSua(nv, cu, moi); if (lk) return { ok: false, loi: lk }; }
       Object.keys(moi).forEach(function (k) { var i = h.indexOf(k); if (i >= 0) v[r][i] = String(moi[k]); });
+      if (p.bang === 'viec_one') klMoc_(cu, moi, v[r], h); // giờ nhận / hoàn thành cho kỷ luật việc giao (24_ky_luat)
       var iL = h.indexOf('sua_luc'), iB = h.indexOf('sua_boi');
       if (iL >= 0) v[r][iL] = bayGio_(); if (iB >= 0) v[r][iB] = nv.ten_goi || nv.ten;
       sh.getRange(r + 1, 1, 1, h.length).setNumberFormat('@').setValues([v[r].map(String)]);
