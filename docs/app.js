@@ -86,7 +86,7 @@ async function manDangNhap(khoiTao) {
   if (!r.ok) { f.innerHTML = `<h2>Chưa kết nối được</h2><p class="loi">${esc(r.loi)}</p><button class="cta" onclick="manDangNhap()">Thử lại</button>`; return; }
   const ds = r.ds || [];
   const kt = khoiTao || !r.co_chu;
-  const opts = ds.map((x) => `<option value="${esc(x.id)}">${esc(x.ten)}</option>`).join('');
+  const opts = ds.map((x) => `<option value="${esc(x.id)}">${esc(x.ten_day || x.ten)}${x.chuc_vu ? ' — ' + esc(x.chuc_vu) : ''}</option>`).join('');
   f.innerHTML = `<h2>${kt ? 'Khởi tạo tài khoản Chủ' : 'Đăng nhập'}</h2>
     <p class="mut">${kt ? 'Chọn tên anh, nhập mã khởi tạo (chạy hàm caiDat / taoMaKhoiTao trong Apps Script để lấy) rồi đặt PIN mới.' : 'Chọn tên và nhập PIN cá nhân.'}</p>
     <label for="nv">Tên</label><select id="nv" class="o"><option value="">— chọn —</option>${opts}</select>
