@@ -15,16 +15,16 @@ var TQ_NGUON = {
 function tongQuan_(nv, pb) {
   if (!TQ_NGUON[pb]) return { ok: false, loi: 'Phòng chưa có tổng quan.' };
   if (!coQuyenPB_(nv, pb)) return { ok: false, loi: 'Không có quyền.' };
-  var kq = tongQuanDem_(pb);
-  if (nv.vai === 'nv' && (pb === 'kinh-doanh' || pb === 'giao-van')) kq = locCuaToi_(kq, nv);
-  return kq;
+  // Nhân viên Kinh doanh / Giao vận: số tính RIÊNG khu vực của mình (cửa hàng mình quản lý / hóa đơn mình giao) — anh chốt 15/12
+  if (nv.vai === 'nv' && (pb === 'kinh-doanh' || pb === 'giao-van')) { var r = tongQuanDem_(pb, nv); r.chi_cua_toi = true; return r; }
+  return tongQuanDem_(pb);
 }
-function tongQuanDem_(pb) {
-  var khoa = 'tq|' + pb + '|' + homNay_() + '|' + TQ_NGUON[pb].map(demBan_).join('|');
+function tongQuanDem_(pb, chiNV) {
+  var khoa = 'tq|' + pb + '|' + (chiNV ? chiNV.id : '') + '|' + homNay_() + '|' + TQ_NGUON[pb].map(demBan_).join('|');
   var k = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, khoa));
   var dem = demLay_(k); if (dem) return dem;
   var f = { 'kho': tqKho_, 'ke-toan': tqKeToan_, 'kinh-doanh': tqKinhDoanh_, 'giao-van': tqGiaoVan_, 'cskh': tqCskh_, 'crm': tqCrm_ }[pb];
-  var kq = f(); kq.ok = true; kq.tinh_luc = bayGio_();
+  var kq = f(chiNV); kq.ok = true; kq.tinh_luc = bayGio_();
   demGhi_(k, kq, 21600);
   return kq;
 }
@@ -149,9 +149,15 @@ function tqKeToan_() {
 function soVN_(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
 
 /* ---------- KINH DOANH ---------- */
-function tqKinhDoanh_() {
+function tqKinhDoanh_(chiNV) {
   var dt = dauThang_(), homNay = homNay_(), moc14 = ngayLui_(14);
   var hd = bang_('NT3', 'hoa_don_gan_day'), gt = bang_('NT2', 'ghe_tham'), dd = bang_('NT2', 'don_dat_hang');
+  if (chiNV) { // khu vực của sale = cửa hàng có NV quản lý là mình (hóa đơn + danh mục cửa hàng)
+    var chToi = {}; bang_('NT1', 'cua_hang').forEach(function (c) { if (khopNguoi_(c.nv_quan_ly, chiNV)) chToi[bo_dau_(c.sieu_thi)] = 1; });
+    hd = hd.filter(function (r) { return khopNguoi_(r.nv_quan_ly, chiNV) || chToi[bo_dau_(r.cua_hang)]; });
+    gt = gt.filter(function (r) { return khopNguoi_(r.sale, chiNV); });
+    dd = dd.filter(function (r) { return chToi[bo_dau_(r.doi_tac)] || khopNguoi_(r.ten_nv, chiNV); });
+  }
   var sale = {}, chCuoi = {}, chSale = {}, tongTien = 0, slGiao = 0, slDoi = 0, chThang = {};
   hd.forEach(function (r) {
     var d = ngayISO_(r.ngay), s = r.nv_quan_ly || '(chưa gán)', q = so_(r.so_luong), ch = r.cua_hang;
@@ -187,9 +193,14 @@ function tqKinhDoanh_() {
 }
 
 /* ---------- GIAO VẬN ---------- */
-function tqGiaoVan_() {
+function tqGiaoVan_(chiNV) {
   var homNay = homNay_(), homQua = ngayLui_(1), d7 = bayNgay_(), tu7 = d7[0];
   var hd = bang_('NT3', 'hoa_don_gan_day'), loi = bang_('NT3', 'loi_hoa_don'), cc = bang_('NT6', 'cham_cong_gan_day');
+  if (chiNV) { // khu vực của người giao = hóa đơn mình giao
+    hd = hd.filter(function (r) { return khopNguoi_(r.nguoi_giao, chiNV); });
+    loi = loi.filter(function (r) { return khopNguoi_(r.nv, chiNV); });
+    cc = cc.filter(function (r) { return khopNguoi_(r.nv, chiNV); });
+  }
   var nguoi = {}, ngay = {};
   hd.forEach(function (r) {
     var d = ngayISO_(r.ngay); if (d < tu7) return;

@@ -61,6 +61,8 @@ function xuLy_(p) {
     case 'tb_gui': return tbGui_(nv, p);
     case 'tb_doc': return tbDoc_(nv, p);
     case 'bc_xem': return bcXem_(nv, p);
+    case 'kpi_toi': return kpiToi_(nv, p);
+    case 'thieu_ma': return thieuMa_(nv, p);
     case 'bc_gui': return bcGui_(nv, p);
     case 'bc_tep': return bcTep_(nv, p);
     case 'bc_gap': return bcGap_(nv, p);

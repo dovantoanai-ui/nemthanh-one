@@ -155,3 +155,4 @@ tr.vhk td{background:#eaf5ee;font-weight:700}
 .pill.xt{background:#d64545;color:#fff}.xti{display:block;width:100%;text-align:left;padding:10px 8px;border:0;border-bottom:1px solid var(--line);background:none}
 .nvg{position:relative}.nvgy{position:absolute;left:0;right:0;top:100%;z-index:20;background:#fff;color:#1d2b24;border:1px solid #d9e2dc;border-radius:12px;max-height:260px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.15)}.nvgy button{display:block;width:100%;text-align:left;padding:11px 12px;border:0;border-bottom:1px solid #eef2ef;background:none;color:inherit;font-size:15px}.nvgy p{padding:10px 12px;margin:0}
 .btn.gap{background:#d64545;color:#fff;border-color:#d64545;margin:0 0 12px}
+.kpib{height:6px;background:#eef2ef;border-radius:4px;margin:5px 0;overflow:hidden}.kpib i{display:block;height:100%}.kpit{border-color:#1e9e5a}.kpiv b{font-size:24px}
