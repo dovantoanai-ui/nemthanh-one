@@ -29,7 +29,7 @@ function tongQuanDem_(pb, chiNV) {
   return kq;
 }
 /** Tính sẵn mọi phòng (gọi cuối lượt đồng bộ). */
-function tinhSanTongQuan_() { Object.keys(TQ_NGUON).forEach(function (pb) { try { tongQuanDem_(pb); } catch (e) {} }); }
+function tinhSanTongQuan_() { Object.keys(TQ_NGUON).forEach(function (pb) { try { tongQuanDem_(pb); } catch (e) {} }); try { kiemSoat_({ vai: 'chu' }); } catch (e) {} }
 
 /** Nhân viên chỉ thấy dòng mang tên mình trong các bảng "theo người". */
 function locCuaToi_(kq, nv) {

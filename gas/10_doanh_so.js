@@ -35,7 +35,7 @@ function dsMoMoi_(thang, chiNV) {
   var loai = {}; cua.forEach(function (x) { var k = x.loai || '(trống)'; var o = loai[k] || (loai[k] = { n: 0, m0: 0 }); o.n++; o.m0 += x.m0; });
   // sale × 6 tháng
   var bangTh = {}; ds.forEach(function (x) { if (m0Th[x.thang] == null) return; (bangTh[x.sale] = bangTh[x.sale] || {})[x.thang] = ((bangTh[x.sale] || {})[x.thang] || 0) + x.m0; });
-  return { ok: true, thang: thang, tinh_luc: bayGio_(),
+  return { ok: true, thang: thang, tinh_luc: bayGio_(), m0_sale: Object.keys(sale).reduce(function (a, s) { a[s] = sale[s].m0; return a; }, {}),
     the: [{ n: 'Doanh số mở mới tháng ' + nhanThang_(thang) + ' (M0 thuần)', v: tong, k: 'tien' }, { n: 'Số đợt mở mã', v: cua.length }, { n: 'Số cửa hàng có mã mới', v: Object.keys(chMoi).length },
       { n: 'Số sale có mở mới', v: Object.keys(sale).length }, { n: 'Thu hồi trong tháng mở', v: cua.reduce(function (a, x) { return a + x.thu; }, 0), k: 'tien' }],
     bieu_ds: [{ t: 'Doanh số mở mới 6 tháng (triệu đ)', nhan: th.map(nhanThang_), cot: th.map(function (t) { return trieu_(m0Th[t]); }) }, { t: 'Số đợt mở mã 6 tháng', nhan: th.map(nhanThang_), cot: th.map(function (t) { return dotTh[t]; }) }],

@@ -168,7 +168,45 @@ function manCong(cua) {
       <h1>${chao}, ${esc(S.toi.ten_goi)}</h1><p class="sub">${esc(vaiTen(S.toi.vai))} · chọn phòng ban để làm việc</p>
       <p class="sub vmoi-p" ${S.viecMoi ? '' : 'hidden'}>🔔 Bạn có <b class="vmoi">${S.viecMoi || ''}</b> việc mới chờ nhận — mở phòng ban → "Việc của tôi"</p></div>
     <div class="grid">${cua.map((p) => `<button class="card" onclick="moPB('${esc(p.id)}')"><div class="ic">${svg(p.id)}</div><b>${esc(p.ten)}</b><span>${esc(p.mo_ta || '')}</span></button>`).join('') || '<div class="panel">Tài khoản chưa được gán phòng ban. Nhờ anh Toàn gán ở Danh mục.</div>'}</div>
+    ${S.toi.vai === 'chu' || S.toi.vai === 'ql' ? '<div id="ks" class="ks"><div class="tai">Đang tải bảng kiểm soát…</div></div>' : ''}
     <div class="chan">Dữ liệu đọc từ 8 sổ NemThanh One, đồng bộ từ hệ cũ mỗi 10–30 phút. · <a href="${BAN_CU}" target="_blank" rel="noopener">Mở hệ cũ</a></div></div>`;
+  if ($('#ks')) apiDem('kiem_soat', {}, (r, cu) => { const el = $('#ks'); if (el) veKS(el, r, cu); });
+}
+/* ---------- BẢNG KIỂM SOÁT trang chủ (Chủ / Quản lý) — khung Dashboard Kinh doanh HN, so cùng kỳ ---------- */
+const ptKS = (v) => (v == null ? '<td class="so mut">—</td>' : `<td class="so" style="color:${v < 0 ? '#d64545' : '#1e9e5a'};font-weight:600">${v > 0 ? '+' : ''}${String(v).replace('.', ',')}%</td>`);
+const trKS = (v) => (Math.abs(v) >= 1e6 ? (Math.round(v / 1e5) / 10).toLocaleString('vi-VN') + ' tr' : soVN(v));
+function veBangKS(t) {
+  const mx = t.thanh != null ? Math.max(1, ...t.dong.map((d) => Number(d[t.thanh]) || 0)) : 0;
+  const o = (v, j) => {
+    if (t.cot[j] === '±%') return ptKS(v);
+    if (/^% /.test(t.cot[j])) return `<td class="so">${v}%</td>`;
+    if (typeof v !== 'number') return `<td title="${esc(v)}">${esc(v)}</td>`;
+    const tien = /Tháng này|Cùng kỳ|Mở mới|DT /.test(t.cot[j]);
+    return j === t.thanh ? `<td class="so tb"><i style="width:${Math.max(0, Math.round((v / mx) * 100))}%"></i><span>${trKS(v)}</span></td>` : `<td class="so">${tien ? trKS(v) : soVN(v)}</td>`;
+  };
+  return `<div class="panel ${t.rong ? 'rong' : ''}"><h3>${esc(t.t)}</h3>${t.dong.length ? `<div class="cuon" style="max-height:420px"><table><thead><tr>${t.cot.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.dong.map((d) => `<tr>${d.map(o).join('')}</tr>`).join('')}</tbody></table></div>` : '<div class="trong">Không có.</div>'}</div>`;
+}
+function veKS(el, r, cu) {
+  if (!r.ok) { el.innerHTML = `<div class="panel bad">${esc(r.loi)}</div>`; return; }
+  const n = r.ngay, mx = Math.max(1, ...n.C, ...n.P), h = r.hom_nay || { cc: [], tre: [] };
+  const the = r.the.map((t) => {
+    const pct = t.mt && typeof t.v === 'number' ? Math.round((t.v * 100) / t.mt) : null;
+    return `<div class="k"><small>${esc(t.n)}</small><b style="font-size:21px">${t.v == null ? '—' : t.k === 'tien' ? trKS(t.v) + (Math.abs(t.v) >= 1e6 ? '' : ' đ') : typeof t.v === 'number' ? soVN(t.v) : esc(t.v)}</b>
+      ${t.so != null ? `<div style="color:${t.so < 0 ? '#d64545' : '#1e9e5a'};font-weight:600">${t.so > 0 ? '▲ +' : '▼ '}${String(t.so).replace('.', ',')}% cùng kỳ</div>` : ''}
+      ${pct != null ? `<div class="kpib"><i style="width:${Math.min(100, pct)}%;background:${pct >= 100 ? '#1e9e5a' : pct >= 70 ? '#f0a020' : '#d64545'}"></i></div><span class="mut">${pct}% mục tiêu</span>` : ''}
+      ${t.ghi ? `<div class="mut" style="font-size:12px">${esc(t.ghi)}</div>` : ''}</div>`;
+  }).join('');
+  el.innerHTML = `<div class="loc" style="margin:22px 0 0"><h2 class="t" style="margin:0">Bảng kiểm soát · ${esc(r.thang.slice(5))}/${esc(r.thang.slice(0, 4))} (ngày 1→${r.N})</h2><span class="sp"></span><span class="mut">${cu ? '<span class="st s4">đang cập nhật…</span> ' : ''}tính lúc ${esc(String(r.tinh_luc || '').replace('T', ' ').slice(11, 16))}</span></div>
+    ${r.canh.length ? `<div class="panel" style="border-left:4px solid #f0a020"><h3>Cần để mắt</h3>${r.canh.map((x) => `<div style="padding:3px 0">${esc(x)}</div>`).join('')}</div>` : ''}
+    <div class="kpis">${the}</div>
+    <div class="panel"><h3>Doanh số theo ngày — ${esc(r.thang.slice(5))} (xanh đậm) so ${esc(r.thang_truoc.slice(5))} (xám) cùng ngày</h3>
+      <div class="bars2">${n.nhan.map((d, i) => `<div title="Ngày ${d}: ${soVN(n.C[i])} đ / tháng trước ${soVN(n.P[i])} đ"><i class="p" style="height:${Math.round((n.P[i] / mx) * 100)}%"></i><i class="c" style="height:${Math.round((n.C[i] / mx) * 100)}%"></i><span>${d}</span></div>`).join('')}</div></div>
+    <div class="tq-l">
+      <div class="panel"><h3>Chấm công hôm nay (${esc(h.gio || '')}) · chưa vào ${h.chua_vao || 0} · muộn ${h.muon || 0}</h3><div class="cuon"><table><thead><tr><th>Người</th><th>Vào</th><th>Ra</th><th>Lý do</th><th>Muộn tháng</th><th>Vắng tháng</th></tr></thead><tbody>
+        ${h.cc.map((x) => `<tr><td><b>${esc(x.ten)}</b><br><span class="mut">${esc(x.cv || '')}</span></td><td style="${x.muon ? 'color:#d64545;font-weight:600' : ''}">${esc(x.vao) || (x.ld ? '' : '<span class="st s3">chưa</span>')}</td><td>${esc(x.ra)}</td><td>${esc(x.ld)}</td><td class="so">${x.muon_thang}</td><td class="so">${x.vang_thang}</td></tr>`).join('')}</tbody></table></div></div>
+      <div class="panel"><h3>Việc trễ hạn theo người</h3>${h.tre.length ? `<table><thead><tr><th>Người</th><th>Trễ</th><th>Việc giao</th><th>Nộp BC ngày</th></tr></thead><tbody>${h.tre.map((x) => `<tr><td>${esc(x.ten)}</td><td class="so" style="color:#d64545;font-weight:600">${x.tre}</td><td class="so">${x.viec}</td><td class="so">${esc(x.nop)}</td></tr>`).join('')}</tbody></table>` : '<div class="trong">Không ai trễ hạn. 👍</div>'}</div>
+      ${r.bang.map(veBangKS).join('')}
+    </div><p class="mut">${esc(r.gc)}</p>`;
 }
 /* Tải ngầm số tổng quan các phòng có quyền (lần bấm vào phòng hiện ngay). Mỗi phiên chỉ 1 lần / 5 phút. */
 let _taiNgamLuc = 0;
@@ -1148,20 +1186,37 @@ async function manBCTong(body) {
 
 /* ---------- CHUÔNG THÔNG BÁO: ai cũng xem; chỉ quản lý (chu / ql) gửi — cả công ty / phòng ban / vài người ---------- */
 let TB_S = { ds: [], chua: 0, gui: false, luc: 0 };
-function chuong(cls) { setTimeout(taiTB, 0); return `<button class="${cls} chuong" onclick="moTB()" title="Thông báo">🔔<b class="tbn" ${TB_S.chua ? '' : 'hidden'}>${TB_S.chua || ''}</b></button>`; }
-function veSoTB() { document.querySelectorAll('.tbn').forEach((b) => { b.textContent = TB_S.chua || ''; b.hidden = !TB_S.chua; }); }
+function chuong(cls) { setTimeout(taiTB, 0); return `<button class="${cls} chuong ${TB_S.chua ? 'co' : ''}" onclick="moTB()" title="Thông báo">🔔 <span class="tbchu">Thông báo</span><b class="tbn" ${TB_S.chua ? '' : 'hidden'}>${TB_S.chua || ''}</b></button>`; }
+function veSoTB() { document.querySelectorAll('.tbn').forEach((b) => { b.textContent = TB_S.chua || ''; b.hidden = !TB_S.chua; }); document.querySelectorAll('.chuong').forEach((b) => b.classList.toggle('co', !!TB_S.chua)); }
 async function taiTB(ep) {
   if (!S.tok || (!ep && Date.now() - TB_S.luc < 60000)) return veSoTB(); TB_S.luc = Date.now();
-  const r = await api('tb_ds'); if (r.ok) { TB_S = Object.assign(TB_S, { ds: r.ds, chua: r.chua_doc, gui: r.gui_duoc }); veSoTB(); }
+  const r = await api('tb_ds'); if (r.ok) { TB_S = Object.assign(TB_S, { ds: r.ds, cn: r.ca_nhan || [], chua: r.chua_doc, gui: r.gui_duoc }); veSoTB(); }
 }
 setInterval(() => { if (S.tok && document.visibilityState === 'visible') taiTB(true); }, 180000);
-async function moTB() {
+let TB_MUC = 'cn';
+async function moTB(muc) {
+  if (muc) TB_MUC = muc;
   await taiTB(true);
-  const chua = TB_S.ds.filter((x) => !x.da_doc).map((x) => x.ma);
+  const cn = TB_S.cn || [], tinCN = TB_S.ds.filter((x) => x.muc === 'cn'), cty = TB_S.ds.filter((x) => x.muc === 'cty');
+  const soCN = cn.filter((x) => x.can).length + tinCN.filter((x) => !x.da_doc).length, soCT = cty.filter((x) => !x.da_xn).length;
+  const tin = (x) => `<div class="tbi ${(x.muc === 'cty' ? x.da_xn : x.da_doc) ? '' : 'moi'}"><b>${esc(x.td)}</b><p>${esc(x.nd).replace(/\n/g, '<br>')}</p><span class="mut">${esc(x.gui)} → ${esc(x.nhan)} · ${esc(x.luc.slice(11))} ${esc(ddmmJ(x.luc.slice(0, 10)))}</span>
+    ${x.muc === 'cty' ? (x.cua_toi ? '' : x.da_xn ? '<div class="tbxn ok">✓ Đã xác nhận</div>' : `<div><button class="btn nho p" data-xn="${esc(x.ma)}">✓ Xác nhận đã nhận</button></div>`) : ''}
+    ${x.xn ? `<div class="mut">Đã xác nhận ${x.xn.length}: ${esc(x.xn.join(', ') || '—')}</div>` : ''}</div>`;
+  const canhBao = (x) => `<div class="tbi ${x.can ? 'moi' : ''}"><b>${esc(x.td)}</b>${x.nd ? `<p>${esc(x.nd)}</p>` : ''}</div>`;
+  const than = TB_MUC === 'cn'
+    ? (cn.length || tinCN.length ? cn.map(canhBao).join('') + tinCN.map(tin).join('') : '<p class="mut">Không có gì cần làm. 👍</p>')
+    : (cty.length ? cty.map(tin).join('') : '<p class="mut">Chưa có thông báo công ty.</p>');
   hop(`<div class="loc" style="margin:0"><h3 style="margin:0">Thông báo</h3><span class="sp"></span>${TB_S.gui ? '<button class="btn nho p" id="tbmoi">+ Gửi thông báo</button>' : ''}<button class="btn nho" onclick="dongHop()">Đóng</button></div>
-    <div style="max-height:65vh;overflow:auto;margin-top:10px">${TB_S.ds.length ? TB_S.ds.map((x) => `<div class="tbi ${x.da_doc ? '' : 'moi'}"><b>${esc(x.td)}</b><p>${esc(x.nd).replace(/\n/g, '<br>')}</p><span class="mut">${esc(x.gui)} → ${esc(x.nhan)} · ${esc(x.luc.slice(11))} ${esc(ddmmJ(x.luc.slice(0, 10)))}</span></div>`).join('') : '<p class="mut">Chưa có thông báo nào.</p>'}</div>`);
+    <div class="tbtab"><button class="${TB_MUC === 'cn' ? 'on' : ''}" data-muc="cn">👤 Cá nhân${soCN ? ` <b>${soCN}</b>` : ''}</button><button class="${TB_MUC === 'cty' ? 'on' : ''}" data-muc="cty">🏢 Công ty${soCT ? ` <b>${soCT}</b>` : ''}</button></div>
+    <div style="max-height:62vh;overflow:auto;margin-top:6px">${than}</div>`);
+  document.querySelectorAll('.tbtab [data-muc]').forEach((b) => (b.onclick = () => moTB(b.dataset.muc)));
+  document.querySelectorAll('[data-xn]').forEach((b) => (b.onclick = async () => {
+    b.disabled = true; const r = await api('tb_xn', { ma: b.dataset.xn });
+    if (!r.ok) { b.disabled = false; return bao(r.loi); }
+    const x = TB_S.ds.find((y) => y.ma === b.dataset.xn); if (x) x.da_xn = true; TB_S.chua = Math.max(0, TB_S.chua - 1); veSoTB(); moTB();
+  }));
   if ($('#tbmoi')) $('#tbmoi').onclick = moFormTB;
-  if (chua.length) { TB_S.ds.forEach((x) => (x.da_doc = true)); TB_S.chua = 0; veSoTB(); api('tb_doc', { ma: chua }); }
+  if (TB_MUC === 'cn') { const chua = tinCN.filter((x) => !x.da_doc).map((x) => x.ma); if (chua.length) { tinCN.forEach((x) => (x.da_doc = true)); TB_S.chua = Math.max(0, TB_S.chua - chua.length); veSoTB(); api('tb_doc', { ma: chua }); } }
 }
 async function moFormTB() {
   const dn = await api('ds_dang_nhap'); const nvs = (dn.ds || []).filter((x) => x.id !== S.toi.id);
