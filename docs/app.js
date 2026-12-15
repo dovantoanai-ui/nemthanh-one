@@ -20,7 +20,7 @@ const svg = (k) => `<svg viewBox="0 0 24 24" class="sv"><path d="${ICO[k] || ICO
 
 /* Menu mỗi phòng: [nhãn, loại màn, khóa bảng, chỉ Chủ?] */
 const MENU = {
-  'dieu-hanh': [['Hôm nay', 'hom_nay'], ['Doanh số mở mới', 'bao_cao', 'ds_mo_moi'], ['Doanh số Thanh Hóa', 'bao_cao', 'ds_thanh_hoa'], ['Vận hành', 'van_hanh'], ['Việc', 'nhap', 'viec', 'viec_one'], ['Đề xuất', 'de_xuat'], ['Việc của tôi', 'viec_toi'], ['Sổ ngày', 'so_ngay'], ['Kế hoạch', 'bang', 'ke_hoach'],
+  'dieu-hanh': [['Hôm nay', 'hom_nay'], ['Báo cáo AI', 'bo_may', null, true], ['Doanh số mở mới', 'bao_cao', 'ds_mo_moi'], ['Doanh số Thanh Hóa', 'bao_cao', 'ds_thanh_hoa'], ['Vận hành', 'van_hanh'], ['Việc', 'nhap', 'viec', 'viec_one'], ['Đề xuất', 'de_xuat'], ['Việc của tôi', 'viec_toi'], ['Sổ ngày', 'so_ngay'], ['Kế hoạch', 'bang', 'ke_hoach'],
     ['Cảnh báo', 'bang', 'canh_bao'], ['Nhận xét', 'bang', 'nhan_xet'], ['Chấm công & bảng công', 'cham_cong'], ['Nhật ký chấm công (app cũ)', 'bang', 'cham_cong'], ['Đồng bộ dữ liệu', 'bang', 'log_dong_bo'], ['Danh mục', 'danh_muc', null, true], ['Mật khẩu (PIN)', 'mat_khau', null, true], ['Đối chiếu hệ cũ', 'doi_chieu', null, true], ['Hạ tầng', 'ha_tang', null, true]],
   'kinh-doanh': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Lên đơn nhanh', 'len_don'], ['Cửa hàng thiếu mã', 'thieu_ma'], ['Bản đồ cửa hàng', 'ban_do'], ['Doanh số mở mới', 'bao_cao', 'ds_mo_moi'], ['Hóa đơn giao (nhập mới)', 'nhap', 'hoa_don_one', 'hoa_don_one'], ['Đơn đặt (nhập mới)', 'nhap', 'don_dat_one', 'don_dat_one'], ['Ghé thăm (nhập mới)', 'nhap', 'ghe_tham_one', 'ghe_tham_one'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt', 'bang', 'don_dat_hang'], ['Đơn phát sinh', 'bang', 'don_phat_sinh'], ['Ghé thăm', 'bang', 'ghe_tham'],
     ['Cửa hàng', 'bang', 'cua_hang'], ['Nhật ký cửa hàng', 'bang', 'ch_nhat_ky'], ['KPI tháng', 'bang', 'kpi_thang']],
@@ -254,6 +254,7 @@ function chonMan(menu, i) {
   if (m[1] === 'so_ngay') return manSoNgay(body);
   if (m[1] === 'crm') return manCrm(body);
   if (m[1] === 'ha_tang') return manHaTang(body);
+  if (m[1] === 'bo_may') return manBoMay(body);
   if (m[1] === 'bao_cao') return manBaoCao(body, m[0], m[2]);
   if (m[1] === 'van_hanh') return manVanHanh(body);
   if (m[1] === 'doi_chieu') return manDoiChieu(body);
@@ -837,6 +838,39 @@ function veViecKhac(ds, dong, kieu) {
 }
 
 /* ---------- HẠ TẦNG (chỉ Chủ) ---------- */
+/** Báo cáo AI — bảng "Tổng quan bộ máy" (chỉ Chủ; máy chủ chặn theo vai). */
+const BM_S = { pb: '', tt: '', tim: '' };
+const BM_TT = [['✅', 'ổn'], ['🟡', 'đang làm / chờ anh'], ['⚠️', 'để mắt'], ['🔴', 'lỗi, kẹt'], ['💤', 'ngủ'], ['⏸️', 'đã bỏ']];
+async function manBoMay(body, lamMoi) {
+  const ve = (r, cu) => {
+    if ($('#body') !== body) return;
+    if (!r.ok) { body.innerHTML = `<h2 class="t">Báo cáo AI</h2><div class="panel bad">${esc(r.loi)}</div>`; return; }
+    const pbs = [...new Set(r.dong.map((d) => d.pb))];
+    const dem = (f) => r.dong.filter(f).length;
+    const loc = r.dong.filter((d) => (!BM_S.pb || d.pb === BM_S.pb) && (!BM_S.tt || d.ma_tt === BM_S.tt) && (!BM_S.tim || boDauJ(d.agent + ' ' + d.lam + ' ' + d.kq).includes(boDauJ(BM_S.tim))));
+    const nhom = {}; loc.forEach((d) => (nhom[d.pb] = nhom[d.pb] || []).push(d));
+    body.innerHTML = `<h2 class="t">Báo cáo AI — Tổng quan bộ máy</h2>
+      <p class="mut">${cu ? '<span class="st s4">đang cập nhật…</span> ' : ''}${esc(r.tieu_de)} · đọc lúc ${esc(String(r.doc_luc).slice(11, 16))} · 🔒 chỉ tài khoản Chủ</p>
+      <div class="bmtt">${BM_TT.map(([k, t]) => `<button class="bmc ${BM_S.tt === k ? 'on' : ''}" data-bmtt="${k}" title="${t}"><b>${k}</b> ${dem((d) => d.ma_tt === k)}<small>${t}</small></button>`).join('')}</div>
+      <div class="loc"><select class="o" id="bmpb"><option value="">Mọi phòng (${r.dong.length})</option>${pbs.map((p) => `<option ${p === BM_S.pb ? 'selected' : ''} value="${esc(p)}">${esc(p)} (${dem((d) => d.pb === p)})</option>`).join('')}</select>
+        <input class="o" id="bmtim" placeholder="Tìm agent / nội dung" value="${esc(BM_S.tim)}"><button class="btn nho" id="bmmoi">↻ Đọc lại</button></div>
+      <p class="mut">${loc.length}/${r.dong.length} agent${BM_S.pb || BM_S.tt || BM_S.tim ? ' · <a href="#" id="bmxoa">bỏ lọc</a>' : ''} · <a href="${esc(r.url)}" target="_blank" rel="noopener">Mở Sheet gốc ↗</a></p>
+      ${Object.keys(nhom).map((p) => `<div class="panel"><h3>${esc(p)} <span class="mut">(${nhom[p].length})</span></h3>${nhom[p].map((d) => `<div class="bmd">
+        <div class="bmh"><span class="bmi">${esc(d.ma_tt || d.tt || '❓')}</span><b>${esc(d.agent)}</b>${d.nk ? `<span class="mut bmnk">📝 ${esc(d.nk)}</span>` : ''}</div>
+        ${d.lam ? `<div class="mut">${esc(d.lam)}</div>` : ''}
+        ${d.kq ? `<div class="bmkq">${esc(d.kq)}</div>` : ''}
+        ${d.link ? `<a class="btn nho" href="${esc(d.link)}" target="_blank" rel="noopener">Mở kết quả ↗</a>` : d.link_chu ? `<div class="mut">🔗 ${esc(d.link_chu)}</div>` : ''}</div>`).join('')}</div>`).join('') || '<p class="mut">Không có agent khớp bộ lọc.</p>'}
+      <p class="mut">${esc(r.chu_thich)}</p>`;
+    body.querySelectorAll('[data-bmtt]').forEach((b) => (b.onclick = () => { BM_S.tt = BM_S.tt === b.dataset.bmtt ? '' : b.dataset.bmtt; ve(r); }));
+    $('#bmpb').onchange = (e) => { BM_S.pb = e.target.value; ve(r); };
+    $('#bmtim').oninput = (e) => { BM_S.tim = e.target.value; clearTimeout(ve.t); ve.t = setTimeout(() => { ve(r); const x = $('#bmtim'); x.focus(); x.setSelectionRange(x.value.length, x.value.length); }, 300); };
+    $('#bmmoi').onclick = () => manBoMay(body, true);
+    if ($('#bmxoa')) $('#bmxoa').onclick = (e) => { e.preventDefault(); BM_S.pb = BM_S.tt = BM_S.tim = ''; ve(r); };
+  };
+  if (lamMoi) { body.querySelector('#bmmoi') && (body.querySelector('#bmmoi').disabled = true); const r = await api('bo_may', { lam_moi: 1 }); return ve(r); }
+  await apiDem('bo_may', {}, ve);
+}
+
 async function manHaTang(body) {
   await apiDem('ha_tang', {}, (r, cu) => {
     if ($('#body') !== body) return;

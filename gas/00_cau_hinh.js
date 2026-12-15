@@ -3,7 +3,7 @@
  * NGUYÊN TẮC: Sheet CŨ chỉ ĐỌC (openById + getValues). Mọi ghi chỉ vào 8 sổ NT mới.
  */
 var ONE = {
-  PHIEN_BAN: '0.19.3',
+  PHIEN_BAN: '0.20.0',
   SO: {            // 8 sổ mới (Drive "NemThanh One — Dữ liệu")
     NT1: '1zBmuqX3sWTAXopc05IHxMz05I9FfrqkA4jz56U7ptWU', // danh mục
     NT2: '1x3_FNwkOJ27bvIqPsbesrHYrug1sS-SeJpupPySkWSQ', // bán hàng
@@ -14,6 +14,8 @@ var ONE = {
     NT7: '1iELLon_aI_cCrngLoWhIpmt-8YCaLFpQOHxoQZEWGVE', // điều hành
     NT8: '19aZy70E3-pOQy6H6LJa6Xzih3SzsAvPsJPTY8-k6LZ8'  // hệ thống
   },
+  // Bảng "Tổng quan bộ máy" (agent-ceo, họp đêm D3 ghi lại mỗi ngày) — One CHỈ ĐỌC, chỉ Chủ xem (V-261215-02)
+  BO_MAY: { id: '1LM66xVspQ-_NfLwOlwpOYpZeG4eMt53ZbQBgpo1OfAw', tab_id: 815000001, tab: 'Tổng quan bộ máy' },
   CU: {            // Sheet CŨ — CHỈ ĐỌC
     MASTER: '1koko05SHlVy9f2qqhFNqvu6NeD-U8ktvU1UFd0ci0sQ',
     VDS:    '1gg3lGgKU4YrUNvut6ZWqxrab-gf-uGuI9DHKQuVekQk',

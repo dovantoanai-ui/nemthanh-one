@@ -88,6 +88,7 @@ function xuLy_(p) {
     case 'dm_luu_pb': return luuPB_(p.moi || {}, nv.id);
     case 'dm_dat_pin': return datPin_(p.id, p.pin, true, nv.id);
     case 'mk_ds': return mkDs_();
+    case 'bo_may': return boMay_(nv, p);
     case 'mk_tao': return mkTao_(p.ids, nv.id);
     case 'dong_bo_ngay': return { ok: true, kq: chayDongBo(false) };
   }
