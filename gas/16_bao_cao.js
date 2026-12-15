@@ -134,3 +134,6 @@ function tuanThang_(tuan) { // 'YYYY-Www' → tháng của ngày thứ Năm tu�
   var j4 = new Date(Date.UTC(+m[1], 0, 4)), t2 = new Date(j4); t2.setUTCDate(j4.getUTCDate() - ((j4.getUTCDay() || 7) - 1) + (+m[2] - 1) * 7 + 3);
   return t2.toISOString().slice(0, 7);
 }
+
+/** Anh chạy 1 lần trong trình sửa Apps Script để cấp quyền Drive (tạo sẵn folder tệp báo cáo). */
+function capQuyenDrive() { var f = bcFolder_(); Logger.log('OK folder: ' + f.getName() + ' — ' + f.getUrl()); }
