@@ -141,7 +141,9 @@ function doiPin(batBuoc) {
     <div class="loi" id="pl"></div><div class="hang">${batBuoc ? '' : '<button class="btn" onclick="dongHop()">Hủy</button>'}<button class="btn p" id="pok">Lưu</button></div>`);
   $('#pok').onclick = async () => {
     if ($('#p1').value !== $('#p2').value) return ($('#pl').textContent = 'Hai lần nhập PIN mới không khớp.');
+    const b = $('#pok'); if (b.disabled) return; b.disabled = true; // chặn bấm 2 lần (lần 2 đổi dấu PIN → phiên của lần 1 hết hiệu lực)
     const r = await api('doi_pin', { pin_cu: $('#p0').value, pin_moi: $('#p1').value });
+    b.disabled = false;
     if (!r.ok) return ($('#pl').textContent = r.loi);
     if (r.token) { S.tok = r.token; localStorage.setItem(K.tok, S.tok); } // đổi PIN là phiên cũ hết hiệu lực → giữ phiên mới
     dongHop(); bao('Đã đổi PIN.'); if (batBuoc) batDau();
@@ -228,20 +230,58 @@ function moPB(id) {
   const p = S.pb.find((x) => x.id === id) || { ten: id };
   const goc = (MENU[id] || []).filter((m) => !m[3] || S.toi.vai === 'chu');
   // 5 mục hay dùng lên đầu (anh chốt 15/12): Tổng quan · Báo cáo · Chấm công · KPI · Lương; còn lại gom vào "Thêm ▾"
-  const chinh = []; ['tong_quan', 'hom_nay', 'bc', 'cham_cong', 'kpi', 'luong'].forEach((k) => { const m = goc.find((x) => x[1] === k && !chinh.includes(x)); if (m) chinh.push(m); });
-  const menu = chinh.concat(goc.filter((m) => !chinh.includes(m))); S.nChinh = chinh.length;
+  // Mỗi người tự sắp xếp được (anh duyệt 15/12): thứ tự lưu máy chủ ở S.toi.menu[phòng] = { o: [nhãn], n: số mục trên thanh }
+  const xep = (S.toi.menu || {})[id]; let chinh = [], menu;
+  if (xep && Array.isArray(xep.o)) {
+    const theo = []; xep.o.forEach((t) => { const m = goc.find((x) => x[0] === t && !theo.includes(x)); if (m) theo.push(m); });
+    menu = theo.concat(goc.filter((m) => !theo.includes(m))); chinh = menu.slice(0, Math.min(xep.n || 5, theo.length) || 1);
+  } else {
+    ['tong_quan', 'hom_nay', 'bc', 'cham_cong', 'kpi', 'luong'].forEach((k) => { const m = goc.find((x) => x[1] === k && !chinh.includes(x)); if (m) chinh.push(m); });
+    menu = chinh.concat(goc.filter((m) => !chinh.includes(m)));
+  }
+  S.nChinh = chinh.length; S.menuDang = { id, ten: p.ten, menu, n: chinh.length };
   const nutM = (m, i) => `<button data-i="${i}">${esc(m[0] === 'Chấm công & bảng công' ? 'Chấm công' : m[0] === 'KPI của tôi' ? 'KPI' : m[0])}${m[1] === 'viec_toi' ? ` <b class="vmoi bad-n" ${S.viecMoi ? '' : 'hidden'}>${S.viecMoi || ''}</b>` : ''}</button>`;
   const nhieu = S.toi.vai === 'chu' || S.toi.phong_ban.length > 1;
   $('#app').innerHTML = `<div class="sh"><nav class="side"><div class="logo"><i>NT</i>NemThanh One</div><h4>${esc(p.ten)}</h4>
       ${chinh.map(nutM).join('')}${menu.length > chinh.length ? `<button class="sthem" onclick="this.classList.toggle('mo');this.nextElementSibling.hidden=!this.nextElementSibling.hidden">Mục khác (${menu.length - chinh.length}) ▾</button><div class="sx" hidden>${menu.slice(chinh.length).map((m, j) => nutM(m, j + chinh.length)).join('')}</div>` : ''}
-      <h4>Tài khoản</h4><button onclick="doiPin()">Đổi PIN</button><button onclick="thoat()">Thoát</button></nav>
+      <h4>Tài khoản</h4><button onclick="xepMenu()">Sắp xếp menu</button><button onclick="doiPin()">Đổi PIN</button><button onclick="thoat()">Thoát</button></nav>
     <div class="main"><div class="top">${nhieu ? '<button class="btn" onclick="batDau()">← Phòng ban</button>' : ''}<span class="pill">${esc(p.ten)}</span><span class="sp"></span>
       ${nutXemThay('btn')}${chuong('btn')}<span class="mut">${esc(S.toi.ten_goi)} · ${esc(vaiTen(S.toi.vai))}</span></div>
-      <div class="tabs">${chinh.map(nutM).join('')}${menu.length > chinh.length ? `<button class="them" onclick="const x=document.querySelector('.tabsx');x.hidden=!x.hidden">Thêm ▾</button>` : ''}</div>
-      <div class="tabsx" hidden>${menu.slice(chinh.length).map((m, j) => nutM(m, j + chinh.length)).join('')}</div>
+      <div class="tabs">${chinh.map(nutM).join('')}<button class="them" onclick="const x=document.querySelector('.tabsx');x.hidden=!x.hidden">Thêm ▾</button></div>
+      <div class="tabsx" hidden>${menu.slice(chinh.length).map((m, j) => nutM(m, j + chinh.length)).join('')}<button class="xepm" onclick="xepMenu()">⚙ Sắp xếp menu</button></div>
       <div class="body" id="body"></div></div></div>`;
   document.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => chonMan(menu, Number(b.dataset.i))));
   chonMan(menu, 0);
+}
+/* Sắp xếp menu: kéo thả (máy tính) hoặc ↑ ↓ (điện thoại). Vạch '§' chia: trên = thanh (tối đa 5), dưới = "Thêm ▾". */
+function xepMenu() {
+  const md = S.menuDang; if (!md) return;
+  const ds = md.menu.map((m) => m[0]); ds.splice(md.n, 0, '§');
+  const ten = (t) => (t === 'Chấm công & bảng công' ? 'Chấm công' : t === 'KPI của tôi' ? 'KPI' : t);
+  const luu = async (d) => {
+    const r = await api('menu_luu', Object.assign({ pb: md.id }, d)); if (!r.ok) { $('#xmok').disabled = false; return ($('#xml').textContent = r.loi || 'Lỗi'); }
+    S.toi.menu = r.menu; localStorage.setItem(K.toi, JSON.stringify(S.toi)); dongHop(); moPB(md.id); bao('Đã lưu thứ tự menu.');
+  };
+  const ve = () => {
+    const nTr = ds.indexOf('§');
+    hop(`<h3>Sắp xếp menu — ${esc(md.ten)}</h3><p class="mut">Kéo thả hoặc bấm ↑ ↓. Trên vạch: hiện trên thanh (tối đa 5 mục). Dưới vạch: nằm trong "Thêm ▾".</p>
+      <div class="xm">${ds.map((t, i) => (t === '§' ? `<div class="xmv" draggable="true" data-x="${i}">Trong "Thêm ▾"</div>`
+        : `<div class="xmi" draggable="true" data-x="${i}"><span class="mut">⠿</span><b>${esc(ten(t))}</b><button class="btn" data-u="${i}" aria-label="Lên">↑</button><button class="btn" data-d="${i}" aria-label="Xuống">↓</button></div>`)).join('')}</div>
+      <div class="loi" id="xml">${nTr > 5 ? 'Trên thanh tối đa 5 mục — đưa bớt xuống dưới vạch.' : nTr < 1 ? 'Cần ít nhất 1 mục trên thanh.' : ''}</div>
+      <div class="hang"><button class="btn" id="xmmd">Về mặc định</button><span class="sp"></span><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="xmok" ${nTr > 5 || nTr < 1 ? 'disabled' : ''}>Lưu</button></div>`);
+    const doi = (a, b) => { if (b < 0 || b >= ds.length || a === b) return; const [x] = ds.splice(a, 1); ds.splice(b, 0, x); ve(); };
+    document.querySelectorAll('[data-u]').forEach((b) => (b.onclick = () => doi(+b.dataset.u, +b.dataset.u - 1)));
+    document.querySelectorAll('[data-d]').forEach((b) => (b.onclick = () => doi(+b.dataset.d, +b.dataset.d + 1)));
+    document.querySelectorAll('.xm [data-x]').forEach((el) => {
+      el.ondragstart = (e) => { e.dataTransfer.setData('text/plain', el.dataset.x); el.classList.add('keo'); };
+      el.ondragover = (e) => { e.preventDefault(); el.classList.add('tren'); };
+      el.ondragleave = () => el.classList.remove('tren');
+      el.ondrop = (e) => { e.preventDefault(); doi(+e.dataTransfer.getData('text/plain'), +el.dataset.x); };
+    });
+    $('#xmok').onclick = () => { $('#xmok').disabled = true; luu({ o: ds.filter((t) => t !== '§'), n: ds.indexOf('§') }); };
+    $('#xmmd').onclick = () => luu({ mac_dinh: 1 });
+  };
+  ve();
 }
 function chonMan(menu, i) {
   S.man = i;
@@ -700,7 +740,7 @@ function suaPB(p) {
   $('#bok').onclick = async () => { const r = await api('dm_luu_pb', { moi: { id: p.id, ten: $('#b_ten').value, mo_ta: $('#b_mt').value, thu_tu: $('#b_tt').value, trang_thai: $('#b_st').value } }); if (!r.ok) return ($('#bl').textContent = r.loi); dongHop(); bao('Đã lưu.'); manDanhMuc($('#body')); };
 }
 
-Object.assign(window, { manDangNhap, doiPin, thoat, batDau, moPB, dongHop });
+Object.assign(window, { manDangNhap, doiPin, thoat, batDau, moPB, dongHop, xepMenu });
 S.tok ? batDau() : manDangNhap();
 
 /* ---------- CRM KHÁCH LẺ (CSKH) ---------- */

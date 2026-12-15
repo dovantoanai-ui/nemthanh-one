@@ -178,3 +178,11 @@ html,body,button,a,input,select,textarea,label{touch-action:manipulation}
 .bmtt{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0}.bmc{border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 2px;font-size:13px;display:flex;flex-direction:column;align-items:center;line-height:1.2;cursor:pointer}.bmc small{font-size:10px;color:#777;text-align:center}.bmc.on{border-color:#1e9e5a;background:#e9f7ef}
 .bmd{padding:10px 0;border-bottom:1px dashed var(--line)}.bmd:last-child{border-bottom:0}.bmh{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}.bmi{font-size:16px}.bmnk{margin-left:auto;font-size:12px}.bmkq{margin:4px 0;white-space:pre-wrap}.bmd .btn{margin-top:4px;display:inline-block}
 @media(max-width:600px){.bmtt{grid-template-columns:repeat(3,1fr)}}
+
+/* Sắp xếp menu (15/12) */
+.xm{display:flex;flex-direction:column;gap:6px;margin:10px 0;max-height:60vh;overflow:auto}
+.xmi{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:grab}
+.xmi b{flex:1;font-weight:600}.xmi .btn{min-height:34px;padding:4px 12px}
+.xmv{padding:6px 8px;text-align:center;font-size:12px;color:var(--mute);border-top:2px dashed var(--o6);cursor:grab}
+.xm .keo{opacity:.4}.xm .tren{outline:2px solid var(--g6)}
+.tabsx .xepm{background:#fff;border:1px dashed var(--line);color:var(--mute)}

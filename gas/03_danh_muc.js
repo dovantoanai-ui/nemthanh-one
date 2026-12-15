@@ -15,7 +15,23 @@ function timNV_(id) { return docBang_('NT1', 'nhan_vien').filter(function (x) { 
 function dsPB_(nv) { return String(nv.phong_ban || '').split(',').map(function (s) { return s.trim(); }).filter(String); }
 function hoSo_(nv) {
   return { id: nv.id, ten: nv.ten, ten_goi: nv.ten_goi || nv.ten, chuc_vu: nv.chuc_vu, vai: nv.vai || 'nv',
-           phong_ban: nv.vai === 'chu' ? docPB_().map(function (p) { return p.id; }) : dsPB_(nv) };
+           phong_ban: nv.vai === 'chu' ? docPB_().map(function (p) { return p.id; }) : dsPB_(nv), menu: menuDoc_(nv.id) };
+}
+/** Thứ tự menu mỗi người tự xếp (anh duyệt 15/12): { <phòng ban>: { o: [nhãn theo thứ tự], n: số mục trên thanh } }.
+ *  Chỉ đổi thứ tự hiển thị — quyền xem từng mục vẫn do app + máy chủ chặn như cũ. Lưu Script Properties (nhỏ, không cần bảng). */
+function menuDoc_(nvId) { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('ONE_MENU_' + nvId) || '{}'); } catch (e) { return {}; } }
+function menuLuu_(nv, p) {
+  var pb = String(p.pb || ''); if (!/^[a-z-]{2,30}$/.test(pb)) return { ok: false, loi: 'Phòng ban không hợp lệ.' };
+  var m = menuDoc_(nv.id);
+  if (p.mac_dinh) delete m[pb];
+  else {
+    var o = (Array.isArray(p.o) ? p.o : []).map(String).filter(function (x) { return x && x.length <= 80; }).slice(0, 60);
+    var n = Math.max(1, Math.min(5, Number(p.n) || 5));
+    if (!o.length) return { ok: false, loi: 'Danh sách trống.' };
+    m[pb] = { o: o, n: n };
+  }
+  PropertiesService.getScriptProperties().setProperty('ONE_MENU_' + nv.id, JSON.stringify(m));
+  return { ok: true, menu: m };
 }
 
 /** Phòng ban mặc định từ chức vụ MasterData (chỉ dùng khi chưa gán). */
