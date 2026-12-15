@@ -157,12 +157,14 @@ async function batDau() {
   document.onkeydown = null;
   if (!S.tok) return manDangNhap();
   const pbLuu = JSON.parse(localStorage.getItem('one_pb') || 'null');
-  if (S.toi && pbLuu) { S.pb = pbLuu; veCong(); api('toi').then((r) => { if (r.ok) { S.toi = r.toi; S.pb = r.phong_ban || []; localStorage.setItem(K.toi, JSON.stringify(S.toi)); localStorage.setItem('one_pb', JSON.stringify(S.pb)); } }); return; }
+  if (S.toi && pbLuu) { S.pb = pbLuu; veCong(); api('toi').then((r) => { if (r.ok) { giuPhien(r); S.toi = r.toi; S.pb = r.phong_ban || []; localStorage.setItem(K.toi, JSON.stringify(S.toi)); localStorage.setItem('one_pb', JSON.stringify(S.pb)); } }); return; }
   const r = await api('toi');
   if (!r.ok) { if (S.tok) manLoiMo(r.loi); return; }
-  S.toi = r.toi; S.pb = r.phong_ban || []; localStorage.setItem(K.toi, JSON.stringify(S.toi)); localStorage.setItem('one_pb', JSON.stringify(S.pb));
+  giuPhien(r); S.toi = r.toi; S.pb = r.phong_ban || []; localStorage.setItem(K.toi, JSON.stringify(S.toi)); localStorage.setItem('one_pb', JSON.stringify(S.pb));
   veCong();
 }
+/* Mở app = máy chủ cấp phiên 30 ngày mới → còn dùng thì không phải đăng nhập lại (V-261215-12) */
+function giuPhien(r) { if (r.token && !localStorage.getItem('one_goc')) { S.tok = r.token; localStorage.setItem(K.tok, S.tok); } }
 /* Mở app không được: báo rõ + Thử lại / Đăng nhập lại (trước đây đứng im ở "Đang mở NemThanh One…") */
 function manLoiMo(loi) {
   $('#app').innerHTML = `<div class="tai"><p><b>Chưa mở được NemThanh One</b></p><p class="mut">${esc(loi || 'Máy chủ chưa trả lời.')}</p>
@@ -451,7 +453,7 @@ function oNhap(f, gt) {
   let o;
   if (Array.isArray(kieu)) o = `<select class="o" data-k="${k}">${kieu.map((x) => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
   else if (kieu === 'sp' || kieu === 'nguoi' || kieu === 'nguoi?') { const ds = kieu === 'sp' ? DS_CHON.san_pham : DS_CHON.nguoi; o = `<select class="o" data-k="${k}">${kieu === 'nguoi?' ? '<option value="">—</option>' : '<option value="">— chọn —</option>'}${ds.map((x) => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`; }
-  else if (kieu === 'ch') o = `<input class="o" list="dl_ch" data-k="${k}" value="${esc(v)}" placeholder="Gõ vài chữ tên cửa hàng…" autocomplete="off">`;
+  else if (kieu === 'ch') o = `<input class="o" data-gych="1" data-k="${k}" value="${esc(v)}" placeholder="Gõ vài chữ tên cửa hàng…" autocomplete="off">`;
   else if (kieu === 'tien') o = `<input class="o" inputmode="numeric" data-k="${k}" value="${esc(v)}" placeholder="vd 1500000" oninput="this.nextElementSibling&&(this.nextElementSibling.textContent=(Number(this.value.replace(/\\D/g,''))||0).toLocaleString('vi-VN')+' đ')"><small class="mut"></small>`;
   else if (kieu === 'ngay') o = `<input type="date" class="o" data-k="${k}" value="${esc(String(v).slice(0, 10) || homNay())}">`;
   else if (kieu === 'so') o = `<input type="number" inputmode="decimal" min="0" step="any" class="o" data-k="${k}" value="${esc(v)}">`;
@@ -467,7 +469,23 @@ const layForm = () => {
   if (dsp.length) o.chi_tiet = dsp.map((d) => Object.fromEntries([...d.querySelectorAll('[data-c]')].map((x) => [x.dataset.c, x.value]))).filter((x) => x.san_pham);
   return o;
 };
-const dlCH = () => `<datalist id="dl_ch">${DS_CHON.cua_hang.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>`;
+/* Ô cửa hàng: gợi ý gõ không dấu, khớp mọi chữ đã gõ (thay datalist — trước phải gõ đúng dấu; Lên đơn còn gắn sai mã nên không ra gì). V-261215-13 */
+function ganGoiYCH(root) {
+  const ds = (DS_CHON && DS_CHON.cua_hang) || [];
+  root.querySelectorAll('input[data-gych]').forEach((inp) => {
+    const bo = document.createElement('div'); bo.className = 'nvg'; inp.parentNode.insertBefore(bo, inp); bo.appendChild(inp);
+    const gy = document.createElement('div'); gy.className = 'nvgy'; gy.hidden = true; bo.appendChild(gy);
+    let kq = [];
+    const chon = (t) => { inp.value = t; gy.hidden = true; inp.dispatchEvent(new Event('change')); };
+    const goiY = () => { const tu = boDauJ(inp.value).split(/\s+/).filter(Boolean);
+      kq = ds.filter((x) => { const b = boDauJ(x); return tu.every((w) => b.includes(w)); }).slice(0, 40);
+      gy.innerHTML = kq.map((x) => `<button type="button">${esc(x)}</button>`).join('') || '<p class="mut">Không thấy cửa hàng này.</p>';
+      gy.querySelectorAll('button').forEach((b, i) => (b.onmousedown = (e) => { e.preventDefault(); chon(kq[i]); }));
+      gy.hidden = false; };
+    inp.addEventListener('input', goiY); inp.addEventListener('focus', goiY); inp.addEventListener('blur', () => setTimeout(() => (gy.hidden = true), 150));
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !gy.hidden && kq.length) { e.preventDefault(); e.stopImmediatePropagation(); chon(kq[0]); } });
+  });
+}
 async function manNhap(body, ten, bangDoc, bangGhi) {
   const f = FORM[bangGhi];
   const duocGhi = f && f.ai.includes(S.toi.vai);
@@ -482,10 +500,11 @@ async function moFormGhi(bangGhi, gt, loi, xong) {
   const f = FORM[bangGhi];
   await dsChon();
   const ct = (gt && gt.chi_tiet && gt.chi_tiet.length) ? gt.chi_tiet : [null, null, null];
-  hop(`<h3>${esc(f.nut.replace('+ ', ''))}</h3>${f.them.map((x) => oNhap(x, gt && gt[x[0]])).join('')}${f.them.some((x) => x[2] === 'ch') ? dlCH() : ''}
+  hop(`<h3>${esc(f.nut.replace('+ ', ''))}</h3>${f.them.map((x) => oNhap(x, gt && gt[x[0]])).join('')}
     ${f.dongSP ? `<label>Sản phẩm *</label><div id="dsps">${ct.map((x) => dongSPHtml(f, x)).join('')}</div><button class="btn nho" type="button" id="themsp">+ Thêm dòng</button>` : ''}
     ${(gt && gt._an) ? Object.keys(gt._an).map((k) => `<input type="hidden" data-k="${esc(k)}" value="${esc(gt._an[k])}">`).join('') : ''}
     <div class="loi" id="hl">${esc(loi || '')}</div><div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="hok">Lưu</button></div>`);
+  ganGoiYCH($('#hop'));
   if (f.dongSP) $('#themsp').onclick = () => $('#dsps').insertAdjacentHTML('beforeend', dongSPHtml(f));
   $('#hok').onclick = async () => {
     const dong = layForm();
@@ -1117,7 +1136,7 @@ async function veBangCong() {
 /* ---------- LÊN ĐƠN NHANH ---------- */
 async function manLenDon(body, chSan) {
   await dsChon();
-  body.innerHTML = `<h2 class="t">Lên đơn nhanh</h2><div class="panel"><label>Cửa hàng<input class="o" id="ldch" list="dlch" placeholder="Gõ tên cửa hàng…" value="${esc(chSan || '')}"></label>${dlCH()}
+  body.innerHTML = `<h2 class="t">Lên đơn nhanh</h2><div class="panel"><label for="ldch">Cửa hàng</label><input class="o" id="ldch" data-gych="1" autocomplete="off" placeholder="Gõ vài chữ tên cửa hàng, không cần dấu…" value="${esc(chSan || '')}">
     <p class="mut">Chọn cửa hàng → xem lần giao gần nhất → bấm "Lên đơn như lần này" (sửa SL nếu cần) → Lưu. Đơn ghi vào sổ One (đang chạy song song: đơn cần giao thật vẫn lên ở app cũ).</p></div><div id="ldgy"></div>`;
   const xem = async () => {
     const ch = $('#ldch').value.trim(); if (!ch) return;
@@ -1134,6 +1153,7 @@ async function manLenDon(body, chSan) {
       moFormGhi('don_dat_one', { cua_hang: r.cua_hang, ngay_giao: homNay(), chi_tiet: l ? l.sp.map((x) => ({ san_pham: x.sp, so_luong: x.sl })) : null }, '', () => xem());
     }));
   };
+  ganGoiYCH(body);
   $('#ldch').onchange = xem; $('#ldch').onkeydown = (e) => e.key === 'Enter' && xem();
   if (chSan) xem();
 }

@@ -30,7 +30,7 @@ function xuLy_(p) {
     return { ok: true, token: taoToken_(ng, nv.id), toi: hs, phong_ban: docPB_() };
   }
   switch (p.loai) {
-    case 'toi': var hs0 = hoSo_(nv); if (nv._xem_thay) hs0.xem_thay = true; return { ok: true, toi: hs0, phong_ban: docPB_() };
+    case 'toi': var hs0 = hoSo_(nv); if (nv._xem_thay) hs0.xem_thay = true; return { ok: true, toi: hs0, phong_ban: docPB_(), token: nv._xem_thay ? undefined : taoToken_(nv) }; // mở app = gia hạn phiên 30 ngày (V-261215-12)
     case 'doi_pin':
       var nd = docND_().filter(function (x) { return x.nv_id === nv.id; })[0];
       if (!nd || bamPin_(String(p.pin_cu || ''), nd.muoi) !== nd.pin_bam) return { ok: false, loi: 'PIN cũ không đúng.' };
