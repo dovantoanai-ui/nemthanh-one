@@ -102,7 +102,7 @@ async function manDangNhap(khoiTao) {
   const nhan = (x) => `${x.ten_day || x.ten}${x.chuc_vu ? ' — ' + x.chuc_vu : ''}`, gy = $('#nvgy'), tim = $('#nvtim');
   const chon = (x) => { $('#nv').value = x.id; tim.value = nhan(x); gy.hidden = true; $('#loi').textContent = ''; };
   const goiY = () => { const q = boDauJ(tim.value).trim(); $('#nv').value = '';
-    const kq = ds.filter((x) => !q || boDauJ(nhan(x)).split(/[\s—-]+/).some((w) => w.startsWith(q)) || boDauJ(x.ten_day || x.ten).startsWith(q));
+    const ten = (x) => boDauJ(x.ten_day || x.ten), kq = ds.filter((x) => !q || ten(x).split(/\s+/).some((w) => w.startsWith(q)) || ten(x).startsWith(q) || boDauJ(x.ten).startsWith(q));
     gy.innerHTML = kq.map((x) => `<button type="button" data-id="${esc(x.id)}">${esc(nhan(x))}</button>`).join('') || '<p class="mut">Không thấy tên này.</p>'; gy.hidden = false;
     gy.querySelectorAll('[data-id]').forEach((b) => (b.onmousedown = (e) => { e.preventDefault(); chon(ds.find((y) => y.id === b.dataset.id)); })); };
   tim.oninput = goiY; tim.onfocus = goiY; tim.onblur = () => setTimeout(() => (gy.hidden = true), 150);
