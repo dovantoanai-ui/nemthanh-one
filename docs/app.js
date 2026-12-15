@@ -184,7 +184,7 @@ function veBangKS(t) {
     const tien = /Tháng này|Cùng kỳ|Mở mới|DT /.test(t.cot[j]);
     return j === t.thanh ? `<td class="so tb"><i style="width:${Math.max(0, Math.round((v / mx) * 100))}%"></i><span>${trKS(v)}</span></td>` : `<td class="so">${tien ? trKS(v) : soVN(v)}</td>`;
   };
-  return `<div class="panel ${t.rong ? 'rong' : ''}"><h3>${esc(t.t)}</h3>${t.dong.length ? `<div class="cuon" style="max-height:420px"><table><thead><tr>${t.cot.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.dong.map((d) => `<tr>${d.map(o).join('')}</tr>`).join('')}</tbody></table></div>` : '<div class="trong">Không có.</div>'}</div>`;
+  return `<div class="panel ${t.rong || t.cot.length > 6 ? 'rong' : ''}"><h3>${esc(t.t)}</h3>${t.dong.length ? `<div class="cuon" style="max-height:420px"><table><thead><tr>${t.cot.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.dong.map((d) => `<tr>${d.map(o).join('')}</tr>`).join('')}</tbody></table></div>` : '<div class="trong">Không có.</div>'}</div>`;
 }
 function veKS(el, r, cu) {
   if (!r.ok) { el.innerHTML = `<div class="panel bad">${esc(r.loi)}</div>`; return; }
