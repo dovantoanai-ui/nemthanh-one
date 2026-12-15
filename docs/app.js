@@ -1085,7 +1085,8 @@ async function manBanDo(body) {
 }
 
 /* ---------- BÁO CÁO từng người: việc + trả lời + file + báo cáo cuối ngày; quản lý xem bảng theo người ---------- */
-const BC_S = { nv: '', ngay: '', xem: 'mot', thang: '' };
+const BC_S = { nv: '', ngay: '', xem: 'mot', thang: '', loai: 'ngay', kyT: '', kyM: '' };
+const bcSeg = () => `<div class="seg">${[['ngay', 'Ngày'], ['tuan', 'Tuần'], ['thang', 'Tháng']].map(([k, t]) => `<button data-bcl="${k}" class="${BC_S.loai === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
 function docTep(f) {
   return new Promise((ok, loi) => {
     if (/^image\//.test(f.type) && f.size > 1.2e6) { // ảnh lớn: thu nhỏ còn cạnh dài 1600 px
@@ -1110,6 +1111,8 @@ function bcO(k) { return `<div class="bco" data-o="${esc(k)}"><input class="o" p
 async function manBC(body) {
   BC_S.ngay = BC_S.ngay || homNay();
   if (BC_S.xem === 'tong') return manBCTong(body);
+  body.onclick = (e) => { const b = e.target.closest('[data-bcl]'); if (b && $('#body') === body) { BC_S.loai = b.dataset.bcl; manBC(body); } };
+  if (BC_S.loai !== 'ngay') return manBCKy(body);
   body.innerHTML = '<div class="tai">Đang tải báo cáo…</div>';
   await apiDem('bc_xem', { nv_id: BC_S.nv, ngay: BC_S.ngay }, (r, cu) => { if ($('#body') === body) veBC(body, r, cu); });
 }
@@ -1127,7 +1130,7 @@ function veBC(body, r, cu) {
       ${nut ? `<div class="hang" style="justify-content:flex-start">${nut}</div>` : ''}${v.tl.map(bcTL).join('')}${bcO(v.k + '|' + v.ten)}</div>`;
   };
   const daNop = r.bc_ngay.length > 0;
-  body.innerHTML = `<div class="loc" style="margin-top:0"><h2 class="t" style="margin:0">Báo cáo${r.la_toi ? '' : ' — ' + esc(r.nguoi.ten)}</h2><span class="sp"></span>
+  body.innerHTML = `${bcSeg()}<div class="loc" style="margin-top:0"><h2 class="t" style="margin:0">Báo cáo ngày${r.la_toi ? '' : ' — ' + esc(r.nguoi.ten)}</h2><span class="sp"></span>
       ${r.ql ? `<button class="btn nho" id="bctong">Bảng theo người</button>${r.la_toi ? '' : '<button class="btn nho" id="bctoi">Của tôi</button>'}` : ''}
       <input type="date" class="o" id="bcngay" value="${esc(r.ngay)}" max="${nay}" style="width:auto"></div>
     <p class="mut">${esc(r.nguoi.ten)} · ${esc(r.nguoi.chuc_vu || '')}${cu ? ' · <span class="st s4">đang cập nhật…</span>' : ''}</p>
@@ -1150,18 +1153,7 @@ function veBC(body, r, cu) {
   body.querySelectorAll('[data-phk]').forEach((b) => (b.onclick = () => { const o = [...body.querySelectorAll('.bco')].find((x) => x.dataset.o.startsWith(b.dataset.phk + '|')); if (o) { o.scrollIntoView({ block: 'center' }); o.querySelector('input.o').focus(); } }));
   body.querySelectorAll('[data-v]').forEach((b) => (b.onclick = async () => { b.disabled = true; const k = await api('sua', { bang: 'viec_one', ma: b.dataset.v, moi: { trang_thai: b.dataset.tt } }); if (!k.ok) { b.disabled = false; return bao(k.loi); } bao('Đã cập nhật'); veLai(); }));
   body.querySelectorAll('[data-sn]').forEach((x) => (x.onchange = async () => { const k = await api('sua', { bang: 'so_ngay_one', ma: x.dataset.sn, moi: { xong: x.checked ? '1' : '', xong_luc: x.checked ? new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 19) : '' } }); if (!k.ok) { x.checked = !x.checked; return bao(k.loi); } veLai(); }));
-  body.querySelectorAll('.bco').forEach((o) => {
-    const f = o.querySelector('input[type=file]'), n = o.querySelector('.bcf'), [ma, ...ten] = o.dataset.o.split('|');
-    f.onchange = () => (n.textContent = f.files[0] ? f.files[0].name : '');
-    o.querySelector('button').onclick = async (e) => {
-      const nd = o.querySelector('input.o').value.trim(); if (!nd && !f.files[0]) return bao('Nhập nội dung hoặc chọn file.');
-      e.target.disabled = true; bao('Đang gửi…');
-      let tep = null; if (f.files[0]) { try { tep = await docTep(f.files[0]); } catch (x) { e.target.disabled = false; return bao(x.message || 'Không đọc được file'); } }
-      const k = await api('bc_gui', { nv_id: BC_S.nv, kieu: 'tl', ma_viec: ma, ten_viec: ten.join('|'), noi_dung: nd, tep });
-      if (!k.ok) { e.target.disabled = false; return bao(k.loi); }
-      bao('Đã gửi'); veLai();
-    };
-  });
+  ganBCO(body, veLai);
   if ($('#bcnop')) {
     $('#bctep').onchange = () => ($('#bctepn').textContent = $('#bctep').files[0] ? $('#bctep').files[0].name : '');
     $('#bcnop').onclick = async (e) => {
@@ -1174,7 +1166,21 @@ function veBC(body, r, cu) {
     };
   }
 }
-function donDemBC() { Object.keys(localStorage).filter((x) => /\|bc_(xem|tong)\|/.test(x)).forEach((x) => localStorage.removeItem(x)); }
+function ganBCO(body, veLai) {
+  body.querySelectorAll('.bco').forEach((o) => {
+    const f = o.querySelector('input[type=file]'), n = o.querySelector('.bcf'), [ma, ...ten] = o.dataset.o.split('|');
+    f.onchange = () => (n.textContent = f.files[0] ? f.files[0].name : '');
+    o.querySelector('button').onclick = async (e) => {
+      const nd = o.querySelector('input.o').value.trim(); if (!nd && !f.files[0]) return bao('Nhập nội dung hoặc chọn file.');
+      e.target.disabled = true; bao('Đang gửi…');
+      let tep = null; if (f.files[0]) { try { tep = await docTep(f.files[0]); } catch (x) { e.target.disabled = false; return bao(x.message || 'Không đọc được file'); } }
+      const k = await api('bc_gui', { nv_id: BC_S.nv, kieu: 'tl', ma_viec: ma, ten_viec: ten.join('|'), noi_dung: nd, tep });
+      if (!k.ok) { e.target.disabled = false; return bao(k.loi); }
+      bao('Đã gửi'); veLai();
+    };
+  });
+}
+function donDemBC() { Object.keys(localStorage).filter((x) => /\|bc_(xem|tong|ky)\|/.test(x)).forEach((x) => localStorage.removeItem(x)); }
 async function manBCTong(body) {
   BC_S.thang = BC_S.thang || homNay().slice(0, 7);
   body.innerHTML = '<div class="tai">Đang tải…</div>';
@@ -1184,8 +1190,8 @@ async function manBCTong(body) {
     const pt = (x) => (x == null ? '—' : `<span class="st ${x >= 90 ? 's1' : x >= 70 ? 's2' : 's3'}">${x}%</span>`);
     body.innerHTML = `<div class="loc" style="margin-top:0"><h2 class="t" style="margin:0">Báo cáo — bảng theo người</h2><span class="sp"></span><button class="btn nho" id="bcve">Báo cáo của tôi</button><input type="month" class="o" id="bcth" value="${esc(r.thang)}" style="width:auto"></div>
       <p class="mut">${cu ? '<span class="st s4">đang cập nhật…</span> ' : ''}${r.ngay_lam} ngày làm đã qua trong tháng. Bấm vào tên để xem báo cáo từng ngày của người đó.</p>
-      <div class="panel"><div class="cuon"><table><thead><tr><th>Người</th><th>Việc giao</th><th>Xong</th><th>Đúng hạn</th><th>% đúng hạn</th><th>Đang trễ</th><th>Kế hoạch đạt</th><th>Nộp BC ngày</th><th>% nộp</th><th>Lượt trả lời</th></tr></thead><tbody>
-      ${r.dong.map((x) => `<tr><td><a href="#" data-nv="${esc(x.id)}"><b>${esc(x.ten)}</b></a><br><span class="mut">${esc(x.chuc_vu || '')}</span></td><td>${x.viec}</td><td>${x.xong}</td><td>${x.dung_han}</td><td>${pt(x.pt_dung_han)}</td><td>${x.tre ? `<b style="color:#d64545">${x.tre}</b>` : 0}</td><td>${x.kh_dat}/${x.kh}</td><td>${x.nop}/${x.ngay_lam}</td><td>${pt(x.pt_nop)}</td><td>${x.tl}</td></tr>`).join('')}</tbody></table></div><p class="mut">${esc(r.gc)}</p></div>`;
+      <div class="panel"><div class="cuon"><table><thead><tr><th>Người</th><th>Việc giao</th><th>Xong</th><th>Đúng hạn</th><th>% đúng hạn</th><th>Đang trễ</th><th>Kế hoạch đạt</th><th>Nộp BC ngày</th><th>% nộp</th><th>BC tuần (đúng hạn / nộp / đến hạn)</th><th>BC tháng</th><th>Lượt trả lời</th></tr></thead><tbody>
+      ${r.dong.map((x) => `<tr><td><a href="#" data-nv="${esc(x.id)}"><b>${esc(x.ten)}</b></a><br><span class="mut">${esc(x.chuc_vu || '')}</span></td><td>${x.viec}</td><td>${x.xong}</td><td>${x.dung_han}</td><td>${pt(x.pt_dung_han)}</td><td>${x.tre ? `<b style="color:#d64545">${x.tre}</b>` : 0}</td><td>${x.kh_dat}/${x.kh}</td><td>${x.nop}/${x.ngay_lam}</td><td>${pt(x.pt_nop)}</td><td>${x.tuan ? `${x.tuan_dung} / ${x.tuan_nop} / ${x.tuan}` : '—'}</td><td>${x.thang_nop ? esc(x.thang_nop) : '—'}</td><td>${x.tl}</td></tr>`).join('')}</tbody></table></div><p class="mut">${esc(r.gc)}</p></div>`;
     $('#bcth').onchange = (e) => { BC_S.thang = e.target.value; manBCTong(body); };
     $('#bcve').onclick = () => { BC_S.xem = 'mot'; BC_S.nv = ''; manBC(body); };
     body.querySelectorAll('[data-nv]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); BC_S.xem = 'mot'; BC_S.nv = a.dataset.nv; manBC(body); }));
@@ -1364,3 +1370,82 @@ function veThieuMa(body, r, cu) {
   $('#tmtim').oninput = (e) => { TM_S.tim = e.target.value; ve(); };
   ve();
 }
+
+/* ---------- BÁO CÁO TUẦN / THÁNG (anh chốt 15/12): số máy tự điền + ô viết; tháng KD 10 mục ---------- */
+function tuanNay() { const d = new Date(homNay() + 'T00:00:00Z'), w = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() + 4 - w); const y0 = new Date(Date.UTC(d.getUTCFullYear(), 0, 1)); return d.getUTCFullYear() + '-W' + String(Math.ceil(((d - y0) / 864e5 + 1) / 7)).padStart(2, '0'); }
+function kyLui(kieu, ky, n) {
+  if (kieu === 'thang') { const d = new Date(Date.UTC(+ky.slice(0, 4), +ky.slice(5, 7) - 1 + n, 1)); return d.toISOString().slice(0, 7); }
+  const [y, w] = ky.split('-W').map(Number), j4 = new Date(Date.UTC(y, 0, 4)), t2 = new Date(j4); t2.setUTCDate(j4.getUTCDate() - ((j4.getUTCDay() || 7) - 1) + (w - 1 + n) * 7 + 3);
+  const y0 = new Date(Date.UTC(t2.getUTCFullYear(), 0, 1)); return t2.getUTCFullYear() + '-W' + String(Math.ceil(((t2 - y0) / 864e5 + 1) / 7)).padStart(2, '0');
+}
+async function manBCKy(body) {
+  const kieu = BC_S.loai, ky = kieu === 'tuan' ? (BC_S.kyT = BC_S.kyT || tuanNay()) : (BC_S.kyM = BC_S.kyM || homNay().slice(0, 7));
+  body.innerHTML = bcSeg() + '<div class="tai">Đang tải báo cáo' + (kieu === 'tuan' ? ' tuần' : ' tháng') + '…</div>';
+  await apiDem('bc_ky', { kieu, ky, nv_id: BC_S.nv }, (r, cu) => { if ($('#body') === body && BC_S.loai === kieu) veBCKy(body, r, cu); });
+}
+function bckGT(x) { return x.v == null ? '—' : x.k === 'tien' ? soVN(x.v) + ' đ' : typeof x.v === 'number' ? soVN(x.v) : esc(x.v); }
+function bckSoHTML(ds) { return `<div class="bks">${(ds || []).map((x) => `<div class="${x.canh ? 'canh' : ''}"><small>${esc(x.n)}</small><b>${bckGT(x)}</b>${x.mt != null ? `<span class="mut"> / ${x.k === 'tien' ? soVN(x.mt) + ' đ' : soVN(x.mt)}${x.pt != null ? ' · ' + x.pt + '%' : ''}</span>` : ''}</div>`).join('')}</div>`; }
+function bckBang(b) {
+  if (!b || !b.dong || !b.dong.length) return '';
+  const o = (v, j) => (b.cot[j] === '±%' ? (v == null ? '<td class="so mut">—</td>' : `<td class="so" style="color:${v < 0 ? '#d64545' : '#1e9e5a'}">${v > 0 ? '+' : ''}${v}%</td>`) : typeof v === 'number' ? `<td class="so">${soVN(v)}</td>` : `<td>${esc(v)}</td>`);
+  return `<details class="bkd"><summary>Xem danh sách (${b.dong.length})</summary><div class="cuon" style="max-height:360px"><table><thead><tr>${b.cot.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${b.dong.map((d) => `<tr>${d.map(o).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+}
+function veBCKy(body, r, cu) {
+  if (!r.ok) { body.innerHTML = bcSeg() + `<div class="panel bad">${esc(r.loi)}</div>`; return; }
+  const tuan = r.kieu === 'tuan', nay = homNay(), so = r.so || {}, n = r.nop, nhapK = 'bcnhap|' + r.ma + '|' + r.nguoi.id;
+  let nhap = {}; try { nhap = JSON.parse(localStorage.getItem(nhapK) || '{}'); } catch (e) {}
+  const gt = (k, sub) => { const v = nhap[k + '.' + sub]; if (v != null) return v; if (tuan) return (n && n[sub]) || ''; return (n && n.viet[k] && n.viet[k][sub]) || ''; };
+  const t2 = tuan ? kyThuHai(r.ky) : '';
+  const nhan = tuan ? `Tuần ${r.ky.slice(6)} (${ddmmJ(t2)} – ${ddmmJ(ngayCongJ(t2, 6))})` : `Tháng ${r.ky.slice(5)}/${r.ky.slice(0, 4)}`;
+  const tt = n ? `<span class="st ${n.tre ? 's3' : 's1'}">Đã nộp ${esc(n.luc.slice(11))} ${esc(ddmmJ(n.luc.slice(0, 10)))}${n.tre ? ' · trễ hạn' : ''}</span>` : `<span class="st ${r.han < nay ? 's3' : 's2'}">Chưa nộp · hạn ${esc(ddmmJ(r.han))}</span>`;
+  const o = (k, sub, nhanO, rows) => r.la_toi ? `<label>${nhanO}</label><textarea class="o bkn" data-k="${k}.${sub}" rows="${rows}">${esc(gt(k, sub))}</textarea>` : (gt(k, sub) ? `<div class="bkv"><b>${nhanO}:</b> ${esc(gt(k, sub)).replace(/\n/g, '<br>')}</div>` : '');
+  let than = '';
+  if (tuan) {
+    than = `<div class="panel"><h3>Số tuần (máy tự điền)</h3>${bckSoHTML(so.so)}${so.thieu ? `<p class="mut">❓ ${esc(so.thieu)}</p>` : ''}${so.loi_so ? `<p class="bad">${esc(so.loi_so)}</p>` : ''}</div>
+      <div class="panel">${o('', 'da_lam', 'Đã làm được *', 4)}${o('', 'vuong', 'Vướng mắc / cần hỗ trợ', 3)}${o('', 'mai', 'Kế hoạch tuần sau', 3)}${!r.la_toi && !n ? '<p class="mut">Chưa nộp.</p>' : ''}</div>`;
+  } else {
+    than = (r.mau || []).map((m, i) => { const d = (so.muc || {})[m.k] || {}; return `<div class="panel bkm"><h3>${i + 1}. ${esc(m.ten)}</h3>${bckSoHTML(d.so)}${bckBang(d.bang)}${d.gc ? `<p class="mut">${esc(d.gc)}</p>` : ''}
+      ${o(m.k, 'kq', 'Kết quả – nguyên nhân', 2)}${o(m.k, 'kh', 'Kế hoạch tháng sau', 2)}</div>`; }).join('') + (so.thieu ? `<p class="mut">❓ ${esc(so.thieu)}</p>` : '') + (so.loi_so ? `<p class="bad">${esc(so.loi_so)}</p>` : '');
+  }
+  body.innerHTML = `${bcSeg()}<div class="loc" style="margin-top:0"><h2 class="t" style="margin:0">Báo cáo ${tuan ? 'tuần' : 'tháng'}${r.la_toi ? '' : ' — ' + esc(r.nguoi.ten)}</h2><span class="sp"></span>
+      ${r.ql ? `<button class="btn nho" id="bctong">Bảng theo người</button>${r.la_toi ? '' : '<button class="btn nho" id="bctoi">Của tôi</button>'}` : ''}</div>
+    <div class="loc"><button class="btn nho" id="kylui">‹</button><b>${esc(nhan)}</b><button class="btn nho" id="kytoi" ${r.ky >= kyLui(r.kieu, tuan ? tuanNay() : nay.slice(0, 7), 1) ? 'disabled' : ''}>›</button><span class="sp"></span>${tt}</div>
+    <p class="mut">${esc(r.nguoi.ten)} · ${esc(r.nguoi.chuc_vu || '')}${cu ? ' · <span class="st s4">đang cập nhật…</span>' : ''} · số máy điền để tham khảo, anh/chị ghi nhận xét và kế hoạch của mình.</p>
+    <div class="panel bkh"><div class="loc" style="margin:0"><h3 style="margin:0">🎯 Kế hoạch ${tuan ? 'tuần' : 'tháng'} ${tuan ? esc(r.ky.slice(6)) : esc(r.ky.slice(5)) + '/' + esc(r.ky.slice(0, 4))}</h3><span class="sp"></span>${r.la_toi ? '<button class="btn nho p" id="khmoi">+ Mục tiêu</button>' : ''}</div>
+      ${(r.ke_hoach || []).length ? r.ke_hoach.map((k, i) => `<div class="bkhi"><b>${i + 1}. ${esc(k.muc_tieu)}</b>${k.chi_so_do ? `<span class="mut"> · đo: ${esc(k.chi_so_do)}</span>` : ''}${k.so_viec ? `<span class="mut"> · Sổ ngày ${k.so_xong}/${k.so_viec} việc xong</span>` : ''}
+        ${r.la_toi ? `<select class="o" data-khtt="${esc(k.ma)}" style="width:auto;margin:4px 0 0;min-height:34px">${['Đang làm', 'Đạt', 'Không đạt', 'Bỏ'].map((t) => `<option ${t === k.tt ? 'selected' : ''}>${t}</option>`).join('')}</select>` : `<span class="st ${k.tt === 'Đạt' ? 's1' : k.tt === 'Không đạt' ? 's3' : 's2'}">${esc(k.tt)}</span>`}</div>`).join('') : `<p class="mut">${r.la_toi ? 'Chưa có mục tiêu. Bấm "+ Mục tiêu" để lập kế hoạch' + (r.tuong_lai ? ' cho kỳ tới.' : '.') : 'Chưa lập kế hoạch.'}</p>`}
+      ${r.la_toi && !r.tuong_lai ? `<p class="mut">Lập trước kế hoạch kỳ sau: bấm › ở trên.</p>` : ''}</div>
+    ${r.tuong_lai ? '<p class="mut">Kỳ chưa tới — chỉ lập kế hoạch, báo cáo nộp khi kỳ diễn ra.</p>' : than}
+    ${r.la_toi && !r.tuong_lai ? `<div class="panel"><div class="hang" style="justify-content:flex-start"><label class="btn nho">📎 Đính kèm<input type="file" id="bktep" hidden></label><span class="mut" id="bktepn">${n && n.tep ? 'đã có: ' + esc(n.tep.ten) : ''}</span><span class="sp"></span><button class="btn p" id="bknop">${n ? 'Nộp lại (bản mới thay bản cũ)' : 'Nộp báo cáo ' + (tuan ? 'tuần' : 'tháng')}</button></div><p class="mut">Đang viết dở được lưu tạm trên máy này.</p></div>` : (n && n.tep ? `<div class="panel"><a href="#" data-tep="${esc(n.tep.id)}">📎 ${esc(n.tep.ten)}</a></div>` : '')}
+    <div class="panel"><h3>Trao đổi</h3>${(r.tl || []).map(bcTL).join('') || '<p class="mut">Chưa có trao đổi.</p>'}${bcO(r.ma + '|Báo cáo ' + (tuan ? 'tuần ' : 'tháng ') + r.ky)}</div>`;
+  const veLai = () => { donDemBC(); manBC(body); };
+  $('#kylui').onclick = () => { if (tuan) BC_S.kyT = kyLui('tuan', r.ky, -1); else BC_S.kyM = kyLui('thang', r.ky, -1); manBC(body); };
+  $('#kytoi').onclick = () => { if (tuan) BC_S.kyT = kyLui('tuan', r.ky, 1); else BC_S.kyM = kyLui('thang', r.ky, 1); manBC(body); };
+  if ($('#bctong')) $('#bctong').onclick = () => { BC_S.xem = 'tong'; manBC(body); };
+  if ($('#bctoi')) $('#bctoi').onclick = () => { BC_S.nv = ''; manBC(body); };
+  body.querySelectorAll('[data-tep]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); moTep(a.dataset.tep); }));
+  body.querySelectorAll('.bkn').forEach((t) => (t.oninput = () => { nhap[t.dataset.k] = t.value; localStorage.setItem(nhapK, JSON.stringify(nhap)); }));
+  ganBCO(body, veLai);
+  body.querySelectorAll('[data-khtt]').forEach((x) => (x.onchange = async () => { const k = await api('sua', { bang: 'ke_hoach_one', ma: x.dataset.khtt, moi: { trang_thai: x.value } }); bao(k.ok ? 'Đã lưu' : k.loi); if (k.ok) donDemBC(); }));
+  if ($('#khmoi')) $('#khmoi').onclick = () => {
+    hop(`<h3>Mục tiêu ${tuan ? 'tuần ' + esc(r.ky.slice(6)) : 'tháng ' + esc(r.ky.slice(5))}</h3><label>Mục tiêu *</label><input class="o" id="khmt" maxlength="300" placeholder="VD: Mở 5 điểm bán mới quận Cầu Giấy"><label>Đo bằng gì</label><input class="o" id="khdo" maxlength="200" placeholder="VD: 5 đợt mở, M0 ≥ 5 tr"><div class="loi" id="hl"></div><div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="hok">Lưu</button></div>`);
+    $('#hok').onclick = async () => { const mt = $('#khmt').value.trim(); if (!mt) return ($('#hl').textContent = 'Ghi mục tiêu.'); $('#hok').disabled = true;
+      const k = await api('ghi', { bang: 'ke_hoach_one', dong: { ky: tuan ? 'Tuần' : 'Tháng', ky_gia_tri: r.ky, muc_tieu: mt, chi_so_do: $('#khdo').value.trim() } });
+      if (!k.ok) { $('#hok').disabled = false; return ($('#hl').textContent = k.loi); } dongHop(); bao('Đã thêm mục tiêu'); veLai(); };
+  };
+  if ($('#bknop')) {
+    $('#bktep').onchange = () => ($('#bktepn').textContent = $('#bktep').files[0] ? $('#bktep').files[0].name : '');
+    $('#bknop').onclick = async (e) => {
+      const v = {}; body.querySelectorAll('.bkn').forEach((t) => { const [k, sub] = t.dataset.k.split('.'); (v[k] = v[k] || {})[sub] = t.value.trim(); });
+      const d = tuan ? { da_lam: v[''].da_lam, vuong: v[''].vuong, mai: v[''].mai } : { viet: v };
+      if (tuan && !d.da_lam) return bao('Ghi "Đã làm được" trước khi nộp.');
+      e.target.disabled = true; bao('Đang nộp…');
+      let tep = null; const f = $('#bktep').files[0]; if (f) { try { tep = await docTep(f); } catch (x) { e.target.disabled = false; return bao(x.message || 'Không đọc được file'); } }
+      const k = await api('bc_ky_gui', Object.assign({ kieu: r.kieu, ky: r.ky, tep }, d));
+      if (!k.ok) { e.target.disabled = false; return bao(k.loi); }
+      localStorage.removeItem(nhapK); bao('Đã nộp báo cáo ' + (tuan ? 'tuần' : 'tháng')); veLai();
+    };
+  }
+}
+function kyThuHai(ky) { const [y, w] = ky.split('-W').map(Number), j4 = new Date(Date.UTC(y, 0, 4)), t2 = new Date(j4); t2.setUTCDate(j4.getUTCDate() - ((j4.getUTCDay() || 7) - 1) + (w - 1) * 7); return t2.toISOString().slice(0, 10); }
+function ngayCongJ(d, n) { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }

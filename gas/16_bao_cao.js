@@ -65,7 +65,7 @@ function bcGui_(nv, p) {
   if (loai === 'ngay' && ng.id !== nv.id) return { ok: false, loi: 'Báo cáo cuối ngày chỉ người đó nộp.' };
   var nd = String(p.noi_dung || '').trim().slice(0, 3000), daLam = String(p.da_lam || '').trim().slice(0, 3000), vuong = String(p.vuong || '').trim().slice(0, 2000), mai = String(p.mai || '').trim().slice(0, 2000);
   if (!nd && !daLam && !p.tep) return { ok: false, loi: loai === 'ngay' ? 'Ghi "Đã làm" trước khi nộp.' : 'Nhập nội dung hoặc chọn file.' };
-  if (loai === 'tl' && !/^[VKSNG]:/.test(String(p.ma_viec || ''))) return { ok: false, loi: 'Thiếu việc.' };
+  if (loai === 'tl' && !/^[VKSNGWM]:/.test(String(p.ma_viec || ''))) return { ok: false, loi: 'Thiếu việc.' };
   var tep = null;
   if (p.tep) { tep = bcLuuTep_(p.tep, ng); if (!tep.ok) return tep; }
   var ngay = loai === 'ngay' ? (ngayISO_(p.ngay) || homNay_()) : homNay_();
@@ -131,12 +131,20 @@ function bcTong_(nv, p) {
     var cua = bc.filter(function (r) { return r.nv_id === x.id; });
     var ngayNop = {}; cua.forEach(function (r) { if (r.loai === 'ngay') ngayNop[ngayISO_(r.ngay)] = 1; });
     var soNop = ngayLam.filter(function (d) { return ngayNop[d]; }).length;
+    var kyNop = {}; docBangSheet_('NT7', 'bao_cao_one').forEach(function (r) { if (r.nv_id === x.id && (r.loai === 'tuan' || r.loai === 'thang')) kyNop[r.ma_viec] = String(r.ngay).slice(0, 10); });
+    var tuans = bctTuan_(thang), tNop = tuans.filter(function (w) { return kyNop['W:' + w]; }), tDung = tNop.filter(function (w) { return kyNop['W:' + w] <= bckHan_('tuan', w); });
     return { id: x.id, ten: x.ten || x.ten_goi, chuc_vu: x.chuc_vu, viec: v.length, xong: xong.length, dung_han: dungHan.length, tre: tre.length, kh: k.length, kh_dat: kDat.length,
       nop: soNop, ngay_lam: ngayLam.length, tl: cua.filter(function (r) { return r.loai === 'tl' && (r.nguoi === x.ten || r.nguoi === x.ten_goi); }).length,
-      pt_dung_han: v.length ? Math.round(dungHan.length * 100 / v.length) : null, pt_nop: ngayLam.length ? Math.round(soNop * 100 / ngayLam.length) : null };
+      pt_dung_han: v.length ? Math.round(dungHan.length * 100 / v.length) : null, pt_nop: ngayLam.length ? Math.round(soNop * 100 / ngayLam.length) : null,
+      tuan: tuans.length, tuan_nop: tNop.length, tuan_dung: tDung.length, thang_nop: kyNop['M:' + thang] ? (kyNop['M:' + thang] <= bckHan_('thang', thang) ? 'đúng hạn' : 'trễ') : '' };
   });
   return { ok: true, thang: thang, ngay_lam: ngayLam.length, dong: dong,
     gc: 'Việc giao tính theo HẠN trong tháng (One + hệ cũ, bỏ việc hủy). Đúng hạn = báo xong không muộn hơn hạn (việc hệ cũ không có giờ xong → tính đúng hạn khi đã xong). Ngày làm = T2–T7 đã qua trong tháng. Chưa có mức thưởng / phạt — anh chốt sau.' };
+}
+/** Các tuần (thứ Năm thuộc tháng) đã đến hạn (Thứ 7 ≤ hôm nay) và áp dụng từ BCK.TU. */
+function bctTuan_(thang) {
+  var ra = [], nay = homNay_(); for (var d = thang + '-01'; d.slice(0, 7) === thang; d = ngayCong_(d, 1)) { var w = tuanISO_(d); if (ra.indexOf(w) < 0 && tuanThang_(w) === thang) { var h = bckHan_('tuan', w); if (h >= BCK.TU && h <= nay) ra.push(w); } }
+  return ra;
 }
 function tuanThang_(tuan) { // 'YYYY-Www' → tháng của ngày thứ Năm tuần đó
   var m = String(tuan).match(/^(\d{4})-W(\d{2})$/); if (!m) return '';
