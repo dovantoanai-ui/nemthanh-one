@@ -47,6 +47,13 @@ function xuLy_(p) {
       if (coQuyenPB_(nv, 'dieu-hanh') || (nv.vai === 'ql' && coQuyenPB_(nv, 'kinh-doanh'))) return dsMoMoi_(p.thang);
       if (coQuyenPB_(nv, 'kinh-doanh')) return dsMoMoi_(p.thang, nv);
       return { ok: false, loi: 'Không có quyền.' };
+    case 'tb_ds': return tbDs_(nv);
+    case 'tb_gui': return tbGui_(nv, p);
+    case 'tb_doc': return tbDoc_(nv, p);
+    case 'bc_xem': return bcXem_(nv, p);
+    case 'bc_gui': return bcGui_(nv, p);
+    case 'bc_tep': return bcTep_(nv, p);
+    case 'bc_tong': return bcTong_(nv, p);
     case 'ld_goi_y': return ldGoiY_(nv, p);
     case 'ban_do_ch': return banDoCH_(nv);
     case 'ghim_toa_do': return ghimToaDo_(nv, p);
