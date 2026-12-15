@@ -166,3 +166,7 @@ tr.vhk td{background:#eaf5ee;font-weight:700}
 html,body{overflow-x:hidden;max-width:100%}input,select,textarea{font-size:16px!important}
 html,body,button,a,input,select,textarea,label{touch-action:manipulation}
 .cc4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}.cc4 b{display:block;font-size:22px}.cc4 b.warn{color:#d64545}.cc4 small{color:var(--mute);font-size:12px}
+.tabs{gap:5px;padding:7px 10px}.tabs button{padding:5px 11px;min-height:32px;font-size:13px}.tabs .them{background:#fff;border:1px solid var(--line);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tabs .them.on{background:var(--g6);color:#fff;border-color:var(--g6)}
+.tabsx{display:flex;flex-wrap:wrap;gap:5px;padding:8px 10px;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 6px 14px rgba(0,0,0,.06)}.tabsx[hidden]{display:none}.tabsx button{background:var(--bg);border:0;border-radius:99px;padding:5px 11px;min-height:32px;font-size:13px;font-weight:600}.tabsx button.on{background:var(--g6);color:#fff}
+@media (min-width:761px){.tabsx{display:none!important}}
+.side .sthem{color:var(--mute);font-size:13px}.side .sx[hidden]{display:none}

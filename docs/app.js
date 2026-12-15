@@ -220,14 +220,19 @@ const vaiTen = (v) => ({ chu: 'Chủ', ql: 'Quản lý', nv: 'Nhân viên' }[v] 
 function moPB(id) {
   S.dang = id; S.man = 0;
   const p = S.pb.find((x) => x.id === id) || { ten: id };
-  const menu = (MENU[id] || []).filter((m) => !m[3] || S.toi.vai === 'chu');
+  const goc = (MENU[id] || []).filter((m) => !m[3] || S.toi.vai === 'chu');
+  // 5 mục hay dùng lên đầu (anh chốt 15/12): Tổng quan · Báo cáo · Chấm công · KPI · Lương; còn lại gom vào "Thêm ▾"
+  const chinh = []; ['tong_quan', 'hom_nay', 'bc', 'cham_cong', 'kpi', 'luong'].forEach((k) => { const m = goc.find((x) => x[1] === k && !chinh.includes(x)); if (m) chinh.push(m); });
+  const menu = chinh.concat(goc.filter((m) => !chinh.includes(m))); S.nChinh = chinh.length;
+  const nutM = (m, i) => `<button data-i="${i}">${esc(m[0] === 'Chấm công & bảng công' ? 'Chấm công' : m[0] === 'KPI của tôi' ? 'KPI' : m[0])}${m[1] === 'viec_toi' ? ` <b class="vmoi bad-n" ${S.viecMoi ? '' : 'hidden'}>${S.viecMoi || ''}</b>` : ''}</button>`;
   const nhieu = S.toi.vai === 'chu' || S.toi.phong_ban.length > 1;
   $('#app').innerHTML = `<div class="sh"><nav class="side"><div class="logo"><i>NT</i>NemThanh One</div><h4>${esc(p.ten)}</h4>
-      ${menu.map((m, i) => `<button data-i="${i}">${esc(m[0])}${m[1] === 'viec_toi' ? ` <b class="vmoi bad-n" ${S.viecMoi ? '' : 'hidden'}>${S.viecMoi || ''}</b>` : ''}</button>`).join('')}
+      ${chinh.map(nutM).join('')}${menu.length > chinh.length ? `<button class="sthem" onclick="this.classList.toggle('mo');this.nextElementSibling.hidden=!this.nextElementSibling.hidden">Mục khác (${menu.length - chinh.length}) ▾</button><div class="sx" hidden>${menu.slice(chinh.length).map((m, j) => nutM(m, j + chinh.length)).join('')}</div>` : ''}
       <h4>Tài khoản</h4><button onclick="doiPin()">Đổi PIN</button><button onclick="thoat()">Thoát</button></nav>
     <div class="main"><div class="top">${nhieu ? '<button class="btn" onclick="batDau()">← Phòng ban</button>' : ''}<span class="pill">${esc(p.ten)}</span><span class="sp"></span>
       ${nutXemThay('btn')}${chuong('btn')}<span class="mut">${esc(S.toi.ten_goi)} · ${esc(vaiTen(S.toi.vai))}</span><a class="btn" href="${BAN_CU}" target="_blank" rel="noopener">Mở bản cũ</a></div>
-      <div class="tabs">${menu.map((m, i) => `<button data-i="${i}">${esc(m[0])}</button>`).join('')}</div>
+      <div class="tabs">${chinh.map(nutM).join('')}${menu.length > chinh.length ? `<button class="them" onclick="const x=document.querySelector('.tabsx');x.hidden=!x.hidden">Thêm ▾</button>` : ''}</div>
+      <div class="tabsx" hidden>${menu.slice(chinh.length).map((m, j) => nutM(m, j + chinh.length)).join('')}</div>
       <div class="body" id="body"></div></div></div>`;
   document.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => chonMan(menu, Number(b.dataset.i))));
   chonMan(menu, 0);
@@ -235,6 +240,9 @@ function moPB(id) {
 function chonMan(menu, i) {
   S.man = i;
   document.querySelectorAll('[data-i]').forEach((b) => b.classList.toggle('on', Number(b.dataset.i) === i));
+  const th = document.querySelector('.tabs .them'); if (th) { th.classList.toggle('on', i >= S.nChinh); th.textContent = (i >= S.nChinh ? menu[i][0] : 'Thêm') + ' ▾'; }
+  const tx = document.querySelector('.tabsx'); if (tx) tx.hidden = true;
+  const sx = document.querySelector('.side .sx'); if (sx && i >= S.nChinh) { sx.hidden = false; }
   const m = menu[i]; const body = $('#body');
   body.innerHTML = '<div class="tai">Đang tải…</div>';
   if (m[1] === 'hom_nay') return manHomNay(body);
