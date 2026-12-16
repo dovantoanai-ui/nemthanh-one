@@ -92,3 +92,13 @@ function viecCuSua_(nv, p) {
     return { ok: true, so: so, loi_mot: loi };
   } finally { lock.releaseLock(); }
 }
+
+/** Mở file đính kèm của việc: người giao, người nhận, Giám đốc (V-261216-13). */
+function viecTep_(nv, p) {
+  var r = docBang_('NT7', 'viec_one').filter(function (x) { return x.tep_id && x.tep_id === p.id; })[0];
+  if (!r) return { ok: false, loi: 'Không thấy file.' };
+  if (!laNguoiGiao_(nv, r) && !khopNguoi_(r.nguoi_nhan, nv)) return { ok: false, loi: 'Không có quyền xem file này.' };
+  var b = DriveApp.getFileById(r.tep_id).getBlob();
+  if (b.getBytes().length > BC.TEP_TOI_DA) return { ok: false, loi: 'File lớn quá, mở trên Drive.' };
+  return { ok: true, ten: r.tep_ten, mime: b.getContentType(), b64: Utilities.base64Encode(b.getBytes()) };
+}

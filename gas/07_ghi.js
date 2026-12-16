@@ -4,7 +4,7 @@
  */
 var GHI = {
   viec_one: { so: 'NT7', tab: 'viec_one', pb: ['dieu-hanh'], vai: ['chu', 'ql'], tienTo: 'VO',
-    cot: ['ma', 'tao_luc', 'nguoi_tao', 'khoi', 'bo_phan', 'nguoi_nhan', 'viec', 'bat_dau', 'han', 'trang_thai', 'uu_tien', 'nguon', 'ghi_chu', 'sua_luc', 'sua_boi', 'nhan_luc', 'xong_luc'],
+    cot: ['ma', 'tao_luc', 'nguoi_tao', 'khoi', 'bo_phan', 'nguoi_nhan', 'viec', 'bat_dau', 'han', 'trang_thai', 'uu_tien', 'nguon', 'ghi_chu', 'sua_luc', 'sua_boi', 'nhan_luc', 'xong_luc', 'tep_ten', 'tep_id', 'tep_mime'],
     nhap: { viec: 'chu', nguoi_nhan: 'chu', khoi: ['Sản xuất', 'Vận hành', 'Kinh doanh', 'Khác'], bat_dau: 'ngay?', han: 'ngay', uu_tien: ['Thường', 'Gấp'], ghi_chu: 'chu?', bo_phan: 'chu?' },
     sua: { trang_thai: ['Chờ nhận', 'Đang làm', 'Xin gia hạn', 'Chờ duyệt', 'Hoàn thành', 'Đã hủy'], bat_dau: 'ngay?', han: 'ngay', ghi_chu: 'chu?', nguoi_nhan: 'chu' },
     choNguoiNhan: ['trang_thai', 'ghi_chu'], // người nhận (mọi phòng) đổi được trạng thái + ghi chú việc của mình
@@ -147,9 +147,13 @@ function giaBan_(cuaHang, sp) {
 }
 /** Danh sách cho ô chọn (SP từ MasterData, người từ nhân viên). */
 function dsChon_() {
-  var kd = 'ds_chon|' + demBan_('NT1.san_pham') + '|' + demBan_('NT1.nhan_vien') + '|' + demBan_('NT1.cua_hang'), dem = demLay_(kd); if (dem) return dem;
+  var kd = 'ds_chon2|' + demBan_('NT1.san_pham') + '|' + demBan_('NT1.nhan_vien') + '|' + demBan_('NT1.cua_hang'), dem = demLay_(kd); if (dem) return dem;
   var kq = { ok: true, san_pham: dsSanPham_(), cua_hang: dsCuaHang_(),
-    nguoi: docBang_('NT1', 'nhan_vien').filter(function (x) { return x.trang_thai !== 'nghi'; }).map(function (x) { return x.ten_goi || x.ten; }).sort() };
+    nguoi: docBang_('NT1', 'nhan_vien').filter(function (x) { return x.trang_thai !== 'nghi'; }).map(function (x) { return x.ten_goi || x.ten; }).sort(),
+    // Giao việc (V-261216-13): họ tên + chức vụ + khối + phòng ban để chọn người nhận và tự điền phòng
+    nguoi_ct: docBang_('NT1', 'nhan_vien').filter(function (x) { return x.trang_thai !== 'nghi' && x.chuc_vu !== 'Nghỉ việc'; })
+      .map(function (x) { return { g: x.ten_goi || x.ten, ten: x.ten || x.ten_goi, cv: x.chuc_vu || '', khoi: x.khoi || '', pb: String(x.phong_ban || '').split(/[,;]\s*/).filter(String) }; }),
+    phong_ban: docPB_().map(function (b) { return { id: b.id, ten: b.ten }; }) };
   demGhi_(kd, kq, 21600);
   return kq;
 }
@@ -175,6 +179,7 @@ function ghiMoi_(nv, p) {
     if (!cacDong.length) return { ok: false, loi: 'Chưa có dòng sản phẩm nào.' };
     if (cacDong.length > 60) return { ok: false, loi: 'Tối đa 60 dòng / phiếu.' };
   }
+  if (p.bang === 'viec_one' && p.tep && p.tep.b64) { var tp = bcLuuTep_(p.tep, nv); if (!tp.ok) return tp; o.tep_ten = tp.ten; o.tep_id = tp.id; o.tep_mime = tp.mime; } // file đính kèm khi giao việc (V-261216-13)
   if (p.bang === 'quyet_de_xuat' && !docBang_('NT7', 'de_xuat').some(function (r) { return r.ma === o.de_xuat_ma; })) return { ok: false, loi: 'Không thấy đề xuất ' + o.de_xuat_ma };
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {

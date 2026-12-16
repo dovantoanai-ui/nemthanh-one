@@ -82,6 +82,7 @@ function xuLy_(p) {
     case 'ky_luat': return kyLuat_(nv, p);
     case 'viec_trang': return viecTrang_(nv);
     case 'viec_cu_sua': return viecCuSua_(nv, p);
+    case 'viec_tep': return viecTep_(nv, p);
     case 'hom_nay': if (!coQuyenPB_(nv, 'dieu-hanh')) return { ok: false, loi: 'Không có quyền.' }; return homNayDH_(nv);
   }
   if (nv.vai !== 'chu') return { ok: false, loi: 'Chỉ Chủ được sửa Danh mục.' };
