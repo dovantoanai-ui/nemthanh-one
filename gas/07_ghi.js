@@ -6,8 +6,9 @@ var GHI = {
   viec_one: { so: 'NT7', tab: 'viec_one', pb: ['dieu-hanh'], vai: ['chu', 'ql'], tienTo: 'VO',
     cot: ['ma', 'tao_luc', 'nguoi_tao', 'khoi', 'bo_phan', 'nguoi_nhan', 'viec', 'bat_dau', 'han', 'trang_thai', 'uu_tien', 'nguon', 'ghi_chu', 'sua_luc', 'sua_boi', 'nhan_luc', 'xong_luc'],
     nhap: { viec: 'chu', nguoi_nhan: 'chu', khoi: ['Sản xuất', 'Vận hành', 'Kinh doanh', 'Khác'], bat_dau: 'ngay?', han: 'ngay', uu_tien: ['Thường', 'Gấp'], ghi_chu: 'chu?', bo_phan: 'chu?' },
-    sua: { trang_thai: ['Chờ nhận', 'Đang làm', 'Xin gia hạn', 'Hoàn thành', 'Đã hủy'], bat_dau: 'ngay?', han: 'ngay', ghi_chu: 'chu?', nguoi_nhan: 'chu' },
+    sua: { trang_thai: ['Chờ nhận', 'Đang làm', 'Xin gia hạn', 'Chờ duyệt', 'Hoàn thành', 'Đã hủy'], bat_dau: 'ngay?', han: 'ngay', ghi_chu: 'chu?', nguoi_nhan: 'chu' },
     choNguoiNhan: ['trang_thai', 'ghi_chu'], // người nhận (mọi phòng) đổi được trạng thái + ghi chú việc của mình
+    kiemSua: function (nv, cu, moi) { return viecKiemSua_(nv, cu, moi); }, // quyền theo người giao việc (25_viec.js, V-261216-10)
     mac_dinh: { trang_thai: 'Chờ nhận', nguon: 'one', uu_tien: 'Thường', khoi: 'Khác' } },
   quyet_de_xuat: { so: 'NT7', tab: 'quyet_de_xuat_one', pb: ['dieu-hanh'], vai: ['chu'], tienTo: 'QD',
     cot: ['ma', 'tao_luc', 'nguoi_tao', 'de_xuat_ma', 'quyet', 'ghi_chu'],

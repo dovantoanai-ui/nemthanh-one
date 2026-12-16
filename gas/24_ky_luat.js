@@ -15,8 +15,8 @@ function klMoc_(cu, moi, row, h) {
   var lay = function (k) { var i = h.indexOf(k); return i >= 0 ? String(row[i] || '') : ''; };
   var tt = bo_dau_(moi.trang_thai), luc = bayGio_();
   if (!/cho nhan|huy/.test(tt) && !lay('nhan_luc')) dat('nhan_luc', luc);
-  if (/hoan thanh/.test(tt)) { if (!bcLaXong_(cu.trang_thai) || !lay('xong_luc')) dat('xong_luc', luc); }
-  else dat('xong_luc', ''); // mở lại → tính theo lần Hoàn thành sau
+  if (/hoan thanh|cho duyet/.test(tt)) { if (!lay('xong_luc')) dat('xong_luc', luc); } // giờ xong = lúc NV Báo xong (người giao duyệt chậm không tính cho NV)
+  else dat('xong_luc', ''); // mở lại / làm lại → tính theo lần báo xong sau
 }
 
 function klNgay_(s) { var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/); return m ? new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)) : null; }
@@ -45,7 +45,7 @@ function klViec_(r, now) {
   var hanNhan = klCongGio_(tao, KL.GIO_NHAN), nhan = klNgay_(r.nhan_luc), xong = bcLaXong_(r.trang_thai), xongLuc = klNgay_(r.xong_luc);
   if (!nhan && !/cho nhan/.test(bo_dau_(r.trang_thai))) nhan = klNgay_(r.sua_luc); // đã đổi trạng thái trước khi có cột giờ nhận
   var nayS = Utilities.formatDate(now, ONE_TZ_(), 'yyyy-MM-dd'), han = ngayISO_(r.han);
-  var den = xong ? (xongLuc ? Utilities.formatDate(xongLuc, ONE_TZ_(), 'yyyy-MM-dd') : String(r.sua_luc || '').slice(0, 10) || nayS) : nayS;
+  var den = xongLuc ? Utilities.formatDate(xongLuc, ONE_TZ_(), 'yyyy-MM-dd') : xong ? (String(r.sua_luc || '').slice(0, 10) || nayS) : nayS;
   return {
     han_nhan: klChuoi_(hanNhan),
     tre_nhan: nhan ? nhan > hanNhan : now > hanNhan, // chưa nhận mà quá hạn cũng tính
