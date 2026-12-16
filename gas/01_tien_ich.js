@@ -85,6 +85,7 @@ function docBang_(soMa, ten) {
     if (!dem) { dem = docBangSheet_(soMa, ten); demGhi_(kd, dem, 21600); }
     return (_bangNho[k] = dem);
   }
+  if (k === 'NT7.viec') return viecCuPhu_(docBangSheet_(soMa, ten)); // việc hệ cũ + thay đổi làm trên One (25_viec.js)
   return docBangSheet_(soMa, ten);
 }
 function docBangSheet_(soMa, ten) {

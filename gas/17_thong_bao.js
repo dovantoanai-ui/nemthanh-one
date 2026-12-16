@@ -82,7 +82,7 @@ function tbCaNhan_(nv) {
   docBang_('NT7', 'viec_one').concat(docBang_('NT7', 'viec')).forEach(function (r) {
     if (/huy/.test(bo_dau_(r.trang_thai)) || bcLaXong_(r.trang_thai)) return;
     if (/cho duyet/.test(bo_dau_(r.trang_thai))) { // NV đã báo xong → nhắc người giao xác nhận
-      if (String(r.ma || '').indexOf('VO') === 0 && (r.nguoi_tao === (nv.ten_goi || nv.ten) || khopNguoi_(r.nguoi_tao, nv)))
+      if ((r.nguoi_tao === (nv.ten_goi || nv.ten) || khopNguoi_(r.nguoi_tao, nv)))
         ds.push({ loai: 'viec', can: true, td: '✅ Chờ xác nhận hoàn thành: ' + r.viec, nd: (r.nguoi_nhan || '—') + ' đã báo xong. Bấm Xác nhận hoàn thành / Làm lại ở mục Việc.' });
       return;
     }

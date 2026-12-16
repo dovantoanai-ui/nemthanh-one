@@ -23,7 +23,7 @@ function viecTrang_(nv) {
   var gan = function (r, nguon) {
     var x = Object.assign({}, r); x._nguon = nguon;
     x.toi_nhan = khopNguoi_(r.nguoi_nhan, nv); x.toi_giao = r.nguoi_tao === (nv.ten_goi || nv.ten) || khopNguoi_(r.nguoi_tao, nv);
-    if (nguon === 'One') { x.quyen_giao = chu || x.toi_giao; x.quyen_nhan = x.toi_nhan; }
+    x.quyen_giao = chu || x.toi_giao; x.quyen_nhan = x.toi_nhan; // hệ cũ cũng thao tác được (ghi viec_cu_one)
     return x;
   };
   var ds = docBang_('NT7', 'viec_one').map(function (r) { return gan(r, 'One'); })
@@ -35,4 +35,60 @@ function viecTrang_(nv) {
     });
   ds.sort(function (a, b) { var p = String(a.tao_luc || ''), q = String(b.tao_luc || ''); return p < q ? 1 : p > q ? -1 : 0; });
   return { ok: true, chu: chu, dong: ds.slice(0, 600) };
+}
+
+/* ---------- Việc HỆ CŨ điều chỉnh trên One (anh duyệt 16/12, V-261216-12) ----------
+ * Trạng thái / hạn / người nhận / ghi chú mới ghi vào NT7.viec_cu_one (1 dòng / mã việc) và PHỦ lên bảng viec khi đọc.
+ * Sheet và bot Telegram cũ KHÔNG bị sửa. Quyền giống việc One (viecKiemSua_); Chủ đóng được hàng loạt. */
+var VIEC_CU_COT = ['ma', 'trang_thai', 'han', 'nguoi_nhan', 'ghi_chu', 'nhan_luc', 'xong_luc', 'sua_luc', 'sua_boi'];
+var VIEC_CU_PHU = ['trang_thai', 'han', 'nguoi_nhan', 'ghi_chu', 'nhan_luc', 'xong_luc'];
+
+/** Gọi từ docBang_('NT7','viec'): phủ thay đổi làm trên One lên việc hệ cũ. */
+function viecCuPhu_(ds) {
+  var ph = {}; docBangSheet_('NT7', 'viec_cu_one').forEach(function (r) { if (r.ma) ph[r.ma] = r; });
+  if (!Object.keys(ph).length) return ds;
+  return ds.map(function (r) {
+    var o = ph[r.ma]; if (!o) return r;
+    var x = Object.assign({}, r);
+    VIEC_CU_PHU.forEach(function (k) { if (o[k] !== '' && o[k] != null) x[k] = o[k]; });
+    x.sua_one = String(o.sua_boi || '') + ' ' + String(o.sua_luc || '').replace('T', ' ').slice(0, 16);
+    return x;
+  });
+}
+
+/** {ma: 'V…' | ['V…',…] (nhiều mã: chỉ Chủ), moi: {trang_thai?, han?, nguoi_nhan?, ghi_chu?}} */
+function viecCuSua_(nv, p) {
+  var mas = [].concat(p.ma || []).map(String).filter(String).slice(0, 300);
+  if (!mas.length) return { ok: false, loi: 'Chưa chọn việc.' };
+  if (mas.length > 1 && nv.vai !== 'chu') return { ok: false, loi: 'Chỉ Giám đốc được đóng hàng loạt.' };
+  var g = GHI.viec_one, moi = {};
+  try { Object.keys(p.moi || {}).forEach(function (k) { if (VIEC_CU_PHU.slice(0, 4).indexOf(k) < 0) throw new Error('Không sửa được cột ' + k); moi[k] = kiemGT_(k, g.sua[k], p.moi[k]); }); }
+  catch (e) { return { ok: false, loi: e.message }; }
+  if (!Object.keys(moi).length) return { ok: false, loi: 'Không có gì để sửa.' };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var goc = {}; docBang_('NT7', 'viec').forEach(function (r) { goc[r.ma] = r; }); // đã phủ thay đổi cũ
+    var sh = tabMoi_('NT7', 'viec_cu_one');
+    if (sh.getLastRow() === 0) { sh.appendRow(VIEC_CU_COT); sh.getRange(1, 1, sh.getMaxRows(), VIEC_CU_COT.length).setNumberFormat('@'); }
+    var v = sh.getDataRange().getValues(), h = v[0], vt = {};
+    for (var i = 1; i < v.length; i++) vt[String(v[i][0])] = i;
+    var so = 0, loi = [], them = [];
+    mas.forEach(function (ma) {
+      var cu = goc[ma]; if (!cu) { loi.push(ma + ': không thấy việc'); return; }
+      var lk = viecKiemSua_(nv, cu, moi); if (lk) { loi.push((mas.length > 1 ? ma + ': ' : '') + lk); return; }
+      var row = vt[ma] != null ? v[vt[ma]].slice() : h.map(function (c) { return c === 'ma' ? ma : ''; });
+      Object.keys(moi).forEach(function (k) { row[h.indexOf(k)] = String(moi[k]); });
+      if (moi.trang_thai != null) {
+        if (!row[h.indexOf('nhan_luc')] && cu.nhan_luc) row[h.indexOf('nhan_luc')] = String(cu.nhan_luc);
+        klMoc_(cu, moi, row, h);
+      }
+      row[h.indexOf('sua_luc')] = bayGio_(); row[h.indexOf('sua_boi')] = nv.ten_goi || nv.ten;
+      if (vt[ma] != null) sh.getRange(vt[ma] + 1, 1, 1, row.length).setValues([row]); else them.push(row);
+      so++;
+    });
+    if (them.length) sh.getRange(sh.getLastRow() + 1, 1, them.length, h.length).setValues(them);
+    if (so) { demMoi_('NT7.viec'); nhatKy_(nv.id, 'sua_viec_cu', 'viec_cu_one', mas.slice(0, 20).join(','), null, moi); }
+    if (!so) return { ok: false, loi: loi[0] || 'Không sửa được.' };
+    return { ok: true, so: so, loi_mot: loi };
+  } finally { lock.releaseLock(); }
 }

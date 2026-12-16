@@ -635,21 +635,25 @@ function veViec(body, r, cu) {
     const m = esc(d.ma), b = (cls, act, ten) => `<button class="btn nho ${cls}" data-act="${act}" data-m="${m}">${ten}</button>`;
     const ph = d.toi_nhan ? `<button class="btn nho" data-ph="${m}" data-ten="${esc(d.viec)}">Phản hồi</button>` : '';
     let nut = '';
-    if (d._nguon !== 'One') nut = ph + '<span class="mut">Việc hệ cũ — thao tác trên Telegram / app cũ.</span>';
-    else {
+    {
       if (d.quyen_nhan && !dg) nut += /Chờ nhận/.test(d.trang_thai) ? b('p', 'nhan', 'Nhận việc')
         : d.quyen_giao ? '' : duyet ? '<span class="mut">Đã báo xong — chờ người giao xác nhận.</span>' : b('p', 'baoxong', 'Báo xong') + b('', 'giahan', 'Xin gia hạn');
       nut += ph;
       if (d.quyen_giao) nut += dg ? b('', 'molai', 'Mở lại') : b('p', 'xong', 'Xác nhận hoàn thành') + (duyet ? b('', 'lamlai', 'Làm lại') : '') + b('', 'bosung', 'Bổ sung') + b('bad', 'huy', 'Hủy việc');
     }
     const st = /Hoàn thành|Xong/i.test(d.trang_thai) ? 's1' : dg || duyet ? 's4' : tre ? 's3' : 's2';
-    return `<div class="panel"><div class="loc" style="margin:0 0 6px"><b>${esc(d.viec)}</b><span class="sp"></span><span class="st ${st}">${esc(d.trang_thai)}${tre ? ` · trễ ${ngTre} ngày` : ''}</span></div>
-      <p class="mut">${esc(d.nguoi_tao || '—')} giao → ${esc(d.nguoi_nhan || '—')}${han ? ' · hạn ' + esc(ddmmJ(han)) : ''}${d.uu_tien === 'Gấp' ? ' · <b>GẤP</b>' : ''}${d._nguon !== 'One' ? ' · hệ cũ' : ''}</p>${d.ghi_chu ? `<p style="white-space:pre-line">${esc(d.ghi_chu)}</p>` : ''}<div class="hang" style="justify-content:flex-start;flex-wrap:wrap">${nut}</div></div>`;
+    const tich = VIEC_S.chon && d._nguon !== 'One' && !dg ? `<input type="checkbox" data-chon="${m}" ${VIEC_S.chon.has(d.ma) ? 'checked' : ''} style="width:20px;height:20px;margin-right:8px">` : '';
+    return `<div class="panel"><div class="loc" style="margin:0 0 6px">${tich}<b>${esc(d.viec)}</b><span class="sp"></span><span class="st ${st}">${esc(d.trang_thai)}${tre ? ` · trễ ${ngTre} ngày` : ''}</span></div>
+      <p class="mut">${esc(d.nguoi_tao || '—')} giao → ${esc(d.nguoi_nhan || '—')}${han ? ' · hạn ' + esc(ddmmJ(han)) : ''}${d.uu_tien === 'Gấp' ? ' · <b>GẤP</b>' : ''}${d._nguon !== 'One' ? ` · hệ cũ${d.sua_one ? ' · sửa trên One: ' + esc(d.sua_one) : ''}` : ''}</p>${d.ghi_chu ? `<p style="white-space:pre-line">${esc(d.ghi_chu)}</p>` : ''}<div class="hang" style="justify-content:flex-start;flex-wrap:wrap">${nut}</div></div>`;
   };
-  ds.innerHTML = `${cu ? '<p class="mut">đang cập nhật…</p>' : ''}${mo.length ? mo.map(the).join('') : '<div class="panel trong">Không có việc đang mở.</div>'}${dong.length ? `<h3 class="t">Đã đóng gần đây</h3>${dong.map(the).join('')}` : ''}`;
+  const coCu = r.chu && mo.some((d) => d._nguon !== 'One');
+  const thanh = !coCu ? '' : VIEC_S.chon ? `<div class="panel" style="position:sticky;top:0;z-index:5"><b>Đã chọn ${VIEC_S.chon.size} việc hệ cũ</b> <button class="btn nho" id="vctat">Chọn hết việc cũ đang hiện</button><div class="hang" style="justify-content:flex-start;flex-wrap:wrap;margin-top:6px"><button class="btn nho p" data-hl="Hoàn thành">Đánh dấu Hoàn thành</button><button class="btn nho bad" data-hl="Đã hủy">Hủy các việc này</button><button class="btn nho" id="vcthoi">Thôi</button></div><p class="mut">Chỉ đổi trên One — Sheet / bot Telegram cũ không đổi.</p></div>`
+    : '<p><button class="btn nho" id="vcmo">☑ Đóng hàng loạt việc hệ cũ</button></p>';
+  ds.innerHTML = `${cu ? '<p class="mut">đang cập nhật…</p>' : ''}${thanh}${mo.length ? mo.map(the).join('') : '<div class="panel trong">Không có việc đang mở.</div>'}${dong.length ? `<h3 class="t">Đã đóng gần đây</h3>${dong.map(the).join('')}` : ''}`;
   const sua = async (ma, moi, btn) => {
     if (btn) btn.disabled = true; bao('Đang lưu…');
-    const k = await api('sua', { bang: 'viec_one', ma, moi });
+    const d0 = r.dong.find((x) => x.ma === ma), cuL = d0 && d0._nguon !== 'One';
+    const k = cuL ? await api('viec_cu_sua', { ma, moi }) : await api('sua', { bang: 'viec_one', ma, moi });
     if (!k.ok) { if (btn) btn.disabled = false; return bao(k.loi); }
     bao('Đã cập nhật'); S.viecMoi = null; localStorage.removeItem('one_dem|' + S.toi.id + '|viec_trang|{}'); manViecToi(body);
   };
@@ -660,7 +664,7 @@ function veViec(body, r, cu) {
     bt.disabled = false; bao(k.ok ? 'Đã gửi phản hồi (xem trong mục Báo cáo)' : k.loi);
   }));
   ds.querySelectorAll('[data-act]').forEach((bt) => (bt.onclick = () => {
-    const d = r.dong.find((x) => x.ma === bt.dataset.m && x._nguon === 'One'); if (!d) return;
+    const d = r.dong.find((x) => x.ma === bt.dataset.m); if (!d) return;
     const a = bt.dataset.act, hoi = (t) => { const x = prompt(t); return x && x.trim(); };
     if (a === 'nhan') return sua(d.ma, { trang_thai: 'Đang làm' }, bt);
     if (a === 'baoxong') return confirm('Báo đã xong việc này? Người giao sẽ xác nhận hoàn thành.') && sua(d.ma, { trang_thai: 'Chờ duyệt' }, bt);
@@ -670,6 +674,20 @@ function veViec(body, r, cu) {
     if (a === 'huy') return confirm('Hủy việc: ' + d.viec + '?\nViệc sẽ chuyển sang "Đã hủy".') && sua(d.ma, { trang_thai: 'Đã hủy' }, bt);
     if (a === 'molai') return confirm('Mở lại việc này?') && sua(d.ma, { trang_thai: 'Đang làm' }, bt);
     if (a === 'bosung') return boSungViec(d, sua);
+  }));
+  const ve = () => veViec(body, r, cu);
+  if ($('#vcmo')) $('#vcmo').onclick = () => { VIEC_S.chon = new Set(); ve(); };
+  if ($('#vcthoi')) $('#vcthoi').onclick = () => { VIEC_S.chon = null; ve(); };
+  if ($('#vctat')) $('#vctat').onclick = () => { mo.filter((d) => d._nguon !== 'One').forEach((d) => VIEC_S.chon.add(d.ma)); ve(); };
+  ds.querySelectorAll('[data-chon]').forEach((c) => (c.onchange = () => { if (c.checked) VIEC_S.chon.add(c.dataset.chon); else VIEC_S.chon.delete(c.dataset.chon); ds.querySelector('.panel b').textContent = `Đã chọn ${VIEC_S.chon.size} việc hệ cũ`; }));
+  ds.querySelectorAll('[data-hl]').forEach((bt) => (bt.onclick = async () => {
+    const n = VIEC_S.chon.size, tt = bt.dataset.hl; if (!n) return bao('Chưa chọn việc nào.');
+    if (!confirm(`${tt === 'Đã hủy' ? 'Hủy' : 'Đánh dấu Hoàn thành'} ${n} việc hệ cũ?`)) return;
+    bt.disabled = true; bao('Đang lưu…');
+    const k = await api('viec_cu_sua', { ma: [...VIEC_S.chon], moi: { trang_thai: tt } });
+    if (!k.ok) { bt.disabled = false; return bao(k.loi); }
+    VIEC_S.chon = null; bao(`Đã cập nhật ${k.so} việc${(k.loi_mot || []).length ? ' · ' + k.loi_mot.length + ' việc không đổi được' : ''}`);
+    localStorage.removeItem('one_dem|' + S.toi.id + '|viec_trang|{}'); manViecToi(body);
   }));
 }
 async function boSungViec(d, sua) {
