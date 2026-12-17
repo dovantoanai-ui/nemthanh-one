@@ -866,7 +866,6 @@ function suaPB(p) {
 }
 
 Object.assign(window, { manDangNhap, doiPin, thoat, batDau, moPB, dongHop, xepMenu });
-S.tok ? batDau() : manDangNhap();
 
 /* ---------- CRM KHÁCH LẺ (CSKH) ---------- */
 const HANG = { kim_cuong: 'Kim cương', bach_kim: 'Bạch kim', vang: 'Vàng' };
@@ -1674,3 +1673,7 @@ function veBCKy(body, r, cu) {
 }
 function kyThuHai(ky) { const [y, w] = ky.split('-W').map(Number), j4 = new Date(Date.UTC(y, 0, 4)), t2 = new Date(j4); t2.setUTCDate(j4.getUTCDate() - ((j4.getUTCDay() || 7) - 1) + (w - 1) * 7); return t2.toISOString().slice(0, 10); }
 function ngayCongJ(d, n) { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
+
+/* Khởi động app ĐẶT CUỐI FILE: mọi const/let (layGoc, TB_S…) đã khai báo xong rồi mới vẽ giao diện.
+   Trước đây đặt giữa file → mở lại (vẽ ngay từ dữ liệu nhớ) bị lỗi 'Cannot access layGoc' → phải đăng nhập lại / treo "Đang mở" (V-261217). */
+S.tok ? batDau() : manDangNhap();
