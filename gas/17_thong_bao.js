@@ -79,8 +79,14 @@ function tbCaNhan_(nv) {
       if (cg.tong.cho_duyet) ds.push({ loai: 'cc', can: false, td: '⏳ ' + cg.tong.cho_duyet + ' lý do chấm công đang chờ duyệt', nd: '' });
     }
   } catch (e) {}
+  var tdM = {}, tdNow = new Date(); try { tdM = tdTheoViec_(); } catch (e) {}
   docBang_('NT7', 'viec_one').concat(docBang_('NT7', 'viec')).forEach(function (r) {
     if (/huy/.test(bo_dau_(r.trang_thai)) || bcLaXong_(r.trang_thai)) return;
+    var ky = r.bao_cao ? tdKy_(r, tdM[r.ma], tdNow) : null; // báo tiến độ (V-261217-03): chỉ nhắc, không phạt
+    if (ky && ky.qua_han && !khopNguoi_(r.nguoi_nhan, nv) && (r.nguoi_tao === (nv.ten_goi || nv.ten) || khopNguoi_(r.nguoi_tao, nv)))
+      ds.push({ loai: 'viec', can: false, td: '⚠️ ' + (r.nguoi_nhan || '—') + ' chưa báo tiến độ: ' + r.viec, nd: 'Việc báo ' + (ky.kieu === 'ngay' ? 'hằng ngày — hạn 21:00 hôm nay' : 'hằng tuần — hạn 21:00 thứ Bảy') + '. Xem ở mục Việc → Tôi giao.' });
+    if (ky && ky.nhac && khopNguoi_(r.nguoi_nhan, nv))
+      ds.push({ loai: 'viec', can: true, tre: ky.qua_han, td: '📅 Chưa báo tiến độ ' + (ky.kieu === 'ngay' ? 'hôm nay' : 'tuần này') + ': ' + r.viec, nd: 'Hạn ' + (ky.kieu === 'ngay' ? '21:00 hôm nay' : '21:00 thứ Bảy') + '. Bấm Cập nhật tiến độ ở mục Việc.' });
     if (/cho duyet/.test(bo_dau_(r.trang_thai))) { // NV đã báo xong → nhắc người giao xác nhận
       if ((r.nguoi_tao === (nv.ten_goi || nv.ten) || khopNguoi_(r.nguoi_tao, nv)))
         ds.push({ loai: 'viec', can: true, td: '✅ Chờ xác nhận hoàn thành: ' + r.viec, nd: (r.nguoi_nhan || '—') + ' đã báo xong. Bấm Xác nhận hoàn thành / Làm lại ở mục Việc.' });

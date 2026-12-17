@@ -34,14 +34,18 @@ function viecTrang_(nv) {
       return !dong || String(ngayISO_(x.tao_luc) || '') >= moc; // việc đã đóng chỉ giữ 45 ngày
     });
   ds.sort(function (a, b) { var p = String(a.tao_luc || ''), q = String(b.tao_luc || ''); return p < q ? 1 : p > q ? -1 : 0; });
-  return { ok: true, chu: chu, dong: ds.slice(0, 600) };
+  ds = ds.slice(0, 600);
+  var td = tdTheoViec_(), now = new Date();
+  ds.forEach(function (x) { var l = td[x.ma] || []; x.td = l.slice(0, 15).map(tdGon_); x.td_so = l.length; x.td_ky = tdKy_(x, l, now); });
+  return { ok: true, chu: chu, dong: ds };
 }
 
 /* ---------- Việc HỆ CŨ điều chỉnh trên One (anh duyệt 16/12, V-261216-12) ----------
  * Trạng thái / hạn / người nhận / ghi chú mới ghi vào NT7.viec_cu_one (1 dòng / mã việc) và PHỦ lên bảng viec khi đọc.
  * Sheet và bot Telegram cũ KHÔNG bị sửa. Quyền giống việc One (viecKiemSua_); Chủ đóng được hàng loạt. */
-var VIEC_CU_COT = ['ma', 'trang_thai', 'han', 'nguoi_nhan', 'ghi_chu', 'nhan_luc', 'xong_luc', 'sua_luc', 'sua_boi'];
-var VIEC_CU_PHU = ['trang_thai', 'han', 'nguoi_nhan', 'ghi_chu', 'nhan_luc', 'xong_luc'];
+var VIEC_CU_COT = ['ma', 'trang_thai', 'han', 'nguoi_nhan', 'ghi_chu', 'nhan_luc', 'xong_luc', 'sua_luc', 'sua_boi', 'bao_cao'];
+var VIEC_CU_PHU = ['trang_thai', 'han', 'nguoi_nhan', 'ghi_chu', 'nhan_luc', 'xong_luc', 'bao_cao'];
+var VIEC_CU_SUA = ['trang_thai', 'han', 'nguoi_nhan', 'ghi_chu', 'bao_cao'];
 
 /** Gọi từ docBang_('NT7','viec'): phủ thay đổi làm trên One lên việc hệ cũ. */
 function viecCuPhu_(ds) {
@@ -62,7 +66,7 @@ function viecCuSua_(nv, p) {
   if (!mas.length) return { ok: false, loi: 'Chưa chọn việc.' };
   if (mas.length > 1 && nv.vai !== 'chu') return { ok: false, loi: 'Chỉ Giám đốc được đóng hàng loạt.' };
   var g = GHI.viec_one, moi = {};
-  try { Object.keys(p.moi || {}).forEach(function (k) { if (VIEC_CU_PHU.slice(0, 4).indexOf(k) < 0) throw new Error('Không sửa được cột ' + k); moi[k] = kiemGT_(k, g.sua[k], p.moi[k]); }); }
+  try { Object.keys(p.moi || {}).forEach(function (k) { if (VIEC_CU_SUA.indexOf(k) < 0) throw new Error('Không sửa được cột ' + k); moi[k] = kiemGT_(k, g.sua[k], p.moi[k]); }); }
   catch (e) { return { ok: false, loi: e.message }; }
   if (!Object.keys(moi).length) return { ok: false, loi: 'Không có gì để sửa.' };
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
@@ -96,9 +100,61 @@ function viecCuSua_(nv, p) {
 /** Mở file đính kèm của việc: người giao, người nhận, Giám đốc (V-261216-13). */
 function viecTep_(nv, p) {
   var r = docBang_('NT7', 'viec_one').filter(function (x) { return x.tep_id && x.tep_id === p.id; })[0];
+  if (!r) { var t = docBangSheet_('NT7', 'tien_do_viec_one').filter(function (x) { return x.tep_id && x.tep_id === p.id; })[0]; // file của lần cập nhật tiến độ
+    if (t) { r = docBang_('NT7', 'viec_one').concat(docBang_('NT7', 'viec')).filter(function (x) { return x.ma === t.ma_viec; })[0]; if (r) r = Object.assign({}, r, { tep_id: t.tep_id, tep_ten: t.tep_ten }); } }
   if (!r) return { ok: false, loi: 'Không thấy file.' };
   if (!laNguoiGiao_(nv, r) && !khopNguoi_(r.nguoi_nhan, nv)) return { ok: false, loi: 'Không có quyền xem file này.' };
   var b = DriveApp.getFileById(r.tep_id).getBlob();
   if (b.getBytes().length > BC.TEP_TOI_DA) return { ok: false, loi: 'File lớn quá, mở trên Drive.' };
   return { ok: true, ten: r.tep_ten, mime: b.getContentType(), b64: Utilities.base64Encode(b.getBytes()) };
+}
+
+/* ---------- BÁO CÁO TIẾN ĐỘ việc giao (anh duyệt 17/12, V-261217-03) ----------
+ * viec_one.bao_cao / viec_cu_one.bao_cao: 'Không' | 'Hằng ngày' | 'Hằng tuần'.
+ * Mỗi lần cập nhật ghi 1 dòng NT7.tien_do_viec_one. Hạn: ngày → trước 21:00 (bỏ Chủ nhật); tuần → trước 21:00 thứ Bảy.
+ * Chỉ nhắc (chuông), không phạt. Chỉ tính việc đang làm / xin gia hạn. */
+var TD = { COT: ['ma', 'luc', 'ngay', 'tuan', 'ma_viec', 'nguon', 'nv_id', 'nguoi', 'noi_dung', 'phan_tram', 'tep_ten', 'tep_id', 'tep_mime'], GIO_HAN: 21, GIO_NHAC: 16 };
+
+function tdTheoViec_() {
+  var m = {}; docBangSheet_('NT7', 'tien_do_viec_one').forEach(function (r) { if (r.ma_viec) (m[r.ma_viec] = m[r.ma_viec] || []).push(r); });
+  Object.keys(m).forEach(function (k) { m[k].sort(function (a, b) { return String(a.luc) < String(b.luc) ? 1 : -1; }); });
+  return m;
+}
+/** Tình trạng báo tiến độ kỳ hiện tại của 1 việc. */
+function tdKy_(r, ds, now) {
+  var kieu = String(r.bao_cao || ''), ngay = /ngay/.test(bo_dau_(kieu)), tuan = /tuan/.test(bo_dau_(kieu));
+  if (!ngay && !tuan) return null;
+  var tz = ONE_TZ_(), nay = Utilities.formatDate(now, tz, 'yyyy-MM-dd'), gio = Number(Utilities.formatDate(now, tz, 'H')), thu = Number(Utilities.formatDate(now, tz, 'u'));
+  var dangLam = /dang lam|gia han/.test(bo_dau_(r.trang_thai));
+  var daBao = (ds || []).some(function (x) { return ngay ? String(x.ngay) === nay : String(x.tuan) === tuanISO_(nay); });
+  var can = dangLam && !daBao && !(ngay && thu === 7);
+  return { kieu: ngay ? 'ngay' : 'tuan', da_bao: daBao, can: can,
+    nhac: can && (ngay ? gio >= TD.GIO_NHAC : thu >= 5),
+    qua_han: can && (ngay ? gio >= TD.GIO_HAN : (thu === 6 && gio >= TD.GIO_HAN) || thu === 7) };
+}
+function tdGon_(x) { return { luc: String(x.luc).replace('T', ' ').slice(0, 16), nguoi: x.nguoi, nd: x.noi_dung, pt: x.phan_tram, tep_ten: x.tep_ten, tep_id: x.tep_id }; }
+
+/** {ma_viec, noi_dung, phan_tram?, tep?} — người nhận (hoặc người giao / Chủ) cập nhật tiến độ. */
+function tdGui_(nv, p) {
+  var ma = String(p.ma_viec || ''), nd = String(p.noi_dung || '').trim().slice(0, 3000);
+  if (!nd) return { ok: false, loi: 'Nhập nội dung đã làm.' };
+  var pt = String(p.phan_tram == null ? '' : p.phan_tram).trim();
+  if (pt && !(/^\d{1,3}$/.test(pt) && Number(pt) <= 100)) return { ok: false, loi: '% hoàn thành là số 0–100.' };
+  var nguon = 'One', r = docBang_('NT7', 'viec_one').filter(function (x) { return x.ma === ma; })[0];
+  if (!r) { r = docBang_('NT7', 'viec').filter(function (x) { return x.ma === ma; })[0]; nguon = 'hệ cũ'; }
+  if (!r) return { ok: false, loi: 'Không thấy việc.' };
+  if (!khopNguoi_(r.nguoi_nhan, nv) && !laNguoiGiao_(nv, r)) return { ok: false, loi: 'Chỉ người nhận / người giao việc cập nhật được tiến độ.' };
+  if (/hoan thanh|huy/.test(bo_dau_(r.trang_thai))) return { ok: false, loi: 'Việc đã đóng.' };
+  var tep = null; if (p.tep && p.tep.b64) { tep = bcLuuTep_(p.tep, nv); if (!tep.ok) return tep; }
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    var sh = tabMoi_('NT7', 'tien_do_viec_one');
+    if (sh.getLastRow() === 0) { sh.appendRow(TD.COT); sh.getRange(1, 1, sh.getMaxRows(), TD.COT.length).setNumberFormat('@'); sh.setFrozenRows(1); }
+    var luc = bayGio_(), ngay = luc.slice(0, 10);
+    var o = { ma: 'TD' + Utilities.formatDate(new Date(), ONE_TZ_(), 'yyMMddHHmmss') + Math.floor(Math.random() * 90 + 10), luc: luc, ngay: ngay, tuan: tuanISO_(ngay),
+      ma_viec: ma, nguon: nguon, nv_id: nv.id, nguoi: nv.ten_goi || nv.ten, noi_dung: nd, phan_tram: pt,
+      tep_ten: tep ? tep.ten : '', tep_id: tep ? tep.id : '', tep_mime: tep ? tep.mime : '' };
+    sh.getRange(sh.getLastRow() + 1, 1, 1, TD.COT.length).setNumberFormat('@').setValues([TD.COT.map(function (k) { return String(o[k]); })]);
+    return { ok: true, ma: o.ma, dong: tdGon_(o) };
+  } finally { lock.releaseLock(); }
 }

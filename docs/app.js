@@ -401,7 +401,7 @@ function veTongQuan(body, ten, r, cu) {
 /* ---------- NHẬP LIỆU (ghi vào bảng riêng của One) ---------- */
 const FORM = {
   viec_one: { nut: '+ Giao việc', ai: ['chu', 'ql'],
-    them: [['viec', 'Việc cần làm', 'vb'], ['nguoi_nhan', 'Người nhận', 'nguoi_ct'], ['bo_phan', 'Phòng / bộ phận', 'pb?'], ['khoi', 'Khối', ['Sản xuất', 'Vận hành', 'Kinh doanh', 'Khác']], ['bat_dau', 'Bắt đầu', 'ngay?'], ['han', 'Hạn', 'ngay'], ['uu_tien', 'Ưu tiên', ['Thường', 'Gấp']], ['ghi_chu', 'Ghi chú', 'chu?'], ['tep', 'Đính kèm file', 'tep?']],
+    them: [['viec', 'Việc cần làm', 'vb'], ['nguoi_nhan', 'Người nhận', 'nguoi_ct'], ['bo_phan', 'Phòng / bộ phận', 'pb?'], ['khoi', 'Khối', ['Sản xuất', 'Vận hành', 'Kinh doanh', 'Khác']], ['bat_dau', 'Bắt đầu', 'ngay?'], ['han', 'Hạn', 'ngay'], ['uu_tien', 'Ưu tiên', ['Thường', 'Gấp']], ['bao_cao', 'Báo cáo tiến độ', ['Không', 'Hằng ngày', 'Hằng tuần']], ['ghi_chu', 'Ghi chú', 'chu?'], ['tep', 'Đính kèm file', 'tep?']],
     sua: [['trang_thai', 'Trạng thái', ['Chờ nhận', 'Đang làm', 'Xin gia hạn', 'Hoàn thành', 'Đã hủy']], ['bat_dau', 'Bắt đầu', 'ngay?'], ['han', 'Hạn', 'ngay'], ['nguoi_nhan', 'Người nhận', 'nguoi'], ['ghi_chu', 'Ghi chú', 'chu?']] },
   phieu_kho_one: { nut: '+ Phiếu kho', ai: ['chu', 'ql', 'nv'],
     them: [['kho', 'Kho', ['Hà Nội', 'Thanh Hóa']], ['ngay', 'Ngày', 'ngay'], ['loai', 'Loại', ['Nhập kho', 'Xuất giao', 'Nhận về', 'Gửi Hà Nội', 'Bán lẻ', 'Tặng', 'Hủy']],
@@ -669,13 +669,14 @@ function veViec(body, r, cu) {
     {
       if (d.quyen_nhan && !dg) nut += /Chờ nhận/.test(d.trang_thai) ? b('p', 'nhan', 'Nhận việc')
         : d.quyen_giao ? '' : duyet ? '<span class="mut">Đã báo xong — chờ người giao xác nhận.</span>' : b('p', 'baoxong', 'Báo xong') + b('', 'giahan', 'Xin gia hạn');
+      if (!dg && /ngày|tuần/.test(d.bao_cao || '') && (d.toi_nhan || d.quyen_giao)) nut += b(d.toi_nhan ? 'p' : '', 'tiendo', 'Cập nhật tiến độ');
       nut += ph;
       if (d.quyen_giao) nut += dg ? b('', 'molai', 'Mở lại') : b('p', 'xong', 'Xác nhận hoàn thành') + (duyet ? b('', 'lamlai', 'Làm lại') : '') + b('', 'bosung', 'Bổ sung') + b('bad', 'huy', 'Hủy việc');
     }
     const st = /Hoàn thành|Xong/i.test(d.trang_thai) ? 's1' : dg || duyet ? 's4' : tre ? 's3' : 's2';
     const tich = VIEC_S.chon && d._nguon !== 'One' && !dg ? `<input type="checkbox" data-chon="${m}" ${VIEC_S.chon.has(d.ma) ? 'checked' : ''} style="width:20px;height:20px;margin-right:8px">` : '';
     return `<div class="panel"><div class="loc" style="margin:0 0 6px">${tich}<b>${esc(d.viec)}</b><span class="sp"></span><span class="st ${st}">${esc(d.trang_thai)}${tre ? ` · trễ ${ngTre} ngày` : ''}</span></div>
-      <p class="mut">${esc(d.nguoi_tao || '—')} giao → ${esc(d.nguoi_nhan || '—')}${han ? ' · hạn ' + esc(ddmmJ(han)) : ''}${d.uu_tien === 'Gấp' ? ' · <b>GẤP</b>' : ''}${d._nguon !== 'One' ? ` · hệ cũ${d.sua_one ? ' · sửa trên One: ' + esc(d.sua_one) : ''}` : ''}</p>${d.ghi_chu ? `<p style="white-space:pre-line">${esc(d.ghi_chu)}</p>` : ''}${d.tep_id ? `<p><a href="#" data-tepv="${esc(d.tep_id)}">📎 ${esc(d.tep_ten || 'File đính kèm')}</a></p>` : ''}<div class="hang" style="justify-content:flex-start;flex-wrap:wrap">${nut}</div></div>`;
+      <p class="mut">${esc(d.nguoi_tao || '—')} giao → ${esc(d.nguoi_nhan || '—')}${han ? ' · hạn ' + esc(ddmmJ(han)) : ''}${d.uu_tien === 'Gấp' ? ' · <b>GẤP</b>' : ''}${/ngày|tuần/.test(d.bao_cao || '') ? ' · 📅 Báo ' + esc(d.bao_cao.toLowerCase()) : ''}${d._nguon !== 'One' ? ` · hệ cũ${d.sua_one ? ' · sửa trên One: ' + esc(d.sua_one) : ''}` : ''}</p>${d.ghi_chu ? `<p style="white-space:pre-line">${esc(d.ghi_chu)}</p>` : ''}${d.tep_id ? `<p><a href="#" data-tepv="${esc(d.tep_id)}">📎 ${esc(d.tep_ten || 'File đính kèm')}</a></p>` : ''}${tdHtml(d)}<div class="hang" style="justify-content:flex-start;flex-wrap:wrap">${nut}</div></div>`;
   };
   const coCu = r.chu && mo.some((d) => d._nguon !== 'One');
   const thanh = !coCu ? '' : VIEC_S.chon ? `<div class="panel" style="position:sticky;top:0;z-index:5"><b>Đã chọn ${VIEC_S.chon.size} việc hệ cũ</b> <button class="btn nho" id="vctat">Chọn hết việc cũ đang hiện</button><div class="hang" style="justify-content:flex-start;flex-wrap:wrap;margin-top:6px"><button class="btn nho p" data-hl="Hoàn thành">Đánh dấu Hoàn thành</button><button class="btn nho bad" data-hl="Đã hủy">Hủy các việc này</button><button class="btn nho" id="vcthoi">Thôi</button></div><p class="mut">Chỉ đổi trên One — Sheet / bot Telegram cũ không đổi.</p></div>`
@@ -706,6 +707,7 @@ function veViec(body, r, cu) {
     if (a === 'huy') return confirm('Hủy việc: ' + d.viec + '?\nViệc sẽ chuyển sang "Đã hủy".') && sua(d.ma, { trang_thai: 'Đã hủy' }, bt);
     if (a === 'molai') return confirm('Mở lại việc này?') && sua(d.ma, { trang_thai: 'Đang làm' }, bt);
     if (a === 'bosung') return boSungViec(d, sua);
+    if (a === 'tiendo') return capNhatTienDo(d, body);
   }));
   const ve = () => veViec(body, r, cu);
   if ($('#vcmo')) $('#vcmo').onclick = () => { VIEC_S.chon = new Set(); ve(); };
@@ -726,6 +728,7 @@ async function boSungViec(d, sua) {
   await dsChon(); const ng = (DS_CHON && DS_CHON.nguoi) || [], han0 = String(d.han || '').slice(0, 10);
   hop(`<h3>Bổ sung việc</h3><p class="mut">${esc(d.viec)}</p><label>Ghi chú bổ sung</label><textarea class="o" id="bsgc" rows="3"></textarea>
     <label>Hạn</label><input type="date" class="o" id="bshan" value="${esc(han0)}">
+    <label>Báo cáo tiến độ</label><select class="o" id="bsbc">${['Không', 'Hằng ngày', 'Hằng tuần'].map((x) => `<option ${x === (d.bao_cao || 'Không') ? 'selected' : ''}>${x}</option>`).join('')}</select>
     <label>Người nhận</label><select class="o" id="bsng">${ng.includes(d.nguoi_nhan) ? '' : `<option selected>${esc(d.nguoi_nhan || '')}</option>`}${ng.map((x) => `<option value="${esc(x)}" ${x === d.nguoi_nhan ? 'selected' : ''}>${esc(nhanNV(x))}</option>`).join('')}</select>
     <div class="hang"><button class="btn" onclick="dongHop()">Đóng</button><button class="btn p" id="bsok">Lưu</button></div>`);
   $('#bsok').onclick = () => {
@@ -733,7 +736,37 @@ async function boSungViec(d, sua) {
     if (gc) moi.ghi_chu = noiGhiChu(d.ghi_chu, gc);
     if (han && han !== han0) moi.han = han;
     if (nn && nn !== d.nguoi_nhan) moi.nguoi_nhan = nn;
+    const bc = $('#bsbc').value; if (bc !== (d.bao_cao || 'Không')) moi.bao_cao = bc;
     dongHop(); if (Object.keys(moi).length) sua(d.ma, moi);
+  };
+}
+
+/* ---------- BÁO CÁO TIẾN ĐỘ việc giao (V-261217-03): Hằng ngày hạn 21:00 (bỏ CN) · Hằng tuần hạn 21:00 thứ Bảy · chỉ nhắc ---------- */
+function tdHtml(d) {
+  const k = d.td_ky, l = d.td || [];
+  if (!k && !l.length) return '';
+  let canh = '';
+  if (k && k.can) canh = k.qua_han ? `<p style="color:#c0392b"><b>🔴 ${d.toi_nhan ? 'Bạn chưa' : esc(d.nguoi_nhan || '—') + ' chưa'} báo tiến độ ${k.kieu === 'ngay' ? 'hôm nay' : 'tuần này'} (hạn 21:00${k.kieu === 'ngay' ? '' : ' thứ Bảy'})</b></p>`
+    : `<p class="mut">⚠️ ${k.kieu === 'ngay' ? 'Hôm nay' : 'Tuần này'} chưa báo tiến độ — hạn 21:00${k.kieu === 'ngay' ? '' : ' thứ Bảy'}</p>`;
+  else if (k && k.da_bao) canh = `<p class="mut">✅ Đã báo tiến độ ${k.kieu === 'ngay' ? 'hôm nay' : 'tuần này'}</p>`;
+  const dong = l.map((x) => `<div style="padding:4px 0;border-top:1px solid #eee"><span class="mut">${esc(ddmmJ(x.luc.slice(0, 10)))} ${esc(x.luc.slice(11, 16))} · ${esc(x.nguoi)}${x.pt !== '' && x.pt != null ? ' · <b>' + esc(x.pt) + '%</b>' : ''}</span><br><span style="white-space:pre-line">${esc(x.nd)}</span>${x.tep_id ? ` <a href="#" data-tepv="${esc(x.tep_id)}">📎 ${esc(x.tep_ten || 'File')}</a>` : ''}</div>`).join('');
+  return canh + (l.length ? `<details><summary>Tiến độ (${d.td_so || l.length} lần)${l[0].pt !== '' && l[0].pt != null ? ' · mới nhất ' + esc(l[0].pt) + '%' : ''}</summary>${dong}</details>` : '');
+}
+function capNhatTienDo(d, body) {
+  hop(`<h3>Cập nhật tiến độ</h3><p class="mut">${esc(d.viec)} · báo ${esc((d.bao_cao || '').toLowerCase())}</p>
+    <label>Đã làm được gì</label><textarea class="o" id="tdnd" rows="4" maxlength="3000"></textarea>
+    <label>% hoàn thành (không bắt buộc)</label><input type="number" class="o" id="tdpt" min="0" max="100" inputmode="numeric">
+    <label>File / ảnh (không bắt buộc)</label><input type="file" class="o" id="tdtep">
+    <div class="hang"><button class="btn" onclick="dongHop()">Đóng</button><button class="btn p" id="tdok">Gửi</button></div>`);
+  $('#tdok').onclick = async () => {
+    const nd = $('#tdnd').value.trim(), pt = $('#tdpt').value.trim(), f = $('#tdtep').files[0];
+    if (!nd) return bao('Nhập nội dung đã làm.');
+    if (pt && !(+pt >= 0 && +pt <= 100)) return bao('% hoàn thành là số 0–100.');
+    const bt = $('#tdok'); bt.disabled = true; bao('Đang gửi…');
+    let tep = null; if (f) { try { tep = await docTep(f); } catch (e) { bt.disabled = false; return bao(e.message || 'Không đọc được file'); } }
+    const k = await api('td_gui', { ma_viec: d.ma, noi_dung: nd, phan_tram: pt, tep });
+    if (!k.ok) { bt.disabled = false; return bao(k.loi); }
+    dongHop(); bao('Đã gửi tiến độ'); S.viecMoi = null; localStorage.removeItem('one_dem|' + S.toi.id + '|viec_trang|{}'); manViecToi(body);
   };
 }
 
