@@ -680,7 +680,7 @@ function veViec(body, r, cu) {
     const st = /Hoàn thành|Xong/i.test(d.trang_thai) ? 's1' : dg || duyet ? 's4' : tre ? 's3' : 's2';
     const tich = VIEC_S.chon && d._nguon !== 'One' && !dg ? `<input type="checkbox" data-chon="${m}" ${VIEC_S.chon.has(d.ma) ? 'checked' : ''} style="width:20px;height:20px;margin-right:8px">` : '';
     return `<div class="panel"><div class="loc" style="margin:0 0 6px">${tich}<b>${esc(d.viec)}</b><span class="sp"></span><span class="st ${st}">${esc(d.trang_thai)}${tre ? ` · trễ ${ngTre} ngày` : ''}</span></div>
-      <p class="mut">${esc(d.nguoi_tao || '—')} giao → ${esc(d.nguoi_nhan || '—')}${han ? ' · hạn ' + esc(ddmmJ(han)) : ''}${d.uu_tien === 'Gấp' ? ' · <b>GẤP</b>' : ''}${/ngày|tuần/.test(d.bao_cao || '') ? ' · 📅 Báo ' + esc(d.bao_cao.toLowerCase()) : ''}${d._nguon !== 'One' ? ` · hệ cũ${d.sua_one ? ' · sửa trên One: ' + esc(d.sua_one) : ''}` : ''}</p>${d.ghi_chu ? `<p style="white-space:pre-line">${esc(d.ghi_chu)}</p>` : ''}${d.tep_id ? `<p><a href="#" data-tepv="${esc(d.tep_id)}">📎 ${esc(d.tep_ten || 'File đính kèm')}</a></p>` : ''}${tdHtml(d)}<div class="hang" style="justify-content:flex-start;flex-wrap:wrap">${nut}</div></div>`;
+      <p class="mut">${esc(d.nguoi_tao || '—')} giao → ${esc(d.nguoi_nhan || '—')}${han ? ' · hạn ' + esc(ddmmJ(han)) : ''}${d.uu_tien === 'Gấp' ? ' · <b>GẤP</b>' : ''}${/ngày|tuần/.test(d.bao_cao || '') ? ' · 📅 Báo ' + esc(d.bao_cao.toLowerCase()) : ''}${d._nguon !== 'One' ? ` · hệ cũ${d.sua_one ? ' · sửa trên One: ' + esc(d.sua_one) : ''}` : ''}</p>${d.ghi_chu ? `<p style="white-space:pre-line">${esc(d.ghi_chu)}</p>` : ''}${d.tep_id ? `<p><a href="#" data-tepv="${esc(d.tep_id)}">📎 ${esc(d.tep_ten || 'File đính kèm')}</a></p>` : ''}${tdHtml(d)}${(d.ph || []).length ? `<details><summary>💬 Phản hồi (${d.ph.length}) · mới nhất ${esc(d.ph[d.ph.length - 1].nguoi)} ${esc(ddmmJ(d.ph[d.ph.length - 1].luc.slice(0, 10)))}</summary>${d.ph.map(bcTL).join('')}</details>` : ''}<div class="hang" style="justify-content:flex-start;flex-wrap:wrap">${nut}</div></div>`;
   };
   const coCu = r.chu && mo.some((d) => d._nguon !== 'One');
   const thanh = !coCu ? '' : VIEC_S.chon ? `<div class="panel" style="position:sticky;top:0;z-index:5"><b>Đã chọn ${VIEC_S.chon.size} việc hệ cũ</b> <button class="btn nho" id="vctat">Chọn hết việc cũ đang hiện</button><div class="hang" style="justify-content:flex-start;flex-wrap:wrap;margin-top:6px"><button class="btn nho p" data-hl="Hoàn thành">Đánh dấu Hoàn thành</button><button class="btn nho bad" data-hl="Đã hủy">Hủy các việc này</button><button class="btn nho" id="vcthoi">Thôi</button></div><p class="mut">Chỉ đổi trên One — Sheet / bot Telegram cũ không đổi.</p></div>`
@@ -694,11 +694,13 @@ function veViec(body, r, cu) {
     bao('Đã cập nhật'); S.viecMoi = null; localStorage.removeItem('one_dem|' + S.toi.id + '|viec_trang|{}'); manViecToi(body);
   };
   ds.querySelectorAll('[data-tepv]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); moTep(a.dataset.tepv, 'viec_tep'); }));
+  ds.querySelectorAll('[data-tep]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); moTep(a.dataset.tep, 'bc_tep'); }));
   ds.querySelectorAll('[data-ph]').forEach((bt) => (bt.onclick = async () => {
     const nd = prompt('Phản hồi cho người giao việc:'); if (!nd || !nd.trim()) return;
     bt.disabled = true; bao('Đang gửi…');
     const k = await api('bc_gui', { kieu: 'tl', ma_viec: 'V:' + bt.dataset.ph, ten_viec: bt.dataset.ten, noi_dung: nd.trim() });
-    bt.disabled = false; bao(k.ok ? 'Đã gửi phản hồi (xem trong mục Báo cáo)' : k.loi);
+    bt.disabled = false; if (!k.ok) return bao(k.loi);
+    bao('Đã gửi phản hồi — người giao việc đã được báo'); S.viecMoi = null; localStorage.removeItem('one_dem|' + S.toi.id + '|viec_trang|{}'); manViecToi(body);
   }));
   ds.querySelectorAll('[data-act]').forEach((bt) => (bt.onclick = () => {
     const d = r.dong.find((x) => x.ma === bt.dataset.m); if (!d) return;

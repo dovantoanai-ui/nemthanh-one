@@ -79,11 +79,8 @@ function bcGui_(nv, p) {
     sh.appendRow(BC.COT.map(function (c) { return o[c]; }));
     demMoi_('NT7.bao_cao_one');
   } finally { lock.releaseLock(); }
-  if (ng.id === nv.id && /^V:/.test(o.ma_viec)) { // nhân viên phản hồi việc được giao → báo chuông người giao
-    var mv = o.ma_viec.slice(2), vg = docBang_('NT7', 'viec_one').concat(docBang_('NT7', 'viec')).filter(function (r) { return r.ma === mv; })[0];
-    var ngGiao = vg && docBang_('NT1', 'nhan_vien').filter(function (x) { return x.id !== nv.id && khopNguoi_(vg.nguoi_tao, x); })[0];
-    if (ngGiao) tbThem_(nv.ten || nv.ten_goi, '💬 ' + (nv.ten || nv.ten_goi) + ' phản hồi việc', '[' + (vg.viec || '') + '] ' + (nd || '(file đính kèm)') + '\n→ Xem ở Báo cáo › Bảng theo người.', 'nv', [ngGiao.id], ngGiao.ten || ngGiao.ten_goi);
-  }
+  if (ng.id === nv.id && /^V:/.test(o.ma_viec)) // nhân viên phản hồi việc được giao → báo chuông người giao + Giám đốc (25_viec.js)
+    viecBao_(nv, viecTim_(o.ma_viec.slice(2)), '💬 {ai} phản hồi việc', (nd || '') + (o.tep_ten ? ' (📎 ' + o.tep_ten + ')' : '') || '(file đính kèm)');
   if (ng.id !== nv.id) tbThem_(nv.ten || nv.ten_goi, '💬 ' + (nv.ten || nv.ten_goi) + ' trả lời báo cáo của bạn', (o.ten_viec ? '[' + o.ten_viec + '] ' : '') + (nd || '(file đính kèm)'), 'nv', [ng.id], ng.ten || ng.ten_goi);
   return { ok: true, ma: ma, dong: bcGon_(o) };
 }

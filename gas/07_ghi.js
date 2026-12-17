@@ -213,7 +213,12 @@ function ghiMoi_(nv, p) {
   } finally { lock.releaseLock(); }
 }
 
-function suaDong_(nv, p) {
+function suaDong_(nv, p) { // việc giao: người nhận đổi trạng thái → báo chuông người giao + Giám đốc (V-261217-09)
+  var cu = p.bang === 'viec_one' ? viecTim_(String(p.ma)) : null, k = suaDong0_(nv, p);
+  if (k.ok && cu && p.moi) viecBaoTT_(nv, cu, p.moi);
+  return k;
+}
+function suaDong0_(nv, p) {
   var g = GHI[p.bang]; if (!g || !g.sua) return { ok: false, loi: 'Bảng không sửa được.' };
   var quyen = coQuyenSua_(nv, g);
   if (!quyen && !g.choNguoiNhan) return { ok: false, loi: 'Không có quyền sửa.' };

@@ -35,8 +35,8 @@ function viecTrang_(nv) {
     });
   ds.sort(function (a, b) { var p = String(a.tao_luc || ''), q = String(b.tao_luc || ''); return p < q ? 1 : p > q ? -1 : 0; });
   ds = ds.slice(0, 600);
-  var td = tdTheoViec_(), now = new Date();
-  ds.forEach(function (x) { var l = td[x.ma] || []; x.td = l.slice(0, 15).map(tdGon_); x.td_so = l.length; x.td_ky = tdKy_(x, l, now); });
+  var td = tdTheoViec_(), now = new Date(), ph = {}; try { ph = viecPhanHoi_(); } catch (e) {}
+  ds.forEach(function (x) { x.ph = (ph[x.ma] || []).slice(-20); var l = td[x.ma] || []; x.td = l.slice(0, 15).map(tdGon_); x.td_so = l.length; x.td_ky = tdKy_(x, l, now); });
   return { ok: true, chu: chu, dong: ds };
 }
 
@@ -61,7 +61,39 @@ function viecCuPhu_(ds) {
 }
 
 /** {ma: 'V…' | ['V…',…] (nhiều mã: chỉ Chủ), moi: {trang_thai?, han?, nguoi_nhan?, ghi_chu?}} */
+/* ---------- BÁO CHUÔNG khi người nhận phản hồi việc (anh chốt 17/12 "Cả việc QL giao", V-261217-09) ----------
+ * Người nhận Phản hồi / Nhận việc / Báo xong / Xin gia hạn / Cập nhật tiến độ → thông báo cá nhân cho người giao + Giám đốc (vai chu). */
+function viecTim_(ma) { return docBang_('NT7', 'viec_one').concat(docBang_('NT7', 'viec')).filter(function (r) { return r.ma === ma; })[0] || null; }
+function viecBao_(nv, vg, td, nd) {
+  try {
+    if (!vg || !khopNguoi_(vg.nguoi_nhan, nv) || vg.nguoi_tao === (nv.ten_goi || nv.ten) || khopNguoi_(vg.nguoi_tao, nv)) return;
+    var ten = nv.ten_goi || nv.ten, nhan = docBang_('NT1', 'nhan_vien').filter(function (x) { return x.id !== nv.id && x.trang_thai !== 'nghi' && (x.vai === 'chu' || khopNguoi_(vg.nguoi_tao, x)); });
+    if (!nhan.length) return;
+    tbThem_(ten, td.replace('{ai}', ten) + ' [' + String(vg.viec || '').slice(0, 120) + ']', (nd ? String(nd).slice(0, 600) + '\n' : '') + 'Giao bởi ' + (vg.nguoi_tao || '—') + ' → Xem ở mục Việc.',
+      'nv', nhan.map(function (x) { return x.id; }), nhan.map(function (x) { return x.ten_goi || x.ten; }).join(', '));
+  } catch (e) {}
+}
+/** Sau khi người nhận đổi trạng thái việc (One hoặc hệ cũ). */
+function viecBaoTT_(nv, cu, moi) {
+  if (!cu || moi.trang_thai == null || String(cu.trang_thai) === moi.trang_thai) return;
+  var tt = moi.trang_thai, gc = String(moi.ghi_chu || '').split('\n').pop();
+  if (tt === 'Chờ duyệt') viecBao_(nv, cu, '✅ {ai} báo xong việc — chờ xác nhận', '');
+  else if (tt === 'Xin gia hạn') viecBao_(nv, cu, '⏳ {ai} xin gia hạn', gc.replace(/^\[[^\]]*\]\s*/, ''));
+  else if (tt === 'Đang làm' && /cho nhan/.test(bo_dau_(cu.trang_thai))) viecBao_(nv, cu, '👍 {ai} đã nhận việc', '');
+}
+/** Phản hồi theo việc (bao_cao_one loai tl, ma_viec 'V:<mã>'). */
+function viecPhanHoi_() {
+  var m = {}; docBangSheet_('NT7', 'bao_cao_one').forEach(function (r) { if (r.loai === 'tl' && /^V:/.test(String(r.ma_viec))) (m[String(r.ma_viec).slice(2)] = m[String(r.ma_viec).slice(2)] || []).push(bcGon_(r)); });
+  return m;
+}
+
 function viecCuSua_(nv, p) {
+  var cuMot = !Array.isArray(p.ma) || p.ma.length === 1 ? viecTim_(String([].concat(p.ma)[0])) : null;
+  var k = viecCuSua0_(nv, p);
+  if (k.ok && cuMot && p.moi) viecBaoTT_(nv, cuMot, p.moi);
+  return k;
+}
+function viecCuSua0_(nv, p) {
   var mas = [].concat(p.ma || []).map(String).filter(String).slice(0, 300);
   if (!mas.length) return { ok: false, loi: 'Chưa chọn việc.' };
   if (mas.length > 1 && nv.vai !== 'chu') return { ok: false, loi: 'Chỉ Giám đốc được đóng hàng loạt.' };
@@ -155,6 +187,7 @@ function tdGui_(nv, p) {
       ma_viec: ma, nguon: nguon, nv_id: nv.id, nguoi: nv.ten_goi || nv.ten, noi_dung: nd, phan_tram: pt,
       tep_ten: tep ? tep.ten : '', tep_id: tep ? tep.id : '', tep_mime: tep ? tep.mime : '' };
     sh.getRange(sh.getLastRow() + 1, 1, 1, TD.COT.length).setNumberFormat('@').setValues([TD.COT.map(function (k) { return String(o[k]); })]);
-    return { ok: true, ma: o.ma, dong: tdGon_(o) };
   } finally { lock.releaseLock(); }
+  viecBao_(nv, r, '📈 {ai} cập nhật tiến độ' + (pt ? ' ' + pt + '%' : ''), nd + (tep ? ' (📎 ' + tep.ten + ')' : ''));
+  return { ok: true, ma: o.ma, dong: tdGon_(o) };
 }
