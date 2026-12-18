@@ -93,10 +93,39 @@ function viecCuSua_(nv, p) {
   if (k.ok && cuMot && p.moi) viecBaoTT_(nv, cuMot, p.moi);
   return k;
 }
+/** Xác nhận hoàn thành / Hủy hàng loạt — việc One + hệ cũ (V-261218-06). {ma: [...], moi: {trang_thai}} */
+function viecSuaNhieu_(nv, p) {
+  var mas = [].concat(p.ma || []).map(String).filter(String).slice(0, 300), tt = String((p.moi || {}).trang_thai || '');
+  if (!mas.length) return { ok: false, loi: 'Chưa chọn việc.' };
+  if (['Hoàn thành', 'Đã hủy'].indexOf(tt) < 0) return { ok: false, loi: 'Hàng loạt chỉ Xác nhận hoàn thành / Hủy.' };
+  var one = {}; docBang_('NT7', 'viec_one').forEach(function (r) { one[r.ma] = 1; });
+  var maOne = mas.filter(function (m) { return one[m]; }), maCu = mas.filter(function (m) { return !one[m]; });
+  var so = 0, loi = [];
+  if (maOne.length) {
+    var lock = LockService.getScriptLock(); lock.waitLock(20000);
+    try {
+      var sh = soMoi_('NT7').getSheetByName('viec_one'), v = sh.getDataRange().getValues(), h = v[0], iMa = h.indexOf('ma'), moi = { trang_thai: tt }, can = {};
+      maOne.forEach(function (m) { can[m] = 1; });
+      for (var r = 1; r < v.length; r++) {
+        var ma = String(v[r][iMa]); if (!can[ma]) continue; delete can[ma];
+        var cu = {}; h.forEach(function (k, i) { cu[k] = v[r][i]; });
+        var lk = viecKiemSua_(nv, cu, moi); if (lk) { loi.push(ma + ': ' + lk); continue; }
+        v[r][h.indexOf('trang_thai')] = tt; klMoc_(cu, moi, v[r], h);
+        var iL = h.indexOf('sua_luc'), iB = h.indexOf('sua_boi'); if (iL >= 0) v[r][iL] = bayGio_(); if (iB >= 0) v[r][iB] = nv.ten_goi || nv.ten;
+        sh.getRange(r + 1, 1, 1, h.length).setNumberFormat('@').setValues([v[r].map(String)]); so++;
+      }
+      if (so) { demMoi_('NT7.viec_one'); nhatKy_(nv.id, 'sua_nhieu_viec_one', 'NT7.viec_one', maOne.slice(0, 20).join(','), null, moi); }
+    } finally { lock.releaseLock(); }
+  }
+  if (maCu.length) { var k = viecCuSua0_(nv, { ma: maCu, moi: { trang_thai: tt } }); so += k.so || 0; loi = loi.concat(k.loi_mot || (k.ok ? [] : [k.loi])); }
+  if (!so) return { ok: false, loi: loi[0] || 'Không đổi được việc nào.', loi_mot: loi };
+  return { ok: true, so: so, loi_mot: loi };
+}
+
 function viecCuSua0_(nv, p) {
   var mas = [].concat(p.ma || []).map(String).filter(String).slice(0, 300);
   if (!mas.length) return { ok: false, loi: 'Chưa chọn việc.' };
-  if (mas.length > 1 && nv.vai !== 'chu') return { ok: false, loi: 'Chỉ Giám đốc được đóng hàng loạt.' };
+  // hàng loạt: từ 18/12 (V-261218-06) quản lý cũng làm được — quyền xét TỪNG việc ở viecKiemSua_ (chỉ việc mình giao)
   var g = GHI.viec_one, moi = {};
   try { Object.keys(p.moi || {}).forEach(function (k) { if (VIEC_CU_SUA.indexOf(k) < 0) throw new Error('Không sửa được cột ' + k); moi[k] = kiemGT_(k, g.sua[k], p.moi[k]); }); }
   catch (e) { return { ok: false, loi: e.message }; }

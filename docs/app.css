@@ -201,3 +201,19 @@ table{font-size:13px}th{font-size:11.5px;font-weight:600;color:#6b7b72}th,td{pad
 .pill{font-size:12px;font-weight:600}.st{font-size:11.5px;font-weight:500}
 .bctl{font-size:13px}.logo{font-size:17px}
 b,strong{font-weight:600}
+
+/* ---------- CHỮ NHỎ HƠN + BẢNG VIỆC KẺ Ô + THANH HÀNG LOẠT (anh chốt 18/12, V-261218-06) ---------- */
+body{font-size:12.5px}
+h2.t{font-size:16px}.panel h3,h3.t{font-size:13px}.mut{font-size:11px}
+table{font-size:12px}th{font-size:11px}th,td{padding:5px 7px}
+.k b,.kpiv b{font-size:18px}.k small{font-size:11px}.k{padding:10px 12px;border-radius:12px}
+.btn{font-size:12.5px;min-height:32px;padding:5px 10px}.btn.nho{font-size:12px;min-height:28px;padding:3px 9px}
+.side button{font-size:12.5px;min-height:34px;padding:7px 10px}.st{font-size:11px;padding:2px 8px}.pill{font-size:11px}
+.bctl{font-size:12px}
+table.vb{border-collapse:collapse;border:1px solid #d5ddd8;background:#fff;margin:4px 0 10px}
+table.vb th,table.vb td{border:1px solid #e1e7e3;vertical-align:middle}
+table.vb thead th{background:#f3f6f4;position:sticky;top:0}
+table.vb td.vten{white-space:normal;min-width:200px;max-width:420px}table.vb td.vten a{color:inherit;text-decoration:none;font-weight:500}table.vb td.vten a:hover{text-decoration:underline}
+table.vb .vtk{width:26px;text-align:center}table.vb input[type=checkbox]{width:16px;height:16px;margin:0}
+table.vb tr:hover td{background:#fafcfb}table.vb tr.vct>td{background:#f7f9f8;padding:8px}table.vb tr.vct .panel{margin:0}
+.vthanh{position:sticky;top:0;z-index:6;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff7e8;border:1px solid #f0d9a8;border-radius:10px;padding:6px 10px;margin:0 0 8px}

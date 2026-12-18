@@ -22,8 +22,9 @@ function tbDs_(nv) {
     return { ma: r.ma, luc: String(r.luc).replace('T', ' ').slice(0, 16), gui: r.nguoi_gui, td: r.tieu_de, nd: r.noi_dung, nhan: r.ten_nhan, muc: cty ? 'cty' : 'cn',
       da_doc: !!da[r.ma] || cuaToi, da_xn: !!xnCua[r.ma] || cuaToi, cua_toi: cuaToi, xn: cuaToi || nv.vai === 'chu' ? (xn[r.ma] || []) : null };
   });
-  var cn = tbCaNhan_(nv);
-  var chua = ds.filter(function (x) { return x.muc === 'cty' ? !x.da_xn : !x.da_doc; }).length + cn.filter(function (x) { return x.can; }).length;
+  // nhắc cá nhân có dấu ✓ Đã đọc (V-261218-07): khóa = nội dung nhắc (+ ngày nếu quá hạn) → đổi trạng thái / sang ngày mới với việc quá hạn thì hiện lại
+  var nay = homNay_(), cn = tbCaNhan_(nv).map(function (x) { var y = Object.assign({}, x); y.k = 'cn:' + tbBam_(x.td + '|' + (x.tre ? nay : '')); y.da_doc = !!da[y.k]; return y; });
+  var chua = ds.filter(function (x) { return x.muc === 'cty' ? !x.da_xn : !x.da_doc; }).length + cn.filter(function (x) { return x.can && !x.da_doc; }).length;
   return { ok: true, ds: ds, ca_nhan: cn, chua_doc: chua, gui_duoc: nv.vai === 'chu' || nv.vai === 'ql' };
 }
 function tbGui_(nv, p) {
@@ -50,6 +51,7 @@ function tbThem_(gui, td, nd, pv, gt, ten) {
     return ma;
   } finally { lock.releaseLock(); }
 }
+function tbBam_(s) { var h = 5381; s = String(s); for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
 function tbDoc_(nv, p) {
   var ma = [].concat(p.ma || []).slice(0, 100); if (!ma.length) return { ok: true };
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
