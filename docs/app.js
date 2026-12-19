@@ -441,10 +441,10 @@ const FORM = {
     them: [['ngay', 'Ngày', 'ngay'], ['sdt', 'SĐT khách', 'sdt'], ['kenh', 'Kênh', ['Zalo', 'Điện thoại', 'Messenger', 'Khác']], ['ket_qua', 'Kết quả', ['Đã liên hệ', 'Có đơn', 'Hẹn lại', 'Không nghe máy', 'Không mua nữa', 'Bỏ qua']],
       ['y_kien', 'Khách nói gì', 'vb?'], ['hen_ngay', 'Hẹn ngày (nếu có)', 'ngay?']],
     sua: [['trang_thai', 'Trạng thái', ['Hiệu lực', 'Đã hủy']], ['y_kien', 'Khách nói gì', 'chu?']] },
-  /* Kiểm tồn tại quầy (V-261219-07): SP "Nhiều" → máy chủ thêm dòng tab Khong_len_don (máy lên đơn bỏ qua tới đợt kiểm sau) */
+  /* Kiểm tồn tại quầy (V-261219-07): chỉ số tồn từng SP → máy chủ đổ về tab Kiem_ton Sheet "Lên đơn máy" (máy lên đơn tự căn cứ số lượng) */
   kiem_ton_one: { nut: '+ Kiểm tồn', ai: ['chu', 'ql', 'nv'], checkDon: true,
     them: [['cua_hang', 'Cửa hàng', 'ch'], ['ngay', 'Ngày kiểm', 'ngay'], ['tep', 'Ảnh quầy', 'anh'], ['ghi_chu', 'Ghi chú', 'chu?']],
-    dongSP: [['ton', 'Tồn', 'so'], ['muc', 'Mức', ['Ít · lên đơn', 'Nhiều · kiểm đợt sau']]],
+    dongSP: [['ton', 'Tồn', 'so']],
     sua: [['trang_thai', 'Trạng thái', ['Hiệu lực', 'Đã hủy']], ['ghi_chu', 'Ghi chú', 'chu?']] }
 };
 function dongSPHtml(f, x) {
@@ -549,7 +549,7 @@ async function moFormGhi(bangGhi, gt, loi, xong) {
     dongHop(); bao(tep ? 'Đang lưu (kèm file)…' : 'Đang lưu…'); // đóng ngay, lưu ngầm; lỗi thì mở lại form kèm dữ liệu
     const r = await api('ghi', Object.assign({ bang: bangGhi, dong }, tep ? { tep } : {}));
     if (!r.ok) { const an = gt && gt._an; return moFormGhi(bangGhi, Object.assign({}, dong, an ? { _an: an } : {}), r.loi, xong); }
-    bao('Đã lưu ' + r.ma + (r.so_dong > 1 ? ` (${r.so_dong} dòng)` : '') + (r.tong_tien ? ` · ${soVN(r.tong_tien)} đ` : '') + (r.thieu_gia && r.thieu_gia.length ? ` · CHƯA có giá: ${r.thieu_gia.join(', ')}` : '') + (r.khong_len_don ? ` · ${r.khong_len_don}` : ''));
+    bao('Đã lưu ' + r.ma + (r.so_dong > 1 ? ` (${r.so_dong} dòng)` : '') + (r.tong_tien ? ` · ${soVN(r.tong_tien)} đ` : '') + (r.thieu_gia && r.thieu_gia.length ? ` · CHƯA có giá: ${r.thieu_gia.join(', ')}` : '') + (r.day_len_don ? ` · ${r.day_len_don}` : ''));
     if (xong) xong(r);
   };
 }

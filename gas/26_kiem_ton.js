@@ -1,40 +1,42 @@
 /**
- * KIỂM TỒN tại quầy (V-261219-07, anh "Cho ghi, OK code" 19/12/2026).
- * Quy trình anh: lên đơn giao hàng → NV kiểm lúc đó (chưa giao) → báo tồn + chụp ảnh quầy → hiện lên Sheet → ít thì lên đơn, nhiều thì kiểm đợt sau.
- * Ghi: 07_ghi GHI.kiem_ton_one → NT3.kiem_ton_one (mỗi SP 1 dòng). SP chọn "Nhiều · kiểm đợt sau" → hàm dưới THÊM 1 dòng vào tab
- * Khong_len_don của Sheet "Lên đơn máy" (máy lên đơn 5h30 đọc: không tự lên CH × SP đó tới hết "Đến ngày").
- * NGOẠI LỆ DUY NHẤT của luật "Sheet cũ chỉ đọc" (anh duyệt 19/12): chỉ ghi dòng MỚI cuối tab này; không sửa / xóa dòng có sẵn, không đụng tab khác.
+ * KIỂM TỒN tại quầy (V-261219-07, anh "Cho ghi, OK code" 19/12/2026; 19/12 chiều anh: "bỏ mức ít nhiều, chỉ cần số lượng,
+ * về sheet sẽ tự căn cứ số lượng để lên đơn").
+ * Quy trình anh: lên đơn giao hàng → NV kiểm lúc đó (chưa giao) → báo tồn + chụp ảnh quầy → hiện lên Sheet → máy lên đơn căn cứ số tồn.
+ * Ghi: 07_ghi GHI.kiem_ton_one → NT3.kiem_ton_one (mỗi SP 1 dòng) + hàm dưới THÊM các dòng đó vào tab Kiem_ton của Sheet "Lên đơn máy".
+ * Máy lên đơn đọc tab Kiem_ton (phần đọc + ngưỡng do chat chủ Lên đơn làm, không ở đây).
+ * NGOẠI LỆ DUY NHẤT của luật "Sheet cũ chỉ đọc" (anh duyệt 19/12): chỉ ghi dòng MỚI cuối tab này (chưa có tab thì tạo);
+ * không sửa / xóa dòng có sẵn, không đụng tab khác.
  */
-function ktDayKhongLen_(nv, o, cacDong) {
-  var NHIEU = 'Nhiều · kiểm đợt sau', cfg = ONE.LEN_DON_GHI;
-  cacDong.forEach(function (x) { x.khong_len_don = ''; });
-  var nhieu = cacDong.filter(function (x) { return x.muc === NHIEU; });
-  if (!nhieu.length) return;
-  var tu = ktNgay_(o.ngay, 0), den = ktNgay_(o.ngay, cfg.so_ngay), denTxt = Utilities.formatDate(den, ONE_TZ_(), 'dd/MM');
+var KT_TIEU_DE = ['Ngày kiểm', 'Giờ', 'Cửa hàng', 'Sản phẩm', 'Tồn', 'Người kiểm', 'Ảnh quầy', 'Mã phiếu'];
+function ktDayLenDon_(nv, o, cacDong) {
+  var cfg = ONE.LEN_DON_GHI;
   try {
-    var sh = SpreadsheetApp.openById(cfg.id).getSheetByName(cfg.tab);
-    if (!sh) throw new Error('không thấy tab ' + cfg.tab);
-    var h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (x) { return String(x).trim(); });
-    var cot = { ch: h.indexOf('Cửa hàng'), sp: h.indexOf('Sản phẩm'), tu: h.indexOf('Từ ngày'), den: h.indexOf('Đến ngày'), ly: h.indexOf('Lý do'), ai: h.indexOf('Người ghi') };
-    if (cot.ch < 0 || cot.sp < 0 || cot.tu < 0 || cot.den < 0) throw new Error('tab ' + cfg.tab + ' đổi tiêu đề cột');
-    var gio = String(o.tao_luc || '').slice(11, 16), ai = (nv.ten_goi || nv.ten) + ' (One)';
-    var rows = nhieu.map(function (x) {
-      var r = h.map(function () { return ''; });
-      r[cot.ch] = o.cua_hang; r[cot.sp] = x.san_pham; r[cot.tu] = tu; r[cot.den] = den;
-      if (cot.ly >= 0) r[cot.ly] = 'Kiểm tồn ' + gio + ': còn ' + x.ton + (o.anh ? ' · ảnh quầy: ' + o.anh : '') + ' · mã ' + o.ma;
-      if (cot.ai >= 0) r[cot.ai] = ai;
+    var ss = SpreadsheetApp.openById(cfg.id), sh = ss.getSheetByName(cfg.tab);
+    if (!sh) { // tạo 1 lần: tiêu đề + cột ngày dạng dd/MM/yyyy
+      sh = ss.insertSheet(cfg.tab);
+      sh.getRange(1, 1, 1, KT_TIEU_DE.length).setValues([KT_TIEU_DE]);
+      try { sh.setFrozenRows(1); sh.getRange(1, 1, 1, KT_TIEU_DE.length).setFontWeight('bold'); sh.getRange('A:A').setNumberFormat('dd/MM/yyyy'); } catch (e) {}
+    }
+    var h = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0].map(function (x) { return String(x).trim(); });
+    var cot = KT_TIEU_DE.map(function (t) { return h.indexOf(t); });
+    if (cot.slice(0, 5).some(function (i) { return i < 0; })) throw new Error('tab ' + cfg.tab + ' đổi tiêu đề cột');
+    var ngay = ktNgay_(o.ngay), gio = String(o.tao_luc || '').slice(11, 16), ai = nv.ten_goi || nv.ten;
+    var rows = cacDong.map(function (x) {
+      var r = h.map(function () { return ''; }), gt = [ngay, gio, o.cua_hang, x.san_pham, Number(x.ton), ai, o.anh || '', o.ma];
+      cot.forEach(function (i, j) { if (i >= 0) r[i] = gt[j]; });
       return r;
     });
     sh.getRange(sh.getLastRow() + 1, 1, rows.length, h.length).setValues(rows);
-    nhieu.forEach(function (x) { x.khong_len_don = 'Đã ghi tới ' + denTxt; });
-    o.khong_len_don_tom = nhieu.length + ' SP không lên đơn tới ' + denTxt;
+    cacDong.forEach(function (x) { x.day_len_don = 'Đã đổ về ' + cfg.tab; });
+    o.day_len_don_tom = 'đã đổ ' + rows.length + ' mã về Sheet Lên đơn máy (tab ' + cfg.tab + ')';
   } catch (e) {
-    nhieu.forEach(function (x) { x.khong_len_don = 'LỖI: ' + String(e && e.message || e).slice(0, 150); });
-    o.khong_len_don_tom = 'CHƯA ghi được Khong_len_don (' + String(e && e.message || e).slice(0, 80) + ') — báo vận đơn ghi tay';
+    var loi = String(e && e.message || e);
+    cacDong.forEach(function (x) { x.day_len_don = 'LỖI: ' + loi.slice(0, 150); });
+    o.day_len_don_tom = 'CHƯA đổ được về Sheet Lên đơn máy (' + loi.slice(0, 80) + ') — báo vận đơn';
   }
 }
-/** 'yyyy-MM-dd' + n ngày → Date 0h (múi giờ script = Asia/Ho_Chi_Minh). */
-function ktNgay_(iso, n) {
+/** 'yyyy-MM-dd' → Date 0h (múi giờ script = Asia/Ho_Chi_Minh). */
+function ktNgay_(iso) {
   var p = String(iso || homNay_()).split('-');
-  return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + (n || 0));
+  return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
 }

@@ -97,11 +97,11 @@ var GHI = {
     cot: ['ma', 'tao_luc', 'nguoi_tao', 'ngay', 'sdt', 'kenh', 'ket_qua', 'y_kien', 'hen_ngay', 'viec_id', 'trang_thai', 'sua_luc', 'sua_boi'],
     nhap: { ngay: 'ngay', sdt: 'sdt', kenh: ['Zalo', 'Điện thoại', 'Messenger', 'Khác'], ket_qua: ['Đã liên hệ', 'Có đơn', 'Hẹn lại', 'Không nghe máy', 'Không mua nữa', 'Bỏ qua'], y_kien: 'chu?', hen_ngay: 'ngay?', viec_id: 'chu?' },
     sua: { trang_thai: ['Hiệu lực', 'Đã hủy'], y_kien: 'chu?' }, mac_dinh: { trang_thai: 'Hiệu lực' } },
-  // Kiểm tồn tại quầy (V-261219-07): ảnh quầy bắt buộc + tồn + Ít / Nhiều; SP "Nhiều" → thêm dòng Khong_len_don (26_kiem_ton.js)
+  // Kiểm tồn tại quầy (V-261219-07): ảnh quầy bắt buộc + số tồn từng SP → NT3 + tab Kiem_ton Sheet "Lên đơn máy" (26_kiem_ton.js; máy lên đơn tự căn cứ số tồn)
   kiem_ton_one: { so: 'NT3', tab: 'kiem_ton_one', pb: ['giao-van', 'kinh-doanh'], vai: ['chu', 'ql', 'nv'], tienTo: 'KT',
-    cot: ['ma', 'tao_luc', 'nguoi_tao', 'ngay', 'cua_hang', 'san_pham', 'ton', 'muc', 'khong_len_don', 'anh', 'ghi_chu', 'tep_ten', 'tep_id', 'trang_thai', 'sua_luc', 'sua_boi'],
-    nhap: { ngay: 'ngay', cua_hang: 'ch', ghi_chu: 'chu?' }, dongSP: { ton: 'so0', muc: ['Ít · lên đơn', 'Nhiều · kiểm đợt sau'] }, canTep: 'ảnh quầy',
-    sauMa: function (nv, o, cacDong) { ktDayKhongLen_(nv, o, cacDong); },
+    cot: ['ma', 'tao_luc', 'nguoi_tao', 'ngay', 'cua_hang', 'san_pham', 'ton', 'day_len_don', 'anh', 'ghi_chu', 'tep_ten', 'tep_id', 'trang_thai', 'sua_luc', 'sua_boi'],
+    nhap: { ngay: 'ngay', cua_hang: 'ch', ghi_chu: 'chu?' }, dongSP: { ton: 'so0' }, canTep: 'ảnh quầy',
+    sauMa: function (nv, o, cacDong) { ktDayLenDon_(nv, o, cacDong); },
     sua: { trang_thai: ['Hiệu lực', 'Đã hủy'], ghi_chu: 'chu?' }, mac_dinh: { trang_thai: 'Hiệu lực' } }
 };
 
@@ -208,7 +208,7 @@ function ghiMoi_(nv, p) {
     if (c.get('trung|' + kt)) return { ok: false, loi: 'Vừa ghi y hệt dòng này rồi (chống bấm 2 lần).' };
     o.ma = g.tienTo + Utilities.formatDate(new Date(), ONE_TZ_(), 'yyMMdd') + '-' + Utilities.getUuid().slice(0, 4);
     o.tao_luc = bayGio_(); o.nguoi_tao = nv.ten_goi || nv.ten;
-    if (g.sauMa) g.sauMa(nv, o, cacDong); // kiểm tồn: đẩy SP "Nhiều" sang Khong_len_don, ghi trạng thái vào từng dòng
+    if (g.sauMa) g.sauMa(nv, o, cacDong); // kiểm tồn: đổ số tồn về tab Kiem_ton Sheet "Lên đơn máy", ghi trạng thái vào từng dòng
     var bang = cacDong.map(function (x) { var y = {}; Object.keys(o).forEach(function (k) { y[k] = o[k]; }); Object.keys(x).forEach(function (k) { y[k] = x[k]; });
       return g.cot.map(function (k) { return y[k] == null ? '' : String(y[k]); }); });
     var r = sh.getLastRow() + 1;
@@ -218,7 +218,7 @@ function ghiMoi_(nv, p) {
     demMoi_(g.so + '.' + g.tab);
     nhatKy_(nv.id, 'ghi_' + p.bang, g.so + '.' + g.tab, o.ma, null, o);
     var kq = { ok: true, ma: o.ma, so_dong: bang.length };
-    if (o.khong_len_don_tom) kq.khong_len_don = o.khong_len_don_tom;
+    if (o.day_len_don_tom) kq.day_len_don = o.day_len_don_tom;
     if (g.tinhGia) { kq.tong_tien = cacDong.reduce(function (a, x) { return a + (Number(x.thanh_tien) || 0); }, 0); kq.thieu_gia = cacDong.filter(function (x) { return x.tinh_trang === 'Giao' && !x.don_gia; }).map(function (x) { return x.san_pham; }); }
     return kq;
   } finally { lock.releaseLock(); }

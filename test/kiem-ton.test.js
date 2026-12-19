@@ -61,69 +61,70 @@ function moiTruong(oLenDon) {
   dat(SO.NT1, 'cua_hang', [['sieu_thi'], ['CH-TEST Kim Ma']]);
   dat(SO.NT1, 'phong_ban', [['id', 'ten', 'mo_ta', 'thu_tu'], ['giao-van', 'Giao vận', '', 3]]);
   const LD = '1PBXxJdXkFZGzWp0G_Fog7S5nLPYm0NDl1uCG6CxxGbU';
-  if (oLenDon !== 'khong_tab') dat(LD, 'Khong_len_don', [['Cửa hàng', 'Sản phẩm', 'Từ ngày', 'Đến ngày', 'Lý do', 'Người ghi', 'Máy kiểm (máy tự ghi)'], ['CH cũ', '', '', '', 'dòng có sẵn', 'Vận đơn', '✅ đang áp dụng']]);
-  return { ctx, kho, tep, khongLen: () => kho[LD + '|Khong_len_don'], kt: () => kho[SO.NT3 + '|kiem_ton_one'] };
+  dat(LD, 'Khong_len_don', [['Cửa hàng', 'Sản phẩm', 'Từ ngày', 'Đến ngày', 'Lý do', 'Người ghi', 'Máy kiểm (máy tự ghi)'], ['CH cũ', '', '', '', 'dòng có sẵn', 'Vận đơn', '✅ đang áp dụng']]);
+  return { ctx, kho, tep, khongLen: () => kho[LD + '|Khong_len_don'], kiemTon: () => kho[LD + '|Kiem_ton'], datKiemTon: (rows) => { kho[LD + '|Kiem_ton'] = new Sheet(rows); }, kt: () => kho[SO.NT3 + '|kiem_ton_one'] };
 }
 
 const NV = { id: 'NV-TEST1', ten: 'Test Giao', ten_goi: 'Test Giao', vai: 'nv', phong_ban: 'giao-van', trang_thai: 'dang_lam' };
 const ANH = { ten: 'quay.jpg', mime: 'image/jpeg', b64: Buffer.from('FAKE-ANH').toString('base64') };
 const goi = (env, dong, tep) => JSON.parse(JSON.stringify(env.ctx.ghiMoi_(NV, Object.assign({ bang: 'kiem_ton_one', dong }, tep ? { tep } : {}))));
 const DONG = { ngay: '2026-12-19', cua_hang: 'CH-TEST Kim Ma', ghi_chu: '', chi_tiet: [
-  { san_pham: 'SP-TEST Nem chua', ton: '18', muc: 'Nhiều · kiểm đợt sau' },
-  { san_pham: 'SP-TEST Nem thinh', ton: '0', muc: 'Ít · lên đơn' }] };
+  { san_pham: 'SP-TEST Nem chua', ton: '18' },
+  { san_pham: 'SP-TEST Nem thinh', ton: '0' }] };
+const TD = ['Ngày kiểm', 'Giờ', 'Cửa hàng', 'Sản phẩm', 'Tồn', 'Người kiểm', 'Ảnh quầy', 'Mã phiếu'];
+const KL_GOC = [['Cửa hàng', 'Sản phẩm', 'Từ ngày', 'Đến ngày', 'Lý do', 'Người ghi', 'Máy kiểm (máy tự ghi)'], ['CH cũ', '', '', '', 'dòng có sẵn', 'Vận đơn', '✅ đang áp dụng']];
 let so = 0; const t = (ten, fn) => { fn(); so++; console.log('✓ ' + ten); };
 
 t('1. Thiếu ảnh quầy → từ chối, không ghi gì', () => {
   const e = moiTruong(); const r = goi(e, DONG, null);
   assert.strictEqual(r.ok, false); assert.match(r.loi, /ảnh quầy/);
-  assert.strictEqual(e.khongLen().rows.length, 2); assert.ok(!e.kt());
+  assert.ok(!e.kiemTon()); assert.ok(!e.kt());
 });
-t('2. Đủ: NT3 2 dòng, Khong_len_don thêm đúng 1 dòng (SP Nhiều), dòng cũ giữ nguyên', () => {
+t('2. Đủ: NT3 2 dòng; tab Kiem_ton tự tạo + 2 dòng đúng; Khong_len_don KHÔNG đụng', () => {
   const e = moiTruong(); const r = goi(e, DONG, ANH);
-  assert.strictEqual(r.ok, true, r.loi); assert.strictEqual(r.so_dong, 2); assert.match(r.khong_len_don, /1 SP không lên đơn tới 21\/12/);
-  const kl = e.khongLen().rows; assert.strictEqual(kl.length, 3);
-  assert.deepStrictEqual(kl[1], ['CH cũ', '', '', '', 'dòng có sẵn', 'Vận đơn', '✅ đang áp dụng']);
-  const d = kl[2]; assert.strictEqual(d[0], 'CH-TEST Kim Ma'); assert.strictEqual(d[1], 'SP-TEST Nem chua');
-  assert.ok(d[2] instanceof Date && d[3] instanceof Date);
-  assert.strictEqual(d[3].getTime() - d[2].getTime(), 2 * 86400e3);
-  assert.match(d[4], /^Kiểm tồn 15:20: còn 18 · ảnh quầy: https:\/\/drive\.google\.com\/file\/d\/FAKE-TEP-1\/view · mã KT261219-/);
-  assert.strictEqual(d[5], 'Test Giao (One)'); assert.strictEqual(d[6], '');
-  const h = e.kt().rows[0], v = e.kt().rows.slice(1), c = (k) => h.indexOf(k);
-  assert.strictEqual(v.length, 2);
-  assert.strictEqual(v[0][c('khong_len_don')], 'Đã ghi tới 21/12'); assert.strictEqual(v[1][c('khong_len_don')], '');
-  assert.strictEqual(v[1][c('ton')], '0'); assert.match(v[0][c('anh')], /FAKE-TEP-1/); assert.strictEqual(e.tep.length, 1);
+  assert.strictEqual(r.ok, true, r.loi); assert.strictEqual(r.so_dong, 2); assert.match(r.day_len_don, /đã đổ 2 mã về Sheet Lên đơn máy \(tab Kiem_ton\)/);
+  assert.deepStrictEqual(e.khongLen().rows, KL_GOC);
+  const k = e.kiemTon().rows; assert.deepStrictEqual(k[0], TD); assert.strictEqual(k.length, 3);
+  assert.ok(k[1][0] instanceof Date); assert.deepStrictEqual(k[1].slice(1, 7), ['15:20', 'CH-TEST Kim Ma', 'SP-TEST Nem chua', 18, 'Test Giao', 'https://drive.google.com/file/d/FAKE-TEP-1/view']);
+  assert.match(k[1][7], /^KT261219-/); assert.strictEqual(k[2][3], 'SP-TEST Nem thinh'); assert.strictEqual(k[2][4], 0);
+  const h = e.kt().rows[0], v = e.kt().rows.slice(1), c = (x) => h.indexOf(x);
+  assert.ok(c('muc') < 0 && c('day_len_don') >= 0);
+  assert.strictEqual(v.length, 2); assert.strictEqual(v[0][c('day_len_don')], 'Đã đổ về Kiem_ton'); assert.strictEqual(v[1][c('ton')], '0');
 });
-t('3. Toàn "Ít" → không đụng Khong_len_don', () => {
-  const e = moiTruong(); const r = goi(e, { ngay: '2026-12-19', cua_hang: 'CH-TEST Kim Ma', chi_tiet: [{ san_pham: 'SP-TEST Nem chua', ton: '2', muc: 'Ít · lên đơn' }] }, ANH);
-  assert.strictEqual(r.ok, true); assert.strictEqual(r.khong_len_don, undefined); assert.strictEqual(e.khongLen().rows.length, 2);
+t('3. Tab Kiem_ton có sẵn (cột xếp khác + dòng cũ) → ghi nối cuối đúng cột, dòng cũ giữ nguyên', () => {
+  const e = moiTruong(); const H2 = ['Mã phiếu', 'Ngày kiểm', 'Giờ', 'Cửa hàng', 'Sản phẩm', 'Tồn', 'Người kiểm', 'Ảnh quầy', 'Ghi chú tay'];
+  e.datKiemTon([H2, ['KT-CU', 'x', 'x', 'CH cũ', 'SP cũ', 4, 'Ai', '', 'giữ']]);
+  const r = goi(e, DONG, ANH); assert.strictEqual(r.ok, true);
+  const k = e.kiemTon().rows; assert.strictEqual(k.length, 4); assert.deepStrictEqual(k[1], ['KT-CU', 'x', 'x', 'CH cũ', 'SP cũ', 4, 'Ai', '', 'giữ']);
+  assert.match(k[2][0], /^KT261219-/); assert.strictEqual(k[2][3], 'CH-TEST Kim Ma'); assert.strictEqual(k[2][5], 18); assert.strictEqual(k[2][8], '');
 });
 t('4. Không mở được Sheet Lên đơn → vẫn lưu NT3, báo lỗi rõ', () => {
   const e = moiTruong('loi'); const r = goi(e, DONG, ANH);
-  assert.strictEqual(r.ok, true); assert.match(r.khong_len_don, /CHƯA ghi được Khong_len_don/);
-  const h = e.kt().rows[0]; assert.match(e.kt().rows[1][h.indexOf('khong_len_don')], /^LỖI: Không có quyền/);
+  assert.strictEqual(r.ok, true); assert.match(r.day_len_don, /CHƯA đổ được/);
+  const h = e.kt().rows[0]; assert.match(e.kt().rows[1][h.indexOf('day_len_don')], /^LỖI: Không có quyền/);
 });
-t('5. Tab Khong_len_don mất → báo lỗi, không tự tạo tab ở Sheet cũ', () => {
-  const e = moiTruong('khong_tab'); const r = goi(e, DONG, ANH);
-  assert.strictEqual(r.ok, true); assert.match(r.khong_len_don, /không thấy tab/); assert.strictEqual(e.khongLen(), undefined);
+t('5. Tab Kiem_ton bị đổi tiêu đề → báo lỗi, không ghi bừa', () => {
+  const e = moiTruong(); e.datKiemTon([['A', 'B', 'C']]);
+  const r = goi(e, DONG, ANH); assert.strictEqual(r.ok, true); assert.match(r.day_len_don, /đổi tiêu đề/); assert.strictEqual(e.kiemTon().rows.length, 1);
 });
-t('6. Tồn trống / âm / SP lạ / CH lạ / mức lạ → từ chối', () => {
+t('6. Tồn trống / âm / SP lạ / CH lạ → từ chối, không ghi', () => {
   const e = moiTruong();
   const sai = (ct, ch) => goi(e, { ngay: '2026-12-19', cua_hang: ch || 'CH-TEST Kim Ma', chi_tiet: [ct] }, ANH);
-  assert.match(sai({ san_pham: 'SP-TEST Nem chua', ton: '', muc: 'Ít · lên đơn' }).loi, /Thiếu "ton"/);
-  assert.match(sai({ san_pham: 'SP-TEST Nem chua', ton: '-1', muc: 'Ít · lên đơn' }).loi, /≥ 0/);
-  assert.match(sai({ san_pham: 'SP-LA', ton: '1', muc: 'Ít · lên đơn' }).loi, /không có trong danh mục/);
-  assert.match(sai({ san_pham: 'SP-TEST Nem chua', ton: '1', muc: 'Ít · lên đơn' }, 'CH-LA').loi, /không có trong danh mục/);
-  assert.match(sai({ san_pham: 'SP-TEST Nem chua', ton: '1', muc: 'Nhiều' }).loi, /phải là/);
-  assert.strictEqual(e.khongLen().rows.length, 2);
+  assert.match(sai({ san_pham: 'SP-TEST Nem chua', ton: '' }).loi, /Thiếu "ton"/);
+  assert.match(sai({ san_pham: 'SP-TEST Nem chua', ton: '-1' }).loi, /≥ 0/);
+  assert.match(sai({ san_pham: 'SP-LA', ton: '1' }).loi, /không có trong danh mục/);
+  assert.match(sai({ san_pham: 'SP-TEST Nem chua', ton: '1' }, 'CH-LA').loi, /không có trong danh mục/);
+  assert.ok(!e.kiemTon());
 });
 t('7. NV phòng Kho không ghi được', () => {
   const e = moiTruong(); const r = JSON.parse(JSON.stringify(e.ctx.ghiMoi_(Object.assign({}, NV, { phong_ban: 'kho' }), { bang: 'kiem_ton_one', dong: DONG, tep: ANH })));
   assert.strictEqual(r.ok, false); assert.match(r.loi, /quyền/);
 });
-t('8. Luật "Sheet cũ chỉ đọc": chỉ 26_kiem_ton.js ghi ra ONE.LEN_DON_GHI, không file nào khác dùng id này', () => {
+t('8. Luật "Sheet cũ chỉ đọc": chỉ 26_kiem_ton.js ghi ra ONE.LEN_DON_GHI (tab Kiem_ton), không xóa / dọn gì', () => {
   const dung = fs.readdirSync(GAS).filter((f) => /\.js$/.test(f) && /LEN_DON_GHI/.test(fs.readFileSync(path.join(GAS, f), 'utf8')));
   assert.deepStrictEqual(dung.sort(), ['00_cau_hinh.js', '26_kiem_ton.js']);
-  assert.ok(!/deleteRow|clearContents|clear\(|insertSheet/.test(fs.readFileSync(path.join(GAS, '26_kiem_ton.js'), 'utf8')));
+  const m = moiTruong(); assert.strictEqual(m.ctx.ONE.LEN_DON_GHI.tab, 'Kiem_ton');
+  assert.ok(!/deleteRow|deleteSheet|clearContents|clear\(/.test(fs.readFileSync(path.join(GAS, '26_kiem_ton.js'), 'utf8')));
 });
 t('9. Check đơn: ld_goi_y trả mã gần nhất mỗi SP (chỉ dòng Giao, cộng SL cùng ngày, mới nhất trước)', () => {
   const e = moiTruong(), SO = e.ctx.ONE.SO, H = ['ngay', 'cua_hang', 'san_pham', 'tinh_trang', 'so_luong'];
