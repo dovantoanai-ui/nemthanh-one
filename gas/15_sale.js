@@ -16,9 +16,12 @@ function ldGoiY_(nv, p) {
   var ngays = Object.keys(theoNgay).sort().reverse();
   var info = docBang_('NT1', 'cua_hang').filter(function (r) { return bo_dau_(r.sieu_thi) === k; })[0] || {};
   var donOne = docBangSheet_('NT2', 'don_dat_one').filter(function (r) { return bo_dau_(r.cua_hang) === k; }).slice(-12);
+  // Kiểm tồn "Check đơn" (V-261219-07): mỗi mã SP → lần giao gần nhất trong hoa_don_gan_day (62 ngày) + SL lần đó
+  var daCo = {}, maGanNhat = [];
+  ngays.forEach(function (d) { Object.keys(theoNgay[d]).forEach(function (s) { if (!daCo[s]) { daCo[s] = 1; maGanNhat.push({ sp: s, ngay: d, sl: theoNgay[d][s] }); } }); });
   var lan = ngays.slice(0, 3).map(function (d) { return { ngay: d, sp: Object.keys(theoNgay[d]).map(function (s) { return { sp: s, sl: theoNgay[d][s], gia: giaBan_(ch, s) }; }) }; });
   return { ok: true, cua_hang: ch, info: { quan: info.quan, dia_chi: info.dia_chi, tinh_trang: info.tinh_trang, nv_quan_ly: info.nv_quan_ly, nv_giao: info.nv_giao_hang, sl_giao: info.sl_giao, thanh_toan: info.thanh_toan },
-    lan_giao: lan, don_one: donOne.map(function (r) { return { ma: r.ma, ngay_giao: ngayISO_(r.ngay_giao), sp: r.san_pham, sl: r.so_luong, tt: r.trang_thai }; }) };
+    lan_giao: lan, ma_gan_nhat: maGanNhat, don_one: donOne.map(function (r) { return { ma: r.ma, ngay_giao: ngayISO_(r.ngay_giao), sp: r.san_pham, sl: r.so_luong, tt: r.trang_thai }; }) };
 }
 
 /** Bản đồ: cửa hàng có tọa độ (Sheet cũ + ghim trên One) + giao cuối + ghé cuối. */

@@ -442,7 +442,7 @@ const FORM = {
       ['y_kien', 'Khách nói gì', 'vb?'], ['hen_ngay', 'Hẹn ngày (nếu có)', 'ngay?']],
     sua: [['trang_thai', 'Trạng thái', ['Hiệu lực', 'Đã hủy']], ['y_kien', 'Khách nói gì', 'chu?']] },
   /* Kiểm tồn tại quầy (V-261219-07): SP "Nhiều" → máy chủ thêm dòng tab Khong_len_don (máy lên đơn bỏ qua tới đợt kiểm sau) */
-  kiem_ton_one: { nut: '+ Kiểm tồn', ai: ['chu', 'ql', 'nv'],
+  kiem_ton_one: { nut: '+ Kiểm tồn', ai: ['chu', 'ql', 'nv'], checkDon: true,
     them: [['cua_hang', 'Cửa hàng', 'ch'], ['ngay', 'Ngày kiểm', 'ngay'], ['tep', 'Ảnh quầy', 'anh'], ['ghi_chu', 'Ghi chú', 'chu?']],
     dongSP: [['ton', 'Tồn', 'so'], ['muc', 'Mức', ['Ít · lên đơn', 'Nhiều · kiểm đợt sau']]],
     sua: [['trang_thai', 'Trạng thái', ['Hiệu lực', 'Đã hủy']], ['ghi_chu', 'Ghi chú', 'chu?']] }
@@ -538,7 +538,7 @@ async function moFormGhi(bangGhi, gt, loi, xong) {
     ${f.dongSP ? `<label>Sản phẩm *</label><div id="dsps">${ct.map((x) => dongSPHtml(f, x)).join('')}</div><button class="btn nho" type="button" id="themsp">+ Thêm dòng</button>` : ''}
     ${(gt && gt._an) ? Object.keys(gt._an).map((k) => `<input type="hidden" data-k="${esc(k)}" value="${esc(gt._an[k])}">`).join('') : ''}
     <div class="loi" id="hl">${esc(loi || '')}</div><div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="hok">Lưu</button></div>`);
-  ganGoiYCH($('#hop')); ganGoiYNV($('#hop'));
+  ganGoiYCH($('#hop')); ganGoiYNV($('#hop')); if (f.checkDon) ganCheckDon(f);
   if (f.dongSP) $('#themsp').onclick = () => $('#dsps').insertAdjacentHTML('beforeend', dongSPHtml(f));
   $('#hok').onclick = async () => {
     const dong = layForm();
@@ -551,6 +551,27 @@ async function moFormGhi(bangGhi, gt, loi, xong) {
     if (!r.ok) { const an = gt && gt._an; return moFormGhi(bangGhi, Object.assign({}, dong, an ? { _an: an } : {}), r.loi, xong); }
     bao('Đã lưu ' + r.ma + (r.so_dong > 1 ? ` (${r.so_dong} dòng)` : '') + (r.tong_tien ? ` · ${soVN(r.tong_tien)} đ` : '') + (r.thieu_gia && r.thieu_gia.length ? ` · CHƯA có giá: ${r.thieu_gia.join(', ')}` : '') + (r.khong_len_don ? ` · ${r.khong_len_don}` : ''));
     if (xong) xong(r);
+  };
+}
+/* Kiểm tồn: nút "Check đơn" — mã giao gần nhất của CH (ld_goi_y.ma_gan_nhat, 62 ngày) + đưa mã vào danh sách kiểm (V-261219-07) */
+function ganCheckDon(f) {
+  const inp = $('#hop [data-k="cua_hang"]'); if (!inp) return;
+  (inp.closest('.nvg') || inp).insertAdjacentHTML('afterend', '<button class="btn nho" type="button" id="ckd" style="margin-top:6px">🔎 Check đơn</button><div id="ckdkq"></div>');
+  $('#ckd').onclick = async () => {
+    const ch = inp.value.trim(), o = $('#ckdkq'); if (!ch) { o.innerHTML = '<p class="mut">Chọn cửa hàng trước.</p>'; return; }
+    o.innerHTML = '<p class="mut">Đang tải…</p>';
+    const r = await api('ld_goi_y', { cua_hang: ch }); if (!$('#ckdkq')) return;
+    if (!r.ok) { o.innerHTML = `<p class="loi">${esc(r.loi)}</p>`; return; }
+    const ds = r.ma_gan_nhat || [], nay = homNay(), coDM = (sp) => ((DS_CHON && DS_CHON.san_pham) || []).includes(sp);
+    if (!ds.length) { o.innerHTML = '<p class="mut">Chưa giao trong 62 ngày.</p>'; return; }
+    const cach = (d) => Math.round((Date.parse(nay) - Date.parse(d)) / 864e5);
+    o.innerHTML = `<div class="panel" style="margin:6px 0;padding:8px"><b>Mã giao gần nhất · 62 ngày qua</b>${ds.map((x) => `<div style="display:flex;flex-wrap:wrap;gap:2px 8px;padding:5px 0;border-bottom:1px solid #eef2ee"><span style="flex:1 1 100%;min-width:0">${esc(x.sp)}${coDM(x.sp) ? '' : ' <span class="mut">(ngoài danh mục)</span>'}</span><span class="mut">giao ${esc(ddmmJ(x.ngay))} · ${cach(x.ngay)} ngày trước · SL ${soVN(x.sl)}</span></div>`).join('')}<button class="btn nho p" type="button" id="ckdua" style="margin-top:6px">Đưa các mã này vào danh sách kiểm</button></div>`;
+    $('#ckdua').onclick = () => {
+      const box = $('#dsps'), co = new Set([...box.querySelectorAll('[data-c="san_pham"]')].map((x) => x.value).filter(Boolean));
+      box.querySelectorAll('.dsp').forEach((d) => { if (!d.querySelector('[data-c="san_pham"]').value) d.remove(); });
+      let n = 0; ds.forEach((x) => { if (coDM(x.sp) && !co.has(x.sp)) { box.insertAdjacentHTML('beforeend', dongSPHtml(f, { san_pham: x.sp })); n++; } });
+      bao(n ? `Đã thêm ${n} mã — nhập tồn từng mã.` : 'Các mã đã có trong danh sách.');
+    };
   };
 }
 async function veDsNhap(bangDoc, bangGhi) {

@@ -125,4 +125,18 @@ t('8. Luật "Sheet cũ chỉ đọc": chỉ 26_kiem_ton.js ghi ra ONE.LEN_DON_G
   assert.deepStrictEqual(dung.sort(), ['00_cau_hinh.js', '26_kiem_ton.js']);
   assert.ok(!/deleteRow|clearContents|clear\(|insertSheet/.test(fs.readFileSync(path.join(GAS, '26_kiem_ton.js'), 'utf8')));
 });
-console.log(`\n${so}/8 ca đạt`);
+t('9. Check đơn: ld_goi_y trả mã gần nhất mỗi SP (chỉ dòng Giao, cộng SL cùng ngày, mới nhất trước)', () => {
+  const e = moiTruong(), SO = e.ctx.ONE.SO, H = ['ngay', 'cua_hang', 'san_pham', 'tinh_trang', 'so_luong'];
+  e.kho[SO.NT3 + '|hoa_don_gan_day'] = new Sheet([H,
+    ['2026-12-09', 'CH-TEST Kim Ma', 'SP-TEST Cha', 'Giao', '5'],
+    ['2026-12-12', 'CH-TEST Kim Ma', 'SP-TEST Nem chua', 'Giao', '10'],
+    ['2026-12-16', 'CH-TEST Kim Ma', 'SP-TEST Nem chua', 'Giao', '12'],
+    ['2026-12-16', 'CH-TEST Kim Ma', 'SP-TEST Nem chua', 'Giao', '8'],
+    ['2026-12-17', 'CH-TEST Kim Ma', 'SP-TEST Nem chua', 'Đổi', '3'],
+    ['2026-12-18', 'CH-TEST Khac', 'SP-TEST Nem thinh', 'Giao', '9']]);
+  const r = JSON.parse(JSON.stringify(e.ctx.ldGoiY_(NV, { cua_hang: 'CH-TEST Kim Ma' })));
+  assert.strictEqual(r.ok, true, r.loi);
+  assert.deepStrictEqual(r.ma_gan_nhat, [{ sp: 'SP-TEST Nem chua', ngay: '2026-12-16', sl: 20 }, { sp: 'SP-TEST Cha', ngay: '2026-12-09', sl: 5 }]);
+  assert.ok(Array.isArray(r.lan_giao) && r.lan_giao.length === 3, 'lan_giao (Lên đơn nhanh) giữ nguyên');
+});
+console.log(`\n${so}/9 ca đạt`);
