@@ -109,6 +109,8 @@ td.so{text-align:right;font-variant-numeric:tabular-nums}
 .dsp .o{margin:0}
 .dsp:not(:has([data-c="tinh_trang"])){grid-template-columns:1fr 90px auto}
 @media (max-width:760px){.dsp{grid-template-columns:1fr 80px 70px auto}}
+.dsp:has([data-c="muc"]){grid-template-columns:1fr 80px 170px auto} /* Kiểm tồn: SP · tồn · mức · ✕ (V-261219-07) */
+@media (max-width:760px){.dsp:has([data-c="muc"]){grid-template-columns:70px 1fr auto}.dsp:has([data-c="muc"]) [data-c="san_pham"]{grid-column:1/-1}}
 .sn-d{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #eef2ee;cursor:pointer}
 .sn-d span{flex:1}.sn-d input{width:18px;height:18px;accent-color:#1f8a4c}
 .sn-d input:checked+span{text-decoration:line-through;color:#8a958c}

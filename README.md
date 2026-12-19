@@ -10,6 +10,7 @@ App hợp nhất 6 phòng ban NemThanh (V-261209-01). Chạy SONG SONG hệ cũ,
 
 ## Luật
 - Sheet cũ CHỈ ĐỌC (`soCu_` chỉ gọi `getValues`). Mọi ghi vào sổ NT. Kiểm: `grep -n "soCu_" gas/*.js` không có setValue/append.
+  - **Ngoại lệ duy nhất** (anh duyệt 19/12/2026, V-261219-07): Kiểm tồn THÊM dòng vào tab `Khong_len_don` Sheet "Lên đơn máy" (`ONE.LEN_DON_GHI`, chỉ `gas/26_kiem_ton.js`; không sửa / xóa dòng có sẵn). Kiểm: `node test/kiem-ton.test.js` ca 8.
 - Không hardcode SP/NV: nhân viên chép từ MasterData `DM_NhanVien` → NT1.nhan_vien.
 - Không PIN / token / khóa trong mã: PIN băm + muối ở NT8.nguoi_dung, khóa ký phiên tự sinh trong Script Properties.
 
@@ -50,3 +51,4 @@ App hợp nhất 6 phòng ban NemThanh (V-261209-01). Chạy SONG SONG hệ cũ,
 | 15/12/2026 | V-261215-03 | Đăng nhập: phiên giữ **30 ngày** (`ONE.PHIEN_GIO` 720; xem thay vẫn 12 giờ `XEM_THAY_GIO`), token gắn dấu PIN `v` → đổi / đặt lại PIN là phiên cũ hết hiệu lực, `doi_pin` trả token mới; đăng nhập chỉ ghi 1 dòng NT8.nguoi_dung (`ghiDongND_`) thay vì cả bảng (5,8 → ~4 giây); app nhớ danh sách tên trên máy (`one_ds_dn`), tăng v CSS 19 → 34. | API 0.20.1 @45 · app v34 |
 | 15/12/2026 | V-261215-02 | Thêm mục **Báo cáo AI** (Điều hành, chỉ Chủ): bảng "Tổng quan bộ máy" đọc thẳng Sheet agent-ceo (`ONE.BO_MAY`, chỉ đọc, đệm 10 phút, nút Đọc lại); route `bo_may` nằm sau chốt vai chu ở `09_web.js` + kiểm lại trong `23_bo_may.js`; lọc phòng / tình trạng / tìm, link bấm được. | API 0.20.0 @44 · app v33 |
 | 15/12/2026 | V-261209-01 | Đệm + tính sẵn KPI và số báo cáo tuần / tháng (`demBoc_`, `tinhSanTongQuan_`). | API 0.19.3 @43 |
+| 19/12/2026 | V-261219-07 | **Kiểm tồn tại quầy** (Giao vận + Kinh doanh, mở cho mọi vai): cửa hàng + ảnh quầy bắt buộc + mỗi SP tồn (≥ 0) + Ít · lên đơn / Nhiều · kiểm đợt sau → NT3.`kiem_ton_one` (ảnh vào thư mục tệp One). SP "Nhiều" → thêm dòng tab `Khong_len_don` (Từ = ngày kiểm, Đến = +2 ngày, Lý do = tồn + link ảnh + mã KT, Người ghi = "<NV> (One)") để máy lên đơn 5h30 bỏ qua tới đợt kiểm sau; lỗi ghi thì vẫn lưu NT3, cột `khong_len_don` ghi LỖI. Hủy dòng kiểm tồn trên One KHÔNG gỡ dòng Khong_len_don — vận đơn xóa tay trên Sheet. Mới: luật `so0`, cờ GHI `canTep` / `sauMa`, ô `anh` (camera), menu m[4] `moi_nguoi`. Thử: `node test/kiem-ton.test.js` 8/8 | 0.29.0 |

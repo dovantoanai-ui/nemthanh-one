@@ -96,7 +96,13 @@ var GHI = {
   cham_soc_one: { so: 'NT2', tab: 'cham_soc_one', pb: ['crm', 'cskh'], vai: ['chu', 'ql', 'nv'], tienTo: 'CS',
     cot: ['ma', 'tao_luc', 'nguoi_tao', 'ngay', 'sdt', 'kenh', 'ket_qua', 'y_kien', 'hen_ngay', 'viec_id', 'trang_thai', 'sua_luc', 'sua_boi'],
     nhap: { ngay: 'ngay', sdt: 'sdt', kenh: ['Zalo', 'Điện thoại', 'Messenger', 'Khác'], ket_qua: ['Đã liên hệ', 'Có đơn', 'Hẹn lại', 'Không nghe máy', 'Không mua nữa', 'Bỏ qua'], y_kien: 'chu?', hen_ngay: 'ngay?', viec_id: 'chu?' },
-    sua: { trang_thai: ['Hiệu lực', 'Đã hủy'], y_kien: 'chu?' }, mac_dinh: { trang_thai: 'Hiệu lực' } }
+    sua: { trang_thai: ['Hiệu lực', 'Đã hủy'], y_kien: 'chu?' }, mac_dinh: { trang_thai: 'Hiệu lực' } },
+  // Kiểm tồn tại quầy (V-261219-07): ảnh quầy bắt buộc + tồn + Ít / Nhiều; SP "Nhiều" → thêm dòng Khong_len_don (26_kiem_ton.js)
+  kiem_ton_one: { so: 'NT3', tab: 'kiem_ton_one', pb: ['giao-van', 'kinh-doanh'], vai: ['chu', 'ql', 'nv'], tienTo: 'KT',
+    cot: ['ma', 'tao_luc', 'nguoi_tao', 'ngay', 'cua_hang', 'san_pham', 'ton', 'muc', 'khong_len_don', 'anh', 'ghi_chu', 'tep_ten', 'tep_id', 'trang_thai', 'sua_luc', 'sua_boi'],
+    nhap: { ngay: 'ngay', cua_hang: 'ch', ghi_chu: 'chu?' }, dongSP: { ton: 'so0', muc: ['Ít · lên đơn', 'Nhiều · kiểm đợt sau'] }, canTep: 'ảnh quầy',
+    sauMa: function (nv, o, cacDong) { ktDayKhongLen_(nv, o, cacDong); },
+    sua: { trang_thai: ['Hiệu lực', 'Đã hủy'], ghi_chu: 'chu?' }, mac_dinh: { trang_thai: 'Hiệu lực' } }
 };
 
 function coQuyenSua_(nv, g) {
@@ -119,6 +125,7 @@ function kiemGT_(ten, luat, v) {
   if (!v) throw new Error('Thiếu "' + ten + '"');
   if (luat === 'chu') return v.slice(0, 500);
   if (luat === 'ngay') { var d = ngayISO_(v); if (!d) throw new Error('"' + ten + '" phải là ngày'); return d; }
+  if (luat === 'so0') { var n0 = Number(v.replace(',', '.')); if (!(n0 >= 0) || n0 > 1e7) throw new Error('"' + ten + '" phải là số ≥ 0'); return n0; }
   if (luat === 'so') { var n = Number(v.replace(',', '.')); if (!(n > 0) || n > 1e7) throw new Error('"' + ten + '" phải là số > 0'); return n; }
   if (luat === 'tien') { var t = Math.round(Number(v.replace(/[.\s]/g, '').replace(',', '.'))); if (!(t > 0) || t > 1e11) throw new Error('"' + ten + '" phải là số tiền > 0'); return t; }
   if (luat === 'ch') { if (dsCuaHang_().indexOf(v) < 0) throw new Error('Cửa hàng "' + v + '" không có trong danh mục'); return v; }
@@ -179,7 +186,9 @@ function ghiMoi_(nv, p) {
     if (!cacDong.length) return { ok: false, loi: 'Chưa có dòng sản phẩm nào.' };
     if (cacDong.length > 60) return { ok: false, loi: 'Tối đa 60 dòng / phiếu.' };
   }
-  if (p.bang === 'viec_one' && p.tep && p.tep.b64) { var tp = bcLuuTep_(p.tep, nv); if (!tp.ok) return tp; o.tep_ten = tp.ten; o.tep_id = tp.id; o.tep_mime = tp.mime; } // file đính kèm khi giao việc (V-261216-13)
+  if (g.canTep && !(p.tep && p.tep.b64)) return { ok: false, loi: 'Thiếu ' + g.canTep + '.' }; // kiểm tồn: ảnh quầy bắt buộc (V-261219-07)
+  if ((p.bang === 'viec_one' || g.canTep) && p.tep && p.tep.b64) { var tp = bcLuuTep_(p.tep, nv); if (!tp.ok) return tp; o.tep_ten = tp.ten; o.tep_id = tp.id; o.tep_mime = tp.mime; // file đính kèm khi giao việc (V-261216-13)
+    if (g.canTep) o.anh = 'https://drive.google.com/file/d/' + tp.id + '/view'; }
   if (p.bang === 'quyet_de_xuat' && !docBang_('NT7', 'de_xuat').some(function (r) { return r.ma === o.de_xuat_ma; })) return { ok: false, loi: 'Không thấy đề xuất ' + o.de_xuat_ma };
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
@@ -199,6 +208,7 @@ function ghiMoi_(nv, p) {
     if (c.get('trung|' + kt)) return { ok: false, loi: 'Vừa ghi y hệt dòng này rồi (chống bấm 2 lần).' };
     o.ma = g.tienTo + Utilities.formatDate(new Date(), ONE_TZ_(), 'yyMMdd') + '-' + Utilities.getUuid().slice(0, 4);
     o.tao_luc = bayGio_(); o.nguoi_tao = nv.ten_goi || nv.ten;
+    if (g.sauMa) g.sauMa(nv, o, cacDong); // kiểm tồn: đẩy SP "Nhiều" sang Khong_len_don, ghi trạng thái vào từng dòng
     var bang = cacDong.map(function (x) { var y = {}; Object.keys(o).forEach(function (k) { y[k] = o[k]; }); Object.keys(x).forEach(function (k) { y[k] = x[k]; });
       return g.cot.map(function (k) { return y[k] == null ? '' : String(y[k]); }); });
     var r = sh.getLastRow() + 1;
@@ -208,6 +218,7 @@ function ghiMoi_(nv, p) {
     demMoi_(g.so + '.' + g.tab);
     nhatKy_(nv.id, 'ghi_' + p.bang, g.so + '.' + g.tab, o.ma, null, o);
     var kq = { ok: true, ma: o.ma, so_dong: bang.length };
+    if (o.khong_len_don_tom) kq.khong_len_don = o.khong_len_don_tom;
     if (g.tinhGia) { kq.tong_tien = cacDong.reduce(function (a, x) { return a + (Number(x.thanh_tien) || 0); }, 0); kq.thieu_gia = cacDong.filter(function (x) { return x.tinh_trang === 'Giao' && !x.don_gia; }).map(function (x) { return x.san_pham; }); }
     return kq;
   } finally { lock.releaseLock(); }

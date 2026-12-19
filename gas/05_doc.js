@@ -16,6 +16,7 @@ var BANG = {
   don_dat_one:     { so:'NT2', tab:'don_dat_one',     pb:['kinh-doanh','giao-van','dieu-hanh'], ngay:'ngay_giao', nguoi:'nguoi_tao', xemHet:['giao-van','dieu-hanh'] },
   ghe_tham_one:    { so:'NT2', tab:'ghe_tham_one',    pb:['kinh-doanh','dieu-hanh'], ngay:'ngay', nguoi:'nguoi_tao', loc:['kinh-doanh'] },
   hoa_don_one:     { so:'NT3', tab:'hoa_don_one',     pb:['giao-van','ke-toan','kinh-doanh','dieu-hanh'], ngay:'ngay', nguoi:'nguoi_tao', loc:['giao-van'] },
+  kiem_ton_one:    { so:'NT3', tab:'kiem_ton_one',    pb:['giao-van','kinh-doanh','dieu-hanh'], ngay:'ngay', nguoi:'nguoi_tao', loc:['giao-van','kinh-doanh'] }, // V-261219-07
   phan_hoi_one:    { so:'NT2', tab:'phan_hoi_one',    pb:['cskh','kinh-doanh','dieu-hanh'], ngay:'ngay' },
   // CSKH — CRM khách lẻ (chép từ sổ CRM cũ) + phiếu nhập trên One
   crm_khach:     { so:'NT2', tab:'crm_khach',     pb:['crm','cskh','dieu-hanh'], ngay:'lan_mua_cuoi' },

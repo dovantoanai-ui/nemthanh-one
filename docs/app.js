@@ -22,9 +22,9 @@ const svg = (k) => `<svg viewBox="0 0 24 24" class="sv"><path d="${ICO[k] || ICO
 const MENU = {
   'dieu-hanh': [['Hôm nay', 'hom_nay'], ['Báo cáo AI', 'bo_may', null, true], ['Doanh số mở mới', 'bao_cao', 'ds_mo_moi'], ['Doanh số Thanh Hóa', 'bao_cao', 'ds_thanh_hoa'], ['Vận hành', 'van_hanh'], ['Việc', 'viec_toi'], ['Đề xuất', 'de_xuat'], ['Sổ ngày', 'so_ngay'], ['Kế hoạch', 'bang', 'ke_hoach'],
     ['Cảnh báo', 'bang', 'canh_bao'], ['Nhận xét', 'bang', 'nhan_xet'], ['Chấm công & bảng công', 'cham_cong'], ['Nhật ký chấm công (app cũ)', 'bang', 'cham_cong'], ['Đồng bộ dữ liệu', 'bang', 'log_dong_bo'], ['Danh mục', 'danh_muc', null, true], ['Mật khẩu (PIN)', 'mat_khau', null, true], ['Đối chiếu hệ cũ', 'doi_chieu', null, true], ['Hạ tầng', 'ha_tang', null, true]],
-  'kinh-doanh': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Lên đơn nhanh', 'len_don'], ['Cửa hàng thiếu mã', 'thieu_ma'], ['Bản đồ cửa hàng', 'ban_do'], ['Doanh số mở mới', 'bao_cao', 'ds_mo_moi'], ['Hóa đơn giao (nhập mới)', 'nhap', 'hoa_don_one', 'hoa_don_one'], ['Đơn đặt (nhập mới)', 'nhap', 'don_dat_one', 'don_dat_one'], ['Ghé thăm (nhập mới)', 'nhap', 'ghe_tham_one', 'ghe_tham_one'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt', 'bang', 'don_dat_hang'], ['Đơn phát sinh', 'bang', 'don_phat_sinh'], ['Ghé thăm', 'bang', 'ghe_tham'],
+  'kinh-doanh': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Lên đơn nhanh', 'len_don'], ['Cửa hàng thiếu mã', 'thieu_ma'], ['Bản đồ cửa hàng', 'ban_do'], ['Doanh số mở mới', 'bao_cao', 'ds_mo_moi'], ['Hóa đơn giao (nhập mới)', 'nhap', 'hoa_don_one', 'hoa_don_one'], ['Đơn đặt (nhập mới)', 'nhap', 'don_dat_one', 'don_dat_one'], ['Ghé thăm (nhập mới)', 'nhap', 'ghe_tham_one', 'ghe_tham_one'], ['Kiểm tồn (nhập mới)', 'nhap', 'kiem_ton_one', 'kiem_ton_one', 'moi_nguoi'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt', 'bang', 'don_dat_hang'], ['Đơn phát sinh', 'bang', 'don_phat_sinh'], ['Ghé thăm', 'bang', 'ghe_tham'],
     ['Cửa hàng', 'bang', 'cua_hang'], ['Nhật ký cửa hàng', 'bang', 'ch_nhat_ky'], ['KPI tháng', 'bang', 'kpi_thang']],
-  'giao-van': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Hóa đơn giao (nhập mới)', 'nhap', 'hoa_don_one', 'hoa_don_one'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt trên One', 'nhap', 'don_dat_one', 'don_dat_one'], ['Hóa đơn', 'bang', 'hoa_don'], ['Lỗi hóa đơn', 'bang', 'loi_hoa_don'], ['Trạng thái giao', 'bang', 'trang_thai_giao'],
+  'giao-van': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Kiểm tồn (nhập mới)', 'nhap', 'kiem_ton_one', 'kiem_ton_one', 'moi_nguoi'], ['Hóa đơn giao (nhập mới)', 'nhap', 'hoa_don_one', 'hoa_don_one'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt trên One', 'nhap', 'don_dat_one', 'don_dat_one'], ['Hóa đơn', 'bang', 'hoa_don'], ['Lỗi hóa đơn', 'bang', 'loi_hoa_don'], ['Trạng thái giao', 'bang', 'trang_thai_giao'],
     ['Đơn phát sinh', 'bang', 'don_phat_sinh']],
   'kho': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Phiếu kho (nhập mới)', 'nhap', 'phieu_kho_one', 'phieu_kho_one'], ['Kho Hà Nội', 'bang', 'kho_ha_noi'], ['Kho Thanh Hóa', 'bang', 'kho_thanh_hoa'], ['Sản lượng', 'bang', 'san_luong'],
     ['Gửi Hà Nội', 'bang', 'gui_ha_noi'], ['Bán lẻ Thanh Hóa', 'bang', 'ban_le_th']],
@@ -240,7 +240,7 @@ const vaiTen = (v) => ({ chu: 'Chủ', ql: 'Quản lý', nv: 'Nhân viên' }[v] 
 function moPB(id) {
   S.dang = id; S.man = 0;
   const p = S.pb.find((x) => x.id === id) || { ten: id };
-  const goc = (MENU[id] || []).filter((m) => !m[3] || S.toi.vai === 'chu');
+  const goc = (MENU[id] || []).filter((m) => !m[3] || S.toi.vai === 'chu' || m[4] === 'moi_nguoi'); // m[4] 'moi_nguoi': mục nhập mới mở cho mọi vai (Kiểm tồn, V-261219-07)
   // 5 mục hay dùng lên đầu (anh chốt 15/12): Tổng quan · Báo cáo · Chấm công · KPI · Lương; còn lại gom vào "Thêm ▾"
   // Mỗi người tự sắp xếp được (anh duyệt 15/12): thứ tự lưu máy chủ ở S.toi.menu[phòng] = { o: [nhãn], n: số mục trên thanh }
   const xep = (S.toi.menu || {})[id]; let chinh = [], menu;
@@ -440,7 +440,12 @@ const FORM = {
   cham_soc_one: { nut: '+ Ghi chăm sóc', ai: ['chu', 'ql', 'nv'],
     them: [['ngay', 'Ngày', 'ngay'], ['sdt', 'SĐT khách', 'sdt'], ['kenh', 'Kênh', ['Zalo', 'Điện thoại', 'Messenger', 'Khác']], ['ket_qua', 'Kết quả', ['Đã liên hệ', 'Có đơn', 'Hẹn lại', 'Không nghe máy', 'Không mua nữa', 'Bỏ qua']],
       ['y_kien', 'Khách nói gì', 'vb?'], ['hen_ngay', 'Hẹn ngày (nếu có)', 'ngay?']],
-    sua: [['trang_thai', 'Trạng thái', ['Hiệu lực', 'Đã hủy']], ['y_kien', 'Khách nói gì', 'chu?']] }
+    sua: [['trang_thai', 'Trạng thái', ['Hiệu lực', 'Đã hủy']], ['y_kien', 'Khách nói gì', 'chu?']] },
+  /* Kiểm tồn tại quầy (V-261219-07): SP "Nhiều" → máy chủ thêm dòng tab Khong_len_don (máy lên đơn bỏ qua tới đợt kiểm sau) */
+  kiem_ton_one: { nut: '+ Kiểm tồn', ai: ['chu', 'ql', 'nv'],
+    them: [['cua_hang', 'Cửa hàng', 'ch'], ['ngay', 'Ngày kiểm', 'ngay'], ['tep', 'Ảnh quầy', 'anh'], ['ghi_chu', 'Ghi chú', 'chu?']],
+    dongSP: [['ton', 'Tồn', 'so'], ['muc', 'Mức', ['Ít · lên đơn', 'Nhiều · kiểm đợt sau']]],
+    sua: [['trang_thai', 'Trạng thái', ['Hiệu lực', 'Đã hủy']], ['ghi_chu', 'Ghi chú', 'chu?']] }
 };
 function dongSPHtml(f, x) {
   return `<div class="dsp">${oNhapGon(['san_pham', 'Sản phẩm', 'sp'], x && x.san_pham)}${f.dongSP.map((c) => oNhapGon(c, x && x[c[0]])).join('')}<button class="btn nho" type="button" onclick="this.parentNode.remove()">✕</button></div>`;
@@ -456,6 +461,7 @@ function oNhap(f, gt) {
   else if (kieu === 'nguoi_ct') o = `<input type="hidden" data-k="${k}" value="${esc(v)}"><input class="o" data-gynv="${k}" value="${esc(nhanNV(v))}" placeholder="Gõ tên người nhận, không cần dấu…" autocomplete="off">`;
   else if (kieu === 'pb?') o = `<select class="o" data-k="${k}"><option value="">—</option>${((DS_CHON && DS_CHON.phong_ban) || S.pb || []).map((b) => `<option ${b.ten === v ? 'selected' : ''}>${esc(b.ten)}</option>`).join('')}</select>`;
   else if (kieu === 'tep?') o = `<div><label class="btn nho">📎 Chọn file<input type="file" data-tep hidden></label> <span class="mut" data-tepn>Ảnh, PDF, Excel… tối đa 8 MB</span></div>`;
+  else if (kieu === 'anh') o = `<div><label class="btn nho">📷 Chụp / chọn ảnh<input type="file" accept="image/*" capture="environment" data-tep data-batbuoc hidden></label> <span class="mut" data-tepn>Bắt buộc</span></div>`;
   else if (kieu === 'ch') o = `<input class="o" data-gych="1" data-k="${k}" value="${esc(v)}" placeholder="Gõ vài chữ tên cửa hàng…" autocomplete="off">`;
   else if (kieu === 'tien') o = `<input class="o" inputmode="numeric" data-k="${k}" value="${esc(v)}" placeholder="vd 1500000" oninput="this.nextElementSibling&&(this.nextElementSibling.textContent=(Number(this.value.replace(/\\D/g,''))||0).toLocaleString('vi-VN')+' đ')"><small class="mut"></small>`;
   else if (kieu === 'ngay') o = `<input type="date" class="o" data-k="${k}" value="${esc(String(v).slice(0, 10) || homNay())}">`;
@@ -538,11 +544,12 @@ async function moFormGhi(bangGhi, gt, loi, xong) {
     const dong = layForm();
     if ([...document.querySelectorAll('#hop input[data-gynv]')].some((x) => x.value.trim() && !dong[x.dataset.gynv])) return ($('#hl').textContent = 'Gõ tên rồi chọn người trong danh sách gợi ý.');
     let tep = null; const fi = $('#hop input[data-tep]');
+    if (fi && fi.dataset.batbuoc != null && !fi.files[0]) return ($('#hl').textContent = 'Chụp ảnh trước rồi mới lưu.');
     if (fi && fi.files[0]) { $('#hok').disabled = true; try { tep = await docTep(fi.files[0]); } catch (x) { $('#hok').disabled = false; return ($('#hl').textContent = x.message || 'Không đọc được file'); } }
     dongHop(); bao(tep ? 'Đang lưu (kèm file)…' : 'Đang lưu…'); // đóng ngay, lưu ngầm; lỗi thì mở lại form kèm dữ liệu
     const r = await api('ghi', Object.assign({ bang: bangGhi, dong }, tep ? { tep } : {}));
     if (!r.ok) { const an = gt && gt._an; return moFormGhi(bangGhi, Object.assign({}, dong, an ? { _an: an } : {}), r.loi, xong); }
-    bao('Đã lưu ' + r.ma + (r.so_dong > 1 ? ` (${r.so_dong} dòng)` : '') + (r.tong_tien ? ` · ${soVN(r.tong_tien)} đ` : '') + (r.thieu_gia && r.thieu_gia.length ? ` · CHƯA có giá: ${r.thieu_gia.join(', ')}` : ''));
+    bao('Đã lưu ' + r.ma + (r.so_dong > 1 ? ` (${r.so_dong} dòng)` : '') + (r.tong_tien ? ` · ${soVN(r.tong_tien)} đ` : '') + (r.thieu_gia && r.thieu_gia.length ? ` · CHƯA có giá: ${r.thieu_gia.join(', ')}` : '') + (r.khong_len_don ? ` · ${r.khong_len_don}` : ''));
     if (xong) xong(r);
   };
 }

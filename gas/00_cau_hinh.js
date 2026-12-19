@@ -3,7 +3,7 @@
  * NGUYÊN TẮC: Sheet CŨ chỉ ĐỌC (openById + getValues). Mọi ghi chỉ vào 8 sổ NT mới.
  */
 var ONE = {
-  PHIEN_BAN: '0.28.0',
+  PHIEN_BAN: '0.29.0',
   SO: {            // 8 sổ mới (Drive "NemThanh One — Dữ liệu")
     NT1: '1zBmuqX3sWTAXopc05IHxMz05I9FfrqkA4jz56U7ptWU', // danh mục
     NT2: '1x3_FNwkOJ27bvIqPsbesrHYrug1sS-SeJpupPySkWSQ', // bán hàng
@@ -28,6 +28,9 @@ var ONE = {
     MISA:   '1RQkZK7XrUBQL0nsfXvT4f6gHQIDWc24s5CnzPAJ2emw',
     CRM:    '1eIbbqqTukW1XKmJcWsSA4BCsq_SxhwWowroRci0rS8s'  // so-khach-le (CRM khách lẻ)
   },
+  // NGOẠI LỆ DUY NHẤT của luật "Sheet cũ chỉ đọc" (anh duyệt 19/12/2026, V-261219-07): Kiểm tồn chỉ THÊM dòng vào tab Khong_len_don
+  // của Sheet "Lên đơn máy" (26_kiem_ton.js). Không sửa / xóa dòng có sẵn, không đụng tab khác.
+  LEN_DON_GHI: { id: '1PBXxJdXkFZGzWp0G_Fog7S5nLPYm0NDl1uCG6CxxGbU', tab: 'Khong_len_don', so_ngay: 2 }, // Đến ngày = ngày kiểm + so_ngay
   PHIEN_GIO: 720,       // phiên đăng nhập 30 ngày (anh chốt 15/12); đổi PIN là phiên cũ mất hiệu lực
   XEM_THAY_GIO: 12,     // phiên Chủ xem thay NV
   SAI_TOI_DA: 8,        // sai PIN 8 lần → khóa 10 phút
