@@ -153,9 +153,12 @@ function dsCuaHang_() {
   demGhi_(k, ds, 21600); return ds;
 }
 /** Giá bán theo cửa hàng × SP (bảng giá chép từ DanhMucSieuThi). */
+var _giaMap = null; // nhớ trong 1 lần gọi: gia_ch hỏi ~30 SP, trước đọc đệm lại từng SP (113 giây)
 function giaBan_(cuaHang, sp) {
+  if (_giaMap) return _giaMap[bo_dau_(cuaHang) + '|' + bo_dau_(sp)] || 0;
   var k = 'gia|' + demBan_('NT1.bang_gia'), m = demLay_(k);
   if (!m) { m = {}; docBang_('NT1', 'bang_gia').forEach(function (r) { var g = Number(String(r.gia).replace(/[^\d.]/g, '')); if (g > 0) m[bo_dau_(r.cua_hang) + '|' + bo_dau_(r.san_pham)] = g; }); demGhi_(k, m, 21600); }
+  _giaMap = m;
   return m[bo_dau_(cuaHang) + '|' + bo_dau_(sp)] || 0;
 }
 /** Giá danh mục của 1 cửa hàng cho form hóa đơn (V-261221-09): { gia: { 'tên SP': giá } }, chỉ SP có giá. */
