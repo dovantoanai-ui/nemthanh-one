@@ -73,10 +73,11 @@ var GHI = {
 
   // ===== GIAO VẬN =====
   hoa_don_one: { so: 'NT3', tab: 'hoa_don_one', pb: ['giao-van', 'kinh-doanh'], vai: ['chu', 'ql', 'nv'], tienTo: 'HD',
-    cot: ['ma', 'tao_luc', 'nguoi_tao', 'ngay', 'cua_hang', 'san_pham', 'tinh_trang', 'so_luong', 'don_gia', 'thanh_tien', 'thanh_toan', 'ghi_chu', 'trang_thai', 'sua_luc', 'sua_boi'],
+    cot: ['ma', 'tao_luc', 'nguoi_tao', 'ngay', 'cua_hang', 'san_pham', 'tinh_trang', 'so_luong', 'don_gia', 'thanh_tien', 'thanh_toan', 'ghi_chu', 'trang_thai', 'sua_luc', 'sua_boi',
+      'anh', 'tep_ten', 'tep_id', 'tep_mime', 'cu_tt', 'cu_luc', 'cu_anh'], canTep: 'ảnh hóa đơn', // V-261221-03: ảnh bắt buộc + gửi sang tab HoaDon app cũ (27_hoa_don_cu)
     nhap: { ngay: 'ngay', cua_hang: 'ch', thanh_toan: ['Chưa thanh toán', 'Đã thanh toán'], ghi_chu: 'chu?' },
     dongSP: { tinh_trang: ['Giao', 'Đổi', 'Tặng', 'Thu hồi'], so_luong: 'so' }, tinhGia: true,
-    sua: { trang_thai: ['Hiệu lực', 'Đã hủy'], thanh_toan: ['Chưa thanh toán', 'Đã thanh toán'], ghi_chu: 'chu?' }, mac_dinh: { trang_thai: 'Hiệu lực' } },
+    sua: { trang_thai: ['Hiệu lực', 'Đã hủy'], thanh_toan: ['Chưa thanh toán', 'Đã thanh toán'], ghi_chu: 'chu?' }, mac_dinh: { trang_thai: 'Hiệu lực', cu_tt: 'Chờ gửi' } },
 
   // ===== CSKH =====
   phan_hoi_one: { so: 'NT2', tab: 'phan_hoi_one', pb: ['cskh', 'kinh-doanh'], vai: ['chu', 'ql', 'nv'], tienTo: 'PH',
@@ -194,6 +195,7 @@ function ghiMoi_(nv, p) {
   try {
     var sh = tabMoi_(g.so, g.tab);
     if (sh.getLastRow() === 0) { sh.getRange(1, 1, 1, g.cot.length).setValues([g.cot]); sh.setFrozenRows(1); }
+    else if (sh.getLastColumn() < g.cot.length) sh.getRange(1, 1, 1, g.cot.length).setValues([g.cot]); // bảng thêm cột mới ở cuối (hóa đơn V-261221-03)
     // chống ghi trùng khi bấm 2 lần: cùng người + cùng nội dung trong 60 giây
     if (g.khongTrung) { // 1 dòng / người / ngày: có rồi thì ghi đè
       var vv = sh.getDataRange().getValues(), hh = vv[0];

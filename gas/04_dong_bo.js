@@ -11,6 +11,7 @@ function chayDongBo(epTatCa) {
   if (dangChay && Date.now() - Number(dangChay) < 6 * 60000) return 'đang có lượt khác chạy';
   p.setProperty('ONE_DB_DANG_CHAY', String(Date.now()));
   try { damBaoLichDoiChieu_(); } catch (e) {}
+  try { hdcQuet_(); } catch (e) {} // hóa đơn One chưa lên Sheet cũ → gửi lại (V-261221-03)
   var ketQua = [];
   var log = tabMoi_('NT8', 'log_dong_bo');
   if (log.getLastRow() === 0) log.appendRow(['luc', 'viec', 'nguon_cu', 'dich_moi', 'so_dong', 'giay', 'loi', 'chi_tiet']);

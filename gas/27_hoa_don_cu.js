@@ -1,0 +1,114 @@
+/**
+ * HÓA ĐƠN GIAO One → tab HoaDon của app giao hàng cũ (V-261221-03; anh 21/12/2026: "cho hóa đơn đổ sang sheet cũ luôn" + "OK code").
+ * NGOẠI LỆ ghi hệ cũ thứ 2 (sau Kiểm tồn). KHÔNG ghi thẳng Sheet cũ và KHÔNG sửa code hệ cũ: One gửi qua ĐÚNG cửa app giao hàng cũ
+ * đang dùng (POST van-don-sale loai 'hoadon', rồi 'anh_hoadon'). Hệ cũ tự làm như hóa đơn nhập bằng app cũ: giá CH, VAT, tên SP chuẩn,
+ * NV quản lý, Tháng, cảnh báo giao nhầm / giá lệch, chống trùng theo row_id (gửi lại an toàn).
+ * Trạng thái ở cột cu_tt của NT3.hoa_don_one: Chờ gửi → Chờ ảnh → Đã lên Sheet cũ | Chờ gửi bản sửa | Lỗi: …  (dòng cu_tt trống = phiếu cũ, không gửi).
+ * Gửi ngay sau khi lưu / sửa (ngoài khóa One); chưa xong thì lượt đồng bộ 10 phút (chayDongBo) gửi lại.
+ * Sửa / hủy: gửi qua cửa "sửa phiếu trong ngày" của app cũ (sua = {ma: lúc sửa}); phiếu ngày cũ app cũ từ chối → báo lỗi, QL sửa trên Sheet.
+ */
+var HDC = { CHO: 'Chờ gửi', ANH: 'Chờ ảnh', SUA: 'Chờ gửi bản sửa', XONG: 'Đã lên Sheet cũ', NGAY_QUET: 3,
+  TT: { 'Giao': 'Giao', 'Đổi': 'Doi', 'Tặng': 'Tang', 'Thu hồi': 'Thu hoi' } };
+
+function hdcPost_(body) {
+  try {
+    var r = UrlFetchApp.fetch(ONE.VDS_WEB, { method: 'post', contentType: 'text/plain;charset=utf-8', payload: JSON.stringify(body), muteHttpExceptions: true, followRedirects: true });
+    var t = r.getContentText();
+    try { return JSON.parse(t); } catch (e) { return { ok: false, tamThoi: true, msg: 'máy chủ app cũ trả mã ' + r.getResponseCode() }; }
+  } catch (e2) { return { ok: false, tamThoi: true, msg: String(e2 && e2.message || e2).slice(0, 120) }; }
+}
+
+/** Đọc các dòng của 1 phiếu trong NT3.hoa_don_one. */
+function hdcDoc_(ma) {
+  var sh = soMoi_('NT3').getSheetByName('hoa_don_one'); if (!sh) return null;
+  var v = sh.getDataRange().getValues(), h = v[0].map(String), ds = [];
+  for (var r = 1; r < v.length; r++) if (String(v[r][h.indexOf('ma')]) === String(ma)) {
+    var o = { _hang: r + 1 }; h.forEach(function (k, i) { o[k] = v[r][i] == null ? '' : String(v[r][i]).trim(); }); ds.push(o);
+  }
+  return ds.length ? { sh: sh, h: h, ds: ds } : null;
+}
+function hdcGhiTT_(ma, tt) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var p = hdcDoc_(ma); if (!p) return;
+    var iT = p.h.indexOf('cu_tt'), iL = p.h.indexOf('cu_luc'); if (iT < 0) return;
+    p.ds.forEach(function (o) { p.sh.getRange(o._hang, iT + 1).setNumberFormat('@').setValue(tt); if (iL >= 0) p.sh.getRange(o._hang, iL + 1).setNumberFormat('@').setValue(bayGio_()); });
+    demMoi_('NT3.hoa_don_one');
+  } finally { lock.releaseLock(); }
+}
+
+/** Gửi 1 phiếu theo trạng thái cu_tt. Trả {tt}. */
+function hdcGui_(ma) {
+  var p = hdcDoc_(ma); if (!p) return { tt: '' };
+  var d0 = p.ds[0], tt = d0.cu_tt;
+  if (tt !== HDC.CHO && tt !== HDC.SUA && tt !== HDC.ANH) return { tt: tt };
+  var huy = d0.trang_thai === 'Đã hủy', ngay = d0.ngay.slice(0, 10), cb = '';
+  if (tt !== HDC.ANH) {
+    var rows = p.ds.map(function (o, i) {
+      var dau = i === 0;
+      return [ma, ma + '_' + i, ngay, o.cua_hang, o.nguoi_tao, o.san_pham, huy ? 'Huy' : (HDC.TT[o.tinh_trang] || 'Giao'), huy ? 0 : (Number(o.so_luong) || 0),
+        '', '', '', '', '', '', '', '', '', dau ? (o.thanh_toan === 'Đã thanh toán' ? 'Da thanh toan' : 'Chua thanh toan') : '', dau ? o.ghi_chu : ''];
+    });
+    var sua = null;
+    if (tt === HDC.SUA || huy) { sua = {}; sua[ma] = String(Date.now()); }
+    var k = hdcPost_({ loai: 'hoadon', ngay: ngay, device: 'NemThanh One', rows: rows, sua: sua });
+    if (!k.ok) { // bận / lỗi mạng: giữ trạng thái, lượt sau gửi lại
+      if (!k.tamThoi && !k.dangBan) { hdcGhiTT_(ma, 'Lỗi: ' + String(k.msg || '').slice(0, 120)); return { tt: 'Lỗi', msg: k.msg }; }
+      return { tt: tt, msg: k.msg };
+    }
+    if (sua && (k.suaTuChoi || []).indexOf(ma) >= 0) { var l = 'Lỗi: phiếu ngày cũ, app cũ khóa sửa — báo QL sửa trên Sheet'; hdcGhiTT_(ma, l); return { tt: l }; }
+    cb = k.canhBao || k.canhBaoGia || '';
+    if (huy || !d0.tep_id || (tt === HDC.SUA && d0.cu_anh === '1')) { hdcGhiTT_(ma, HDC.XONG); return { tt: HDC.XONG, canhBao: cb }; }
+    hdcGhiTT_(ma, HDC.ANH); tt = HDC.ANH;
+  }
+  // Ảnh hóa đơn → cột "Link ảnh" qua cửa anh_hoadon (anhId = mã phiếu: gửi lại không tạo file trùng)
+  try {
+    var f = DriveApp.getFileById(d0.tep_id), b = f.getBlob();
+    var ka = hdcPost_({ loai: 'anh_hoadon', anh: 'data:' + (b.getContentType() || 'image/jpeg') + ';base64,' + Utilities.base64Encode(b.getBytes()),
+      hdId: ma, ngay: ngay, tenCH: d0.cua_hang, anhId: ma });
+    if (ka.ok) { hdcGhiTT_(ma, HDC.XONG); hdcCoAnh_(ma); return { tt: HDC.XONG, canhBao: cb }; }
+    return { tt: HDC.ANH, msg: ka.msg, canhBao: cb };
+  } catch (e) { return { tt: HDC.ANH, msg: String(e && e.message || e).slice(0, 120) }; }
+}
+function hdcCoAnh_(ma) { // nhớ ảnh đã lên → lần sửa sau không gửi lại ảnh
+  var p = hdcDoc_(ma); if (!p) return; var i = p.h.indexOf('cu_anh'); if (i < 0) return;
+  p.ds.forEach(function (o) { p.sh.getRange(o._hang, i + 1).setNumberFormat('@').setValue('1'); });
+}
+
+/** Gọi sau khi ghi phiếu mới (09_web 'ghi'). */
+function ghiVaHdc_(nv, p) {
+  var k = ghiMoi_(nv, p);
+  if (k.ok && p.bang === 'hoa_don_one') { var g = hdcGui_(k.ma); k.cu_tt = g.tt; if (g.canhBao) k.cu_canh_bao = g.canhBao; }
+  return k;
+}
+/** Gọi sau khi sửa phiếu (09_web 'sua'): đã từng gửi thì gửi bản sửa. */
+function suaVaHdc_(nv, p) {
+  var k = suaDong_(nv, p);
+  if (k.ok && p.bang === 'hoa_don_one') {
+    var d = hdcDoc_(p.ma), tt = d ? d.ds[0].cu_tt : '';
+    if (tt) { // phiếu gửi qua One (cu_tt trống = phiếu cũ, không gửi)
+      if (tt !== HDC.CHO) hdcGhiTT_(p.ma, HDC.SUA);
+      var g = hdcGui_(p.ma); k.cu_tt = g.tt;
+    }
+  }
+  return k;
+}
+
+/** Anh chạy 1 LẦN trong trình sửa Apps Script (Chạy → hdcCapQuyen) rồi bấm Cho phép: cấp quyền gọi web app cũ (chỉ ĐỌC biên nhận, không ghi gì). */
+function hdcCapQuyen() {
+  var t = UrlFetchApp.fetch(ONE.VDS_WEB + '?loai=hoadon_check&ids=HDTHU', { muteHttpExceptions: true }).getContentText();
+  Logger.log('Đã có quyền gọi app cũ: ' + t.slice(0, 80)); hdcQuet_();
+}
+
+/** Lượt đồng bộ 10 phút: gửi lại phiếu chưa xong trong NGAY_QUET ngày gần đây. */
+function hdcQuet_() {
+  var sh = soMoi_('NT3').getSheetByName('hoa_don_one'); if (!sh || sh.getLastRow() < 2) return;
+  var v = sh.getDataRange().getValues(), h = v[0].map(String), iM = h.indexOf('ma'), iT = h.indexOf('cu_tt'), iN = h.indexOf('tao_luc'); if (iT < 0) return;
+  var moc = Utilities.formatDate(new Date(Date.now() - HDC.NGAY_QUET * 864e5), ONE_TZ_(), 'yyyy-MM-dd'), da = {}, bd = Date.now();
+  for (var r = 1; r < v.length; r++) {
+    var ma = String(v[r][iM]), tt = String(v[r][iT]);
+    if (da[ma] || (tt !== HDC.CHO && tt !== HDC.SUA && tt !== HDC.ANH) || String(v[r][iN]).slice(0, 10) < moc) continue;
+    da[ma] = 1; if (Date.now() - bd > 120000) break;
+    try { hdcGui_(ma); } catch (e) {}
+  }
+}

@@ -39,7 +39,7 @@ MENU['kinh-doanh'].push(['Phản hồi khách', 'nhap', 'phan_hoi_one', 'phan_ho
 Object.keys(MENU).forEach((k) => MENU[k].splice(1, 0, ['Lương', 'luong']));
 Object.keys(MENU).forEach((k) => MENU[k].splice(1, 0, ['Báo cáo', 'bc'], ['KPI của tôi', 'kpi'])); /* Báo cáo từng người (anh giao 15/12): việc + trả lời + báo cáo cuối ngày */ /* mục Lương (docs/luong.js): mọi phòng, kể cả Điều hành; đứng thứ 2 để thanh tab trên điện thoại thấy ngay */
 Object.keys(MENU).forEach((k) => MENU[k].push(['Kỷ luật việc giao', 'ky_luat'])); /* anh chốt 15/12 (V-261215-06) */
-const NHAN_COT = { ngay: 'Ngày', cua_hang: 'Cửa hàng', nguoi_giao: 'Người giao', san_pham: 'Sản phẩm', so_luong: 'SL', thanh_tien: 'Thành tiền',
+const NHAN_COT = { cu_tt: 'Lên Sheet cũ', ngay: 'Ngày', cua_hang: 'Cửa hàng', nguoi_giao: 'Người giao', san_pham: 'Sản phẩm', so_luong: 'SL', thanh_tien: 'Thành tiền',
   tinh_trang: 'Tình trạng', trang_thai: 'Trạng thái', ghi_chu: 'Ghi chú', nhan_vien: 'Nhân viên', nv: 'NV', sale: 'Sale', noi_dung: 'Nội dung' };
 
 const S = { tok: localStorage.getItem(K.tok) || '', toi: JSON.parse(localStorage.getItem(K.toi) || 'null'), pb: [], dang: null, man: 0 };
@@ -422,7 +422,7 @@ const FORM = {
   ghe_tham_one: { nut: '+ Ghé thăm', ai: ['chu', 'ql', 'nv'],
     them: [['ngay', 'Ngày', 'ngay'], ['cua_hang', 'Cửa hàng', 'ch'], ['ket_qua', 'Kết quả', ['Có đơn', 'Không đơn', 'Đóng cửa', 'Khác']], ['ton_ke', 'Tồn trên kệ', 'chu?'], ['ghi_chu', 'Ghi chú', 'chu?']] },
   hoa_don_one: { nut: '+ Hóa đơn giao', ai: ['chu', 'ql', 'nv'],
-    them: [['ngay', 'Ngày', 'ngay'], ['cua_hang', 'Cửa hàng', 'ch'], ['thanh_toan', 'Thanh toán', ['Chưa thanh toán', 'Đã thanh toán']], ['ghi_chu', 'Ghi chú', 'chu?']],
+    them: [['ngay', 'Ngày', 'ngay'], ['cua_hang', 'Cửa hàng', 'ch'], ['tep', 'Ảnh hóa đơn', 'anh'], ['thanh_toan', 'Thanh toán', ['Chưa thanh toán', 'Đã thanh toán']], ['ghi_chu', 'Ghi chú', 'chu?']],
     dongSP: [['tinh_trang', 'Loại', ['Giao', 'Đổi', 'Tặng', 'Thu hồi']], ['so_luong', 'SL', 'so']],
     sua: [['trang_thai', 'Trạng thái', ['Hiệu lực', 'Đã hủy']], ['thanh_toan', 'Thanh toán', ['Chưa thanh toán', 'Đã thanh toán']], ['ghi_chu', 'Ghi chú', 'chu?']] },
   phan_hoi_one: { nut: '+ Phản hồi khách', ai: ['chu', 'ql', 'nv'],
@@ -549,7 +549,7 @@ async function moFormGhi(bangGhi, gt, loi, xong) {
     dongHop(); bao(tep ? 'Đang lưu (kèm file)…' : 'Đang lưu…'); // đóng ngay, lưu ngầm; lỗi thì mở lại form kèm dữ liệu
     const r = await api('ghi', Object.assign({ bang: bangGhi, dong }, tep ? { tep } : {}));
     if (!r.ok) { const an = gt && gt._an; return moFormGhi(bangGhi, Object.assign({}, dong, an ? { _an: an } : {}), r.loi, xong); }
-    bao('Đã lưu ' + r.ma + (r.so_dong > 1 ? ` (${r.so_dong} dòng)` : '') + (r.tong_tien ? ` · ${soVN(r.tong_tien)} đ` : '') + (r.thieu_gia && r.thieu_gia.length ? ` · CHƯA có giá: ${r.thieu_gia.join(', ')}` : '') + (r.day_len_don ? ` · ${r.day_len_don}` : ''));
+    bao('Đã lưu ' + r.ma + (r.so_dong > 1 ? ` (${r.so_dong} dòng)` : '') + (r.tong_tien ? ` · ${soVN(r.tong_tien)} đ` : '') + (r.thieu_gia && r.thieu_gia.length ? ` · CHƯA có giá: ${r.thieu_gia.join(', ')}` : '') + (r.day_len_don ? ` · ${r.day_len_don}` : '') + (r.cu_tt ? ` · Sheet cũ: ${r.cu_tt}${r.cu_tt === 'Đã lên Sheet cũ' ? ' ✅' : /^Lỗi/.test(r.cu_tt) ? '' : ' (máy tự gửi lại)'}` : '') + (r.cu_canh_bao ? ` · ⚠️ ${r.cu_canh_bao}` : ''));
     if (xong) xong(r);
   };
 }
@@ -589,7 +589,7 @@ async function veDsNhap(bangDoc, bangGhi) {
         return `<div class="kcot"><h4>${k} <span class="mut">${the.length}</span></h4>${the.map((d) => { const han = String(d.han || '').slice(0, 10); return `<div class="kthe ${han && han < nay && k !== 'Xong' ? 'tre' : ''}"><b>${esc(d.viec)}</b><p class="mut">${esc(d.nguoi_nhan)}${han ? ' · hạn ' + esc(han.slice(5)) : ''} · ${esc(d._nguon)}</p></div>`; }).join('')}</div>`; }).join('')}</div>`;
       return;
     }
-    const an = new Set(['tao_luc', 'sua_luc', 'sua_boi', 'giaoviec_ma', 'tep', 'nguon', 'khoi', 'bat_dau']);
+    const an = new Set(['tao_luc', 'sua_luc', 'sua_boi', 'giaoviec_ma', 'tep', 'nguon', 'khoi', 'bat_dau', 'tep_id', 'tep_mime', 'cu_anh', 'cu_luc']);
     const cot = Object.keys(r.dong[0]).filter((c) => !c.startsWith('_') && !an.has(c));
     const coNguon = '_nguon' in r.dong[0];
     const suaDuoc = (d) => f && f.sua && (bangDoc === bangGhi || d._nguon === 'One') && (S.toi.vai === 'chu' || (f.suaPb ? (S.toi.phong_ban || []).some((x) => f.suaPb.includes(x)) : f.ai.includes(S.toi.vai) && (S.toi.vai !== 'nv' || d.nguoi_tao === S.toi.ten_goi)));
@@ -604,7 +604,7 @@ async function veDsNhap(bangDoc, bangGhi) {
         dongHop(); bao('Đang lưu…');
         const k = await api('sua', { bang: bangGhi, ma: d.ma, moi });
         if (!k.ok) return bao('Chưa sửa được: ' + k.loi);
-        bao('Đã sửa.'); if ($('#ds')) veDsNhap(bangDoc, bangGhi);
+        bao('Đã sửa.' + (k.cu_tt ? ' Sheet cũ: ' + k.cu_tt : '')); if ($('#ds')) veDsNhap(bangDoc, bangGhi);
       };
     }));
   });

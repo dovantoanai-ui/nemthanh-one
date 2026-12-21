@@ -3,7 +3,7 @@
  * NGUYÊN TẮC: Sheet CŨ chỉ ĐỌC (openById + getValues). Mọi ghi chỉ vào 8 sổ NT mới.
  */
 var ONE = {
-  PHIEN_BAN: '0.30.0',
+  PHIEN_BAN: '0.31.0',
   SO: {            // 8 sổ mới (Drive "NemThanh One — Dữ liệu")
     NT1: '1zBmuqX3sWTAXopc05IHxMz05I9FfrqkA4jz56U7ptWU', // danh mục
     NT2: '1x3_FNwkOJ27bvIqPsbesrHYrug1sS-SeJpupPySkWSQ', // bán hàng
@@ -31,6 +31,9 @@ var ONE = {
   // NGOẠI LỆ DUY NHẤT của luật "Sheet cũ chỉ đọc" (anh duyệt 19/12/2026, V-261219-07): Kiểm tồn chỉ THÊM dòng vào tab Kiem_ton
   // của Sheet "Lên đơn máy" (26_kiem_ton.js; chưa có tab thì tạo). Không sửa / xóa dòng có sẵn, không đụng tab khác.
   LEN_DON_GHI: { id: '1PBXxJdXkFZGzWp0G_Fog7S5nLPYm0NDl1uCG6CxxGbU', tab: 'Kiem_ton' },
+  // NGOẠI LỆ 2 (anh duyệt 21/12/2026, V-261221-03): hóa đơn giao nhập trên One GỬI QUA CỬA của app giao hàng cũ (web app van-don-sale,
+  // lệnh 'hoadon' + 'anh_hoadon') → tab HoaDon. Không ghi thẳng Sheet, không sửa code hệ cũ (27_hoa_don_cu.js).
+  // Địa chỉ web app van-don-sale KHÔNG để trong git (repo công khai): ONE.VDS_WEB gán ở gas/zz_rieng.js (đã .gitignore, clasp vẫn đẩy lên).
   PHIEN_GIO: 720,       // phiên đăng nhập 30 ngày (anh chốt 15/12); đổi PIN là phiên cũ mất hiệu lực
   XEM_THAY_GIO: 12,     // phiên Chủ xem thay NV
   SAI_TOI_DA: 8,        // sai PIN 8 lần → khóa 10 phút

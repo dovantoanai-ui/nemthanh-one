@@ -76,8 +76,8 @@ function xuLy_(p) {
     case 'ban_do_ch': return banDoCH_(nv);
     case 'ghim_toa_do': return ghimToaDo_(nv, p);
     case 'ds_thanh_hoa': if (!coQuyenPB_(nv, 'dieu-hanh')) return { ok: false, loi: 'Không có quyền.' }; return dsThanhHoa_(p.thang);
-    case 'ghi': return ghiMoi_(nv, p);
-    case 'sua': return suaDong_(nv, p);
+    case 'ghi': return ghiVaHdc_(nv, p);   // hóa đơn giao: gửi thêm sang app cũ (27_hoa_don_cu)
+    case 'sua': return suaVaHdc_(nv, p);
     case 'menu_luu': return menuLuu_(nv, p);
     case 'ky_luat': return kyLuat_(nv, p);
     case 'viec_trang': return viecTrang_(nv);
