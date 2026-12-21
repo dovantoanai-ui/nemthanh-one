@@ -49,9 +49,23 @@ function banDoCH_(nv) {
 }
 
 /** Ghim tọa độ cửa hàng (đứng tại CH bấm "Ghim vị trí") → NT1.toa_do_ch_one. Không ghi Sheet cũ. */
+function toaDoTuLink_(s) {
+  s = String(s || '').trim();
+  if (/^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps)\//i.test(s)) { // link rút gọn: chỉ theo đúng tên miền Google Maps
+    try { var h = UrlFetchApp.fetch(s, { followRedirects: false, muteHttpExceptions: true }).getAllHeaders(); s = String(h.Location || h.location || ''); } catch (e) { return null; }
+  }
+  try { s = decodeURIComponent(s); } catch (e) {}
+  var so = '(-?\\d{1,3}\\.\\d{3,})';
+  var m = s.match(new RegExp('!3d' + so + '!4d' + so)) || s.match(new RegExp('(?:[?&](?:q|ll|query|destination)=|/search/|/place/)' + so + ',\\s*\\+?' + so))
+    || s.match(new RegExp('@' + so + ',' + so)) || s.match(new RegExp('^' + so + '[,\\s]+' + so + '$'));
+  if (!m) return null;
+  var lat = Number(m[1]), lng = Number(m[2]);
+  return lat >= 8 && lat <= 24 && lng >= 102 && lng <= 110 ? { lat: lat, lng: lng } : null;
+}
 function ghimToaDo_(nv, p) {
   if (!coQuyenPB_(nv, 'kinh-doanh') && !coQuyenPB_(nv, 'giao-van')) return { ok: false, loi: 'Không có quyền.' };
   var lat = Number(p.lat), lng = Number(p.lng), ss = Math.round(Number(p.sai_so) || 0);
+  if (p.link) { var tl = toaDoTuLink_(p.link); if (!tl) return { ok: false, loi: 'Không đọc được toạ độ từ link. Mở Google Maps, nhấn giữ đúng cửa hàng rồi dán dãy số toạ độ.' }; lat = tl.lat; lng = tl.lng; ss = 'link'; }
   if (!isFinite(lat) || !isFinite(lng) || !lat) return { ok: false, loi: 'Thiếu vị trí.' };
   if (ss > 100) return { ok: false, loi: 'GPS còn sai số ±' + ss + ' m — ra chỗ thoáng, đợi GPS ổn rồi ghim lại.' };
   var ch = docBang_('NT1', 'cua_hang').filter(function (r) { return r.id === p.cua_hang_id; })[0]; if (!ch) return { ok: false, loi: 'Không thấy cửa hàng.' };

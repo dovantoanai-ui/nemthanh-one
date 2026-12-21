@@ -118,6 +118,46 @@ function hdcCoAnh_(ma) { // nhớ ảnh đã lên → lần sửa sau không g�
   p.ds.forEach(function (o) { p.sh.getRange(o._hang, i + 1).setNumberFormat('@').setValue('1'); });
 }
 
+/* ===== Phiếu thiếu ảnh (V-261222-03): phiếu nhập trên One chưa có ảnh chụp ("Không chụp được") trong 14 ngày ===== */
+var HDC_NGAY_ANH = 14;
+function hdcNgayTruoc_(n) { return Utilities.formatDate(new Date(Date.now() - n * 864e5), ONE_TZ_(), 'yyyy-MM-dd'); }
+/** Người nhập thấy phiếu của mình; Chủ thấy hết. */
+function hdcThieuAnh_(nv) {
+  if (!coQuyenGhi_(nv, GHI.hoa_don_one)) return { ok: false, loi: 'Không có quyền.' };
+  var sh = soMoi_('NT3').getSheetByName('hoa_don_one'), ds = [], da = {}; if (!sh || sh.getLastRow() < 2) return { ok: true, ds: ds };
+  var v = sh.getDataRange().getValues(), h = v[0].map(String), toi = String(nv.ten_goi || nv.ten), moc = hdcNgayTruoc_(HDC_NGAY_ANH);
+  for (var r = 1; r < v.length; r++) {
+    var o = {}; h.forEach(function (k, i) { o[k] = v[r][i] == null ? '' : String(v[r][i]).trim(); });
+    if (da[o.ma] || !o.ma || o.tep_id || o.trang_thai === 'Đã hủy' || o.tao_luc.slice(0, 10) < moc) continue;
+    if (nv.vai !== 'chu' && o.nguoi_tao !== toi) continue;
+    da[o.ma] = 1; ds.push({ ma: o.ma, ngay: o.ngay.slice(0, 10), cua_hang: o.cua_hang, nguoi: o.nguoi_tao, ly_do: o.khong_anh });
+  }
+  return { ok: true, ds: ds.reverse() };
+}
+/** Chụp bổ sung ảnh cho phiếu thiếu; p = {ma, tep}. Lưu Drive, ghi vào phiếu, đặt "Chờ ảnh" để gửi sang Sheet cũ. */
+function hdcBoSungAnh_(nv, p) {
+  if (!coQuyenGhi_(nv, GHI.hoa_don_one)) return { ok: false, loi: 'Không có quyền.' };
+  var ma = String(p.ma || ''), d = hdcDoc_(ma); if (!d) return { ok: false, loi: 'Không thấy phiếu.' };
+  var d0 = d.ds[0];
+  if (nv.vai !== 'chu' && nv.vai !== 'ql' && d0.nguoi_tao !== String(nv.ten_goi || nv.ten)) return { ok: false, loi: 'Chỉ bổ sung ảnh cho phiếu của mình.' };
+  if (d0.trang_thai === 'Đã hủy') return { ok: false, loi: 'Phiếu đã hủy.' };
+  if (d0.tep_id) return { ok: true, ma: ma, lap_lai: true };
+  if (!p.tep || !p.tep.b64 || !/^image\//.test(String(p.tep.mime || ''))) return { ok: false, loi: 'Cần 1 ảnh chụp phiếu.' };
+  if (CacheService.getScriptCache().get('hdc_gui|' + ma)) return { ok: false, loi: 'Phiếu đang gửi sang Sheet cũ — chờ 1 phút rồi chụp lại.' };
+  var tp = bcLuuTep_(p.tep, nv); if (!tp.ok) return tp;
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    d = hdcDoc_(ma); if (!d) return { ok: false, loi: 'Không thấy phiếu.' };
+    var moi = { tep_ten: tp.ten, tep_id: tp.id, tep_mime: tp.mime, anh: 'https://drive.google.com/file/d/' + tp.id + '/view', cu_anh: '', sua_luc: bayGio_(), sua_boi: nv.ten_goi || nv.ten };
+    if (d.ds[0].cu_tt === HDC.XONG) moi.cu_tt = HDC.ANH;
+    d.ds.forEach(function (o) { Object.keys(moi).forEach(function (k) { var i = d.h.indexOf(k); if (i >= 0) d.sh.getRange(o._hang, i + 1).setNumberFormat('@').setValue(moi[k]); }); });
+    demMoi_('NT3.hoa_don_one');
+    nhatKy_(nv.id, 'bo_sung_anh_hd', 'NT3.hoa_don_one', ma, null, { tep_id: tp.id });
+  } finally { lock.releaseLock(); }
+  if (d.ds[0].cu_tt) hdcHen_();
+  return { ok: true, ma: ma };
+}
+
 /** Gọi sau khi ghi phiếu mới (09_web 'ghi'). */
 function ghiVaHdc_(nv, p) {
   var k = ghiMoi_(nv, p);
@@ -163,7 +203,7 @@ function hdcQuet_() {
   var moc = Utilities.formatDate(new Date(Date.now() - HDC.NGAY_QUET * 864e5), ONE_TZ_(), 'yyyy-MM-dd'), da = {}, bd = Date.now();
   for (var r = 1; r < v.length; r++) {
     var ma = String(v[r][iM]), tt = String(v[r][iT]);
-    if (da[ma] || (tt !== HDC.CHO && tt !== HDC.SUA && tt !== HDC.ANH) || String(v[r][iN]).slice(0, 10) < moc) continue;
+    if (da[ma] || (tt !== HDC.CHO && tt !== HDC.SUA && tt !== HDC.ANH) || String(v[r][iN]).slice(0, 10) < (tt === HDC.ANH ? hdcNgayTruoc_(HDC_NGAY_ANH) : moc)) continue;
     da[ma] = 1; if (Date.now() - bd > 120000) break;
     try { hdcGui_(ma); } catch (e) {}
   }

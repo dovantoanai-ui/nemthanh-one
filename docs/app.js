@@ -24,7 +24,7 @@ const MENU = {
     ['Cảnh báo', 'bang', 'canh_bao'], ['Nhận xét', 'bang', 'nhan_xet'], ['Chấm công & bảng công', 'cham_cong'], ['Nhật ký chấm công (app cũ)', 'bang', 'cham_cong'], ['Đồng bộ dữ liệu', 'bang', 'log_dong_bo'], ['Danh mục', 'danh_muc', null, true], ['Mật khẩu (PIN)', 'mat_khau', null, true], ['Đối chiếu hệ cũ', 'doi_chieu', null, true], ['Hạ tầng', 'ha_tang', null, true]],
   'kinh-doanh': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Lên đơn nhanh', 'len_don'], ['Cửa hàng thiếu mã', 'thieu_ma'], ['Bản đồ cửa hàng', 'ban_do'], ['Doanh số mở mới', 'bao_cao', 'ds_mo_moi'], ['Hóa đơn giao (nhập mới)', 'nhap', 'hoa_don_one', 'hoa_don_one', 'moi_nguoi'], ['Đơn đặt (nhập mới)', 'nhap', 'don_dat_one', 'don_dat_one'], ['Ghé thăm (nhập mới)', 'nhap', 'ghe_tham_one', 'ghe_tham_one'], ['Kiểm tồn (nhập mới)', 'nhap', 'kiem_ton_one', 'kiem_ton_one', 'moi_nguoi'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt', 'bang', 'don_dat_hang'], ['Đơn phát sinh', 'bang', 'don_phat_sinh'], ['Ghé thăm', 'bang', 'ghe_tham'],
     ['Cửa hàng', 'bang', 'cua_hang'], ['Nhật ký cửa hàng', 'bang', 'ch_nhat_ky'], ['KPI tháng', 'bang', 'kpi_thang']],
-  'giao-van': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Kiểm tồn (nhập mới)', 'nhap', 'kiem_ton_one', 'kiem_ton_one', 'moi_nguoi'], ['Hóa đơn giao (nhập mới)', 'nhap', 'hoa_don_one', 'hoa_don_one', 'moi_nguoi'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt trên One', 'nhap', 'don_dat_one', 'don_dat_one'], ['Hóa đơn', 'bang', 'hoa_don'], ['Lỗi hóa đơn', 'bang', 'loi_hoa_don'], ['Trạng thái giao', 'bang', 'trang_thai_giao'],
+  'giao-van': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Bản đồ cửa hàng', 'ban_do'], ['Kiểm tồn (nhập mới)', 'nhap', 'kiem_ton_one', 'kiem_ton_one', 'moi_nguoi'], ['Hóa đơn giao (nhập mới)', 'nhap', 'hoa_don_one', 'hoa_don_one', 'moi_nguoi'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt trên One', 'nhap', 'don_dat_one', 'don_dat_one'], ['Hóa đơn', 'bang', 'hoa_don'], ['Lỗi hóa đơn', 'bang', 'loi_hoa_don'], ['Trạng thái giao', 'bang', 'trang_thai_giao'],
     ['Đơn phát sinh', 'bang', 'don_phat_sinh']],
   'kho': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Phiếu kho (nhập mới)', 'nhap', 'phieu_kho_one', 'phieu_kho_one'], ['Kho Hà Nội', 'bang', 'kho_ha_noi'], ['Kho Thanh Hóa', 'bang', 'kho_thanh_hoa'], ['Sản lượng', 'bang', 'san_luong'],
     ['Gửi Hà Nội', 'bang', 'gui_ha_noi'], ['Bán lẻ Thanh Hóa', 'bang', 'ban_le_th']],
@@ -52,7 +52,7 @@ async function api(loai, d = {}) {
   const lanToiDa = DOC_LAI_DUOC.has(loai) ? 3 : 1;
   for (let lan = 1; lan <= lanToiDa && !r; lan++) {
     try {
-      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), 30000); // không chờ mãi khi mạng / máy chủ treo
+      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), loai === 'ghi' || loai === 'hd_anh' ? 90000 : 30000); // không chờ mãi khi mạng / máy chủ treo
       try { const res = await fetch(API_URL, { method: 'POST', redirect: 'follow', signal: ac.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ loai, token: S.tok, ...d }) });
         r = await res.json(); } finally { clearTimeout(hen); }
     } catch (e) { if (lan < lanToiDa) await new Promise((ok) => setTimeout(ok, 500 * lan)); }
@@ -529,7 +529,7 @@ function ganGoiYCH(root) {
 async function manNhap(body, ten, bangDoc, bangGhi) {
   const f = FORM[bangGhi];
   const duocGhi = f && f.ai.includes(S.toi.vai);
-  body.innerHTML = `<div class="loc" style="margin-top:0"><h2 class="t" style="margin:0">${esc(ten)}</h2><span class="sp"></span>${bangDoc === 'viec' ? `<div class="xem">${[['bang', 'Bảng'], ['kanban', 'Kanban'], ['lich', 'Lịch tháng'], ['gantt', 'Gantt'], ['tk', 'Thống kê']].map(([k, n]) => `<button class="btn nho ${(S.viecXem || 'bang') === k ? 'p' : ''}" data-xem="${k}">${n}</button>`).join('')}</div>` : ''}${duocGhi ? `<button class="btn o" id="them">${esc(f.nut)}</button>` : ''}</div><div id="ds"><div class="tai">Đang tải…</div></div>`;
+  body.innerHTML = `<div class="loc" style="margin-top:0"><h2 class="t" style="margin:0">${esc(ten)}</h2><span class="sp"></span>${bangDoc === 'viec' ? `<div class="xem">${[['bang', 'Bảng'], ['kanban', 'Kanban'], ['lich', 'Lịch tháng'], ['gantt', 'Gantt'], ['tk', 'Thống kê']].map(([k, n]) => `<button class="btn nho ${(S.viecXem || 'bang') === k ? 'p' : ''}" data-xem="${k}">${n}</button>`).join('')}</div>` : ''}${duocGhi ? `<button class="btn o" id="them">${esc(f.nut)}</button>` : ''}</div>${bangGhi === 'hoa_don_one' ? '<div id="hdta"></div>' : ''}<div id="ds"><div class="tai">Đang tải…</div></div>`;
   const moForm = (gt, loi) => moFormGhi(bangGhi, gt, loi, () => { if ($('#ds')) veDsNhap(bangDoc, bangGhi); });
   if (duocGhi) $('#them').onclick = () => moForm();
   body.querySelectorAll('[data-xem]').forEach((b) => (b.onclick = () => { S.viecXem = b.dataset.xem; manNhap(body, ten, bangDoc, bangGhi); }));
@@ -541,21 +541,24 @@ async function moFormGhi(bangGhi, gt, loi, xong) {
   const f = FORM[bangGhi];
   await dsChon();
   const ct = (gt && gt.chi_tiet && gt.chi_tiet.length) ? gt.chi_tiet : [null, null, null];
+  const msk = (gt && gt._msk) || taoMsk(); let tepGiu = (gt && gt._tep) || null; // V-261222-03: bấm lại không ghi đôi, lỗi không mất ảnh
   hop(`<h3>${esc(f.nut.replace('+ ', ''))}</h3>${f.them.map((x) => oNhap(x, gt && gt[x[0]])).join('')}
     ${f.dongSP ? `<label>Sản phẩm *</label><div id="dsps">${ct.map((x) => dongSPHtml(f, x)).join('')}</div><button class="btn nho" type="button" id="themsp">+ Thêm dòng</button>` : ''}
     ${(gt && gt._an) ? Object.keys(gt._an).map((k) => `<input type="hidden" data-k="${esc(k)}" value="${esc(gt._an[k])}">`).join('') : ''}
     <div class="loi" id="hl">${esc(loi || '')}</div><div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="hok">Lưu</button></div>`);
   ganGoiYCH($('#hop')); ganGoiYNV($('#hop')); if (f.checkDon) ganCheckDon(f);
+  if (tepGiu && $('#hop input[data-tep]')) $('#hl').insertAdjacentHTML('beforebegin', `<p class="mut">✓ Đã giữ lại file / ảnh vừa chọn (${esc(tepGiu.ten)})</p>`);
   if (f.dongSP) $('#themsp').onclick = () => $('#dsps').insertAdjacentHTML('beforeend', dongSPHtml(f));
   $('#hok').onclick = async () => {
     const dong = layForm();
     if ([...document.querySelectorAll('#hop input[data-gynv]')].some((x) => x.value.trim() && !dong[x.dataset.gynv])) return ($('#hl').textContent = 'Gõ tên rồi chọn người trong danh sách gợi ý.');
     let tep = null; const fi = $('#hop input[data-tep]');
-    if (fi && fi.dataset.batbuoc != null && !fi.files[0]) return ($('#hl').textContent = 'Chụp ảnh trước rồi mới lưu.');
+    if (fi && fi.dataset.batbuoc != null && !fi.files[0] && !tepGiu) return ($('#hl').textContent = 'Chụp ảnh trước rồi mới lưu.');
     if (fi && fi.files[0]) { $('#hok').disabled = true; try { tep = await docTep(fi.files[0]); } catch (x) { $('#hok').disabled = false; return ($('#hl').textContent = x.message || 'Không đọc được file'); } }
+    else tep = tepGiu;
     dongHop(); bao(tep ? 'Đang lưu (kèm file)…' : 'Đang lưu…'); // đóng ngay, lưu ngầm; lỗi thì mở lại form kèm dữ liệu
-    const r = await api('ghi', Object.assign({ bang: bangGhi, dong }, tep ? { tep } : {}));
-    if (!r.ok) { const an = gt && gt._an; return moFormGhi(bangGhi, Object.assign({}, dong, an ? { _an: an } : {}), r.loi, xong); }
+    const r = await api('ghi', Object.assign({ bang: bangGhi, dong, ma_su_kien: msk }, tep ? { tep } : {}));
+    if (!r.ok) { const an = gt && gt._an; return moFormGhi(bangGhi, Object.assign({}, dong, an ? { _an: an } : {}, { _msk: r.da_luu ? '' : msk, _tep: tep }), r.loi, xong); }
     bao('Đã lưu ' + r.ma + (r.so_dong > 1 ? ` (${r.so_dong} dòng)` : '') + (r.tong_tien ? ` · ${soVN(r.tong_tien)} đ` : '') + (r.thieu_gia && r.thieu_gia.length ? ` · CHƯA có giá: ${r.thieu_gia.join(', ')}` : '') + (r.day_len_don ? ` · ${r.day_len_don}` : '') + (r.cu_tt ? ` · Sheet cũ: ${r.cu_tt}${r.cu_tt === 'Đã lên Sheet cũ' ? ' ✅' : /^Lỗi/.test(r.cu_tt) ? '' : ' (máy tự gửi trong ~1 phút)'}` : '') + (r.cu_canh_bao ? ` · ⚠️ ${r.cu_canh_bao}` : ''));
     if (xong) xong(r);
   };
@@ -572,13 +575,31 @@ function hdDong(x) {
     <div class="hdr2"><input class="o" data-c="so_luong" inputmode="decimal" placeholder="SL" title="Số lượng" value="${esc(x.so_luong || '')}"><input class="o" data-c="don_gia" inputmode="numeric" placeholder="Giá" title="Đơn giá" value="${esc(x.don_gia || '')}"><input class="o" data-c="kl" inputmode="decimal" placeholder="KL" title="Khối lượng" value="${esc(x.kl || '')}"></div>
     <div class="hdtt">${HD_TT.map((t) => `<button type="button" class="${t === tt ? 'on' : ''}" data-t="${t}">${t}</button>`).join('')}</div><div class="hdgia"></div></div>`;
 }
+/* Nháp hóa đơn đang nhập dở (V-261222-03): đóng app / mất mạng vẫn còn, kèm ảnh nếu máy đủ chỗ. */
+const taoMsk = () => 'M' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const khoaNhap = () => 'one_nhap_hd|' + ((S.toi && S.toi.id) || '');
+function docNhap() { try { const n = JSON.parse(localStorage.getItem(khoaNhap()) || 'null'); return n && Date.now() - n.luc < 2 * 864e5 ? n : null; } catch (e) { return null; } }
+function xoaNhap() { try { localStorage.removeItem(khoaNhap()); } catch (e) {} }
+function ghiNhap(n) {
+  n.luc = Date.now();
+  try { localStorage.setItem(khoaNhap(), JSON.stringify(n)); } catch (e) { try { localStorage.setItem(khoaNhap(), JSON.stringify(Object.assign({}, n, { tep: null }))); } catch (x) {} }
+}
 async function moFormHD(gt, loi, xong) {
-  await dsChon(); gt = gt || {};
+  await dsChon();
+  let khoiPhuc = false;
+  if (!gt || !Object.keys(gt).length) {
+    const n = docNhap();
+    if (n && !(n.dang && Date.now() - n.dang < 100000)) { gt = Object.assign({}, n.dong, { _msk: n.msk, _tep: n.tep }); khoiPhuc = true;
+      if (n.dang) loi = 'Phiếu này đã bấm Lưu nhưng chưa nhận phản hồi. Bấm Lưu lại sẽ không bị ghi đôi.'; }
+  }
+  gt = gt || {};
+  const msk = gt._msk || taoMsk(); let tepGiu = gt._tep || null;
   // Dòng đầu để sẵn Nem chua — mã bán nhiều nhất (anh 22/12, V-261222-01); tên lấy từ danh mục MasterData
   const nemChua = ((DS_CHON && DS_CHON.san_pham) || []).find((x) => boDauJ(x) === 'nem chua');
   const ct = gt.chi_tiet && gt.chi_tiet.length ? gt.chi_tiet : [nemChua ? { san_pham: nemChua } : null];
   const chon = (k, ds, v) => `<select class="o" data-k="${k}">${ds.map((x) => `<option value="${esc(x[0])}" ${x[0] === (v || '') ? 'selected' : ''}>${esc(x[1])}</option>`).join('')}</select>`;
   hop(`<h3>Hóa đơn giao</h3>
+    ${khoiPhuc ? '<p class="mut">↺ Đã mở lại phiếu đang nhập dở. <button class="btn nho" type="button" id="hdmoi">Bỏ, nhập phiếu mới</button></p>' : ''}
     <label>Ngày *</label><input type="date" class="o" data-k="ngay" value="${esc(String(gt.ngay || '').slice(0, 10) || homNay())}">
     <label>🏪 Cửa hàng *</label><input class="o" data-gych="1" data-k="cua_hang" value="${esc(gt.cua_hang || '')}" placeholder="Gõ vài chữ tên cửa hàng…" autocomplete="off">
     <label>📦 Sản phẩm *</label><div id="hdds">${ct.map(hdDong).join('')}</div><button class="btn nho" type="button" id="hdthem">+ Thêm sản phẩm</button>
@@ -592,7 +613,7 @@ async function moFormHD(gt, loi, xong) {
     <label>📷 Ảnh phiếu hóa đơn * <span class="st s3">BẮT BUỘC</span></label>
     <div class="hdanh"><label class="btn p">📷 Chụp ảnh phiếu<input type="file" accept="image/*" capture="environment" data-tep hidden></label><button class="btn" type="button" id="hdkc">Không chụp được</button></div>
     <div class="mut" data-tepn></div><div id="hdkcb" ${gt.khong_anh ? '' : 'hidden'}><input class="o" data-k="khong_anh" value="${esc(gt.khong_anh || '')}" placeholder="Lý do không chụp được ảnh phiếu"></div>
-    <div class="loi" id="hl">${esc(loi || '')}</div><div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="hok">Lưu hóa đơn</button></div>`);
+    <div class="loi" id="hl">${esc(loi || '')}</div><div class="hang"><button class="btn" id="hdhuy">Hủy</button><button class="btn p" id="hok">Lưu hóa đơn</button></div>`);
   const h = $('#hop'), ds = $('#hdds'), chIn = h.querySelector('[data-k="cua_hang"]');
   ganGoiYCH(h);
   const so = (v) => Number(String(v || '').replace(/[.\s]/g, '').replace(',', '.')) || 0;
@@ -632,26 +653,65 @@ async function moFormHD(gt, loi, xong) {
   h.querySelector('[data-k="ck_pt"]').oninput = tinh;
   $('#hdvatc').onchange = () => { h.querySelector('[data-k="vat_pt"]').value = $('#hdvatc').checked ? 8 : ''; tinh(); }; // VAT tích chọn 8% (V-261222-01)
   chIn.addEventListener('change', taiGia); chIn.addEventListener('blur', () => setTimeout(taiGia, 200));
-  const fi = h.querySelector('input[data-tep]');
-  fi.onchange = () => { h.querySelector('[data-tepn]').textContent = fi.files[0] ? '✓ ' + fi.files[0].name : ''; if (fi.files[0]) { $('#hdkcb').hidden = true; h.querySelector('[data-k="khong_anh"]').value = ''; } };
-  $('#hdkc').onclick = () => { $('#hdkcb').hidden = false; h.querySelector('[data-k="khong_anh"]').focus(); };
-  taiGia();
-  $('#hok').onclick = async () => {
+  const fi = h.querySelector('input[data-tep]'), khung = h.querySelector('.k2');
+  const layDong = () => {
     const dong = Object.fromEntries([...h.querySelectorAll('[data-k]')].map((x) => [x.dataset.k, x.value]));
     dong.chi_tiet = [...ds.querySelectorAll('.hdr')].map((r) => Object.assign({ tinh_trang: r.dataset.tt }, Object.fromEntries([...r.querySelectorAll('[data-c]')].map((x) => [x.dataset.c, x.value])))).filter((x) => x.san_pham);
+    return dong;
+  };
+  const luuNhap = () => { if (!khung.isConnected) return; const d = layDong(); if (d.cua_hang || tepGiu || d.chi_tiet.some((x) => x.so_luong)) ghiNhap({ dong: d, msk, tep: tepGiu }); };
+  ['input', 'change', 'click'].forEach((ev) => khung.addEventListener(ev, (e) => { if (!e.target.closest('#hok, #hdhuy, #hdmoi')) setTimeout(luuNhap, 0); }));
+  if (tepGiu) h.querySelector('[data-tepn]').textContent = '✓ Đã giữ ảnh vừa chụp';
+  fi.onchange = async () => {
+    if (!fi.files[0]) return;
+    $('#hdkcb').hidden = true; h.querySelector('[data-k="khong_anh"]').value = ''; h.querySelector('[data-tepn]').textContent = 'Đang đọc ảnh…';
+    try { tepGiu = await docTep(fi.files[0]); h.querySelector('[data-tepn]').textContent = '✓ ' + fi.files[0].name; luuNhap(); }
+    catch (x) { tepGiu = null; h.querySelector('[data-tepn]').textContent = x.message || 'Không đọc được ảnh — chụp lại.'; }
+  };
+  $('#hdkc').onclick = () => { $('#hdkcb').hidden = false; tepGiu = null; fi.value = ''; h.querySelector('[data-tepn]').textContent = ''; h.querySelector('[data-k="khong_anh"]').focus(); };
+  $('#hdhuy').onclick = () => { xoaNhap(); dongHop(); };
+  if ($('#hdmoi')) $('#hdmoi').onclick = () => { xoaNhap(); moFormHD(null, '', xong); };
+  taiGia();
+  $('#hok').onclick = async () => {
+    const dong = layDong();
     if (!dong.cua_hang) return ($('#hl').textContent = 'Chọn cửa hàng.');
     if (!dong.chi_tiet.length) return ($('#hl').textContent = 'Chọn ít nhất 1 sản phẩm.');
     if (dong.chi_tiet.some((x) => !(so(x.so_luong) > 0))) return ($('#hl').textContent = 'Dòng sản phẩm nào cũng cần số lượng.');
-    if (!fi.files[0] && !dong.khong_anh.trim()) return ($('#hl').textContent = 'Chụp ảnh phiếu, hoặc bấm "Không chụp được" và ghi lý do.');
-    let tep = null;
-    if (fi.files[0]) { $('#hok').disabled = true; try { tep = await docTep(fi.files[0]); } catch (x) { $('#hok').disabled = false; return ($('#hl').textContent = x.message || 'Không đọc được ảnh'); } }
+    if (!tepGiu && !dong.khong_anh.trim()) return ($('#hl').textContent = 'Chụp ảnh phiếu, hoặc bấm "Không chụp được" và ghi lý do.');
+    const tep = tepGiu;
+    ghiNhap({ dong, msk, tep, dang: Date.now() });
     dongHop(); bao('Đang lưu hóa đơn…');
-    const r = await api('ghi', Object.assign({ bang: 'hoa_don_one', dong }, tep ? { tep } : {}));
-    if (!r.ok) return moFormHD(dong, r.loi, xong);
+    const r = await api('ghi', Object.assign({ bang: 'hoa_don_one', dong, ma_su_kien: msk }, tep ? { tep } : {}));
+    if (!r.ok) {
+      if (r.da_luu) xoaNhap(); else ghiNhap({ dong, msk, tep });
+      return moFormHD(Object.assign({}, dong, { _msk: r.da_luu ? '' : msk, _tep: tep }), r.loi, xong);
+    }
+    const n = docNhap(); if (n && n.msk === msk) xoaNhap();
     bao('Đã lưu ' + r.ma + ` · ${soVN(r.tong_tien || 0)} đ` + (r.cu_tt ? ' · đang gửi sang Sheet cũ…' : ''));
     if (r.cu_tt) hdGuiNen(r.ma);
     if (xong) xong(r);
   };
+}
+/* Phiếu thiếu ảnh (V-261222-03): danh sách + chụp bổ sung; nhắc trước khi kết ca. */
+function htmlThieuAnh(ds) {
+  return ds.map((x) => `<div class="hang" style="justify-content:space-between;align-items:center;margin:6px 0"><span><b>${esc(x.cua_hang)}</b><br><span class="mut">${esc(ddmmJ(x.ngay))} · ${esc(x.ma)}${S.toi && S.toi.vai === 'chu' ? ' · ' + esc(x.nguoi) : ''}${x.ly_do ? ' · ' + esc(x.ly_do) : ''}</span></span>
+    <label class="btn nho p">📷 Chụp<input type="file" accept="image/*" capture="environment" data-ta="${esc(x.ma)}" hidden></label></div>`).join('');
+}
+function ganThieuAnh(goc, xong) {
+  goc.querySelectorAll('[data-ta]').forEach((i) => (i.onchange = async () => {
+    if (!i.files[0]) return;
+    const ma = i.dataset.ta; bao('Đang gửi ảnh…');
+    let tep; try { tep = await docTep(i.files[0]); } catch (x) { return bao(x.message || 'Không đọc được ảnh'); }
+    const r = await api('hd_anh', { ma, tep }); if (!r.ok) return bao(r.loi);
+    bao('Đã bổ sung ảnh ' + ma); hdGuiNen(ma); xong();
+  }));
+}
+async function veThieuAnh() {
+  const o = $('#hdta'); if (!o) return;
+  const r = await api('hd_thieu_anh'); if ($('#hdta') !== o) return;
+  if (!r.ok || !r.ds.length) { o.innerHTML = ''; return; }
+  o.innerHTML = `<div class="panel"><h3>📷 ${r.ds.length} phiếu thiếu ảnh (14 ngày)</h3>${htmlThieuAnh(r.ds)}</div>`;
+  ganThieuAnh(o, veThieuAnh);
 }
 /* Gửi sang Sheet cũ NGAY sau khi lưu / sửa, chạy nền (V-261222-02). Không gọi được thì máy chủ vẫn tự gửi theo lịch. */
 async function hdGuiNen(ma) {
@@ -702,7 +762,7 @@ function ganCheckDon(f) {
 }
 let DS_BANG = ''; // bảng đang hiện ở #ds (để vẽ lại sau khi gửi nền xong)
 async function veDsNhap(bangDoc, bangGhi) {
-  const f = FORM[bangGhi]; DS_BANG = bangDoc;
+  const f = FORM[bangGhi]; DS_BANG = bangDoc; if (bangDoc === 'hoa_don_one') veThieuAnh();
   await apiDem('bang', { bang: bangDoc, gioi_han: 200 }, (r, cu) => {
     const ds = $('#ds'); if (!ds) return;
     if (!r.ok) { ds.innerHTML = `<div class="panel bad">${esc(r.loi)}</div>`; return; }
@@ -1425,11 +1485,22 @@ async function manDoiChieu(body, chay) {
 /* ---------- CHẤM CÔNG + BẢNG CÔNG ---------- */
 const CC_S = { thang: '', nv: '' };
 const maMay = () => { let m = localStorage.getItem('one_ma_may'); if (!m) { m = 'M' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem('one_ma_may', m); } return m; };
-function layGPS() {
+/* Lấy vị trí (V-261222-03): đủ chính xác (≤ 30 m) là xong ngay; sau 7 giây có điểm ≤ 100 m thì dùng; tối đa 20 giây lấy điểm tốt nhất. */
+function layGPS(tien) {
   return new Promise((ok) => {
     if (!navigator.geolocation) return ok({ loi: 'Máy không hỗ trợ định vị' });
-    navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude, sai_so: p.coords.accuracy }),
-      (e) => ok({ loi: e.code === 1 ? 'Chưa cho phép vị trí — bật quyền Vị trí cho trình duyệt rồi thử lại' : 'Không bắt được GPS, ra chỗ thoáng rồi thử lại' }), { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+    let tot = null, xong = false, w = null, h1 = 0, h2 = 0, qua7 = false;
+    const het = (kq) => { if (xong) return; xong = true; if (w != null) navigator.geolocation.clearWatch(w); clearTimeout(h1); clearTimeout(h2);
+      ok(kq || tot || { loi: 'Không bắt được GPS, ra chỗ thoáng rồi thử lại' }); };
+    h1 = setTimeout(() => { qua7 = true; if (tot && tot.sai_so <= 100) het(); }, 7000);
+    h2 = setTimeout(() => het(), 20000);
+    w = navigator.geolocation.watchPosition((p) => {
+      const d = { lat: p.coords.latitude, lng: p.coords.longitude, sai_so: p.coords.accuracy };
+      if (!tot || d.sai_so < tot.sai_so) tot = d;
+      if (tien) tien(Math.round(tot.sai_so));
+      if (tot.sai_so <= 30 || (qua7 && tot.sai_so <= 100)) het();
+    }, (e) => { if (e.code === 1) het({ loi: 'Chưa cho phép vị trí — bật quyền Vị trí cho trình duyệt rồi thử lại' }); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 });
+    if (xong) navigator.geolocation.clearWatch(w);
   });
 }
 function nhoAnh(file) {
@@ -1466,10 +1537,18 @@ function veCCHomNay(body, h) {
     <input type="file" accept="image/*" capture="user" id="ccf" hidden><p class="mut" id="ccm" style="margin-top:8px">Chỉ chấm được trong ${h.ban_kinh} m quanh ${h.diem.map((d) => esc(d[0])).join(' / ')}. Bấm nút → cho phép vị trí → chụp ảnh mặt.</p></div>`;
   let kieu = '', gps = null;
   const bat = async (k) => {
-    _ccDang = true; kieu = k; $('#ccm').textContent = 'Đang lấy vị trí…'; gps = await layGPS();
+    _ccDang = true; kieu = k; $('#ccm').textContent = 'Đang lấy vị trí…';
+    const hoiAnh = k === 'ra' && (S.toi.phong_ban || []).some((x) => x === 'giao-van' || x === 'kinh-doanh') ? api('hd_thieu_anh') : null;
+    gps = await layGPS((ss) => { const o = $('#ccm'); if (o) o.textContent = `Đang lấy vị trí… sai số ±${soVN(ss)} m`; });
     if (gps.loi) { $('#ccm').innerHTML = `<span class="bad">${esc(gps.loi)}</span>`; return; }
     const g = h.diem.map((d) => [d[0], kc(gps.lat, gps.lng, d[1], d[2])]).sort((a, b) => a[1] - b[1])[0];
-    if (g[1] > h.ban_kinh) { $('#ccm').innerHTML = `<span class="bad">Anh/chị đang cách ${esc(g[0])} ${soVN(g[1])} m — phải vào trong ${h.ban_kinh} m mới chấm được.</span>`; return; }
+    const ss = Math.round(gps.sai_so || 0);
+    if (g[1] > h.ban_kinh) { $('#ccm').innerHTML = `<span class="bad">${ss > 200 ? `GPS đang sai số ±${soVN(ss)} m nên chưa xác định đúng chỗ đứng. Bật Vị trí → "Vị trí chính xác", ra gần cửa sổ / chỗ thoáng rồi bấm lại.` : `Anh/chị đang cách ${esc(g[0])} ${soVN(g[1])} m (GPS ±${soVN(ss)} m) — phải vào trong ${h.ban_kinh} m mới chấm được.`}</span>`; return; }
+    const t = hoiAnh && await hoiAnh;
+    if (t && t.ok && t.ds.length && !confirm(`Còn ${t.ds.length} phiếu thiếu ảnh. Bấm "Hủy" để chụp bổ sung trước, "OK" để vẫn kết ca.`)) {
+      $('#ccm').textContent = 'Chụp bổ sung ảnh rồi bấm Kết ca lại.';
+      hop(`<h3>📷 Phiếu thiếu ảnh</h3>${htmlThieuAnh(t.ds)}<div class="hang"><button class="btn" onclick="dongHop()">Đóng</button></div>`); ganThieuAnh($('#hop'), dongHop); return;
+    }
     $('#ccm').textContent = `Đang ở ${g[0]} (cách ${g[1]} m). Chụp ảnh mặt…`; $('#ccf').value = ''; $('#ccf').click();
   };
   $('#ccv').onclick = () => bat('vao'); $('#ccr').onclick = () => bat('ra');
@@ -1577,14 +1656,21 @@ async function manBanDo(body) {
     if (diem.length) map.fitBounds(diem, { padding: [20, 20], maxZoom: 15 });
     const thieu = ds.filter((x) => !x.lat && !/dung|ngung|dong/.test(boDauJ(x.tt)));
     $('#bddem').textContent = `${co.length} cửa hàng trên bản đồ · ${thieu.length} cửa hàng đang bán chưa có tọa độ.`;
-    $('#bdthieu').innerHTML = thieu.length ? `<div class="panel"><h3>Chưa có tọa độ (${thieu.length}) — đứng tại cửa hàng bấm "Ghim tại đây"</h3><div class="cuon" style="max-height:40vh"><table><tbody>${thieu.slice(0, 300).map((x) => `<tr><td><b>${esc(x.ten)}</b><br><span class="mut">${esc([x.quan, x.dia_chi].filter(Boolean).join(' · '))}</span></td><td class="mut">${esc(x.ql || '')}</td><td><button class="btn nho" data-ghim="${esc(x.id)}">Ghim tại đây</button></td></tr>`).join('')}</tbody></table></div></div>` : '';
+    $('#bdthieu').innerHTML = thieu.length ? `<div class="panel"><h3>Chưa có tọa độ (${thieu.length}) — đứng tại cửa hàng bấm "Ghim tại đây"</h3><div class="cuon" style="max-height:40vh"><table><tbody>${thieu.slice(0, 300).map((x) => `<tr><td><b>${esc(x.ten)}</b><br><span class="mut">${esc([x.quan, x.dia_chi].filter(Boolean).join(' · '))}</span></td><td class="mut">${esc(x.ql || '')}</td><td><button class="btn nho" data-ghim="${esc(x.id)}">Ghim tại đây</button> <button class="btn nho" data-link="${esc(x.id)}">Dán link</button></td></tr>`).join('')}</tbody></table></div></div>` : '';
     $('#bdthieu').querySelectorAll('[data-ghim]').forEach((b) => (b.onclick = async () => {
       const x = r.ds.find((y) => y.id === b.dataset.ghim); if (!confirm(`Ghim vị trí hiện tại của anh/chị làm tọa độ "${x.ten}"?\nChỉ bấm khi đang đứng tại cửa hàng.`)) return;
-      b.disabled = true; b.textContent = 'Đang lấy GPS…'; const g = await layGPS();
+      b.disabled = true; b.textContent = 'Đang lấy GPS…'; const g = await layGPS((ss) => (b.textContent = `GPS ±${soVN(ss)} m…`));
       if (g.loi) { bao(g.loi); b.disabled = false; b.textContent = 'Ghim tại đây'; return; }
       const k = await api('ghim_toa_do', { cua_hang_id: x.id, lat: g.lat, lng: g.lng, sai_so: g.sai_so });
       if (!k.ok) { bao(k.loi); b.disabled = false; b.textContent = 'Ghim tại đây'; return; }
       x.lat = g.lat; x.lng = g.lng; bao('Đã ghim ' + x.ten); ve();
+    }));
+    $('#bdthieu').querySelectorAll('[data-link]').forEach((b) => (b.onclick = async () => {
+      const x = r.ds.find((y) => y.id === b.dataset.link), s = (prompt(`Dán link Google Maps hoặc toạ độ của "${x.ten}":`) || '').trim(); if (!s) return;
+      b.disabled = true; b.textContent = 'Đang đọc…';
+      const k = await api('ghim_toa_do', { cua_hang_id: x.id, link: s });
+      if (!k.ok) { bao(k.loi); b.disabled = false; b.textContent = 'Dán link'; return; }
+      [x.lat, x.lng] = k.toa_do.split(',').map(Number); bao('Đã ghim ' + x.ten); ve();
     }));
   };
   map.on('popupopen', (e) => { const a = e.popup.getElement().querySelector('[data-lendon]'); if (a) a.onclick = (ev) => { ev.preventDefault(); manLenDon(body, a.dataset.lendon); }; });

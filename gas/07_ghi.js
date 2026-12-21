@@ -180,7 +180,29 @@ function dsChon_() {
   return kq;
 }
 
+/** Chống ghi đôi (V-261222-03): mỗi lần mở form app gửi 1 mã ma_su_kien, bấm Lưu lại vẫn mã đó → trả đúng phiếu đã ghi.
+ *  Trước đó khóa chống trùng theo nội dung không bắt được phiếu có ảnh (mỗi lần gửi là 1 file Drive mới). */
 function ghiMoi_(nv, p) {
+  var msk = String(p.ma_su_kien || '').slice(0, 40);
+  if (!msk) return ghiMoi0_(nv, p);
+  var c = CacheService.getScriptCache(), k = 'msk|' + nv.id + '|' + msk;
+  var dau = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, p.bang + JSON.stringify(p.dong || {}), Utilities.Charset.UTF_8));
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var cu = JSON.parse(c.get(k) || 'null');
+    if (cu && cu.dang) return { ok: false, loi: 'Phiếu này đang được lưu — chờ khoảng 1 phút rồi bấm Lưu lại (không bị ghi đôi).' };
+    if (cu && cu.dau === dau) { cu.kq.lap_lai = true; return cu.kq; }
+    if (cu) return { ok: false, da_luu: cu.kq.ma, loi: 'Phiếu đã lưu trước đó là ' + cu.kq.ma + '. Phần vừa sửa CHƯA ghi — xem lại phiếu đó trong danh sách.' };
+    c.put(k, JSON.stringify({ dang: 1 }), 120);
+  } finally { lock.releaseLock(); }
+  var kq = null;
+  try { kq = ghiMoi0_(nv, p); return kq; }
+  finally {
+    if (kq && kq.ok) c.put(k, JSON.stringify({ dau: dau, kq: { ok: true, ma: kq.ma, so_dong: kq.so_dong, tong_tien: kq.tong_tien } }), 21600);
+    else c.remove(k);
+  }
+}
+function ghiMoi0_(nv, p) {
   var g = GHI[p.bang]; if (!g) return { ok: false, loi: 'Bảng không ghi được: ' + p.bang };
   if (!coQuyenGhi_(nv, g)) return { ok: false, loi: 'Không có quyền ghi bảng này.' };
   var o = {}, d = p.dong || {};
