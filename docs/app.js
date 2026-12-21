@@ -268,10 +268,9 @@ function moPB(id) {
 /* Nút nổi góc phải (anh 22/12, V-261222-01): nhập Hóa đơn + Kiểm tồn từ màn nào cũng được — người phòng kinh doanh / giao vận + chủ */
 function nutNhanh() {
   if (!(S.toi.vai === 'chu' || (S.toi.phong_ban || []).some((x) => x === 'kinh-doanh' || x === 'giao-van'))) return '';
-  return `<div class="fab" id="fab"><div class="fabm" hidden><button type="button" onclick="fabMo('hoa_don_one')">🧾 Hóa đơn</button><button type="button" onclick="fabMo('kiem_ton_one')">📦 Kiểm tồn</button></div>
-    <button type="button" class="fabn" title="Nhập nhanh" onclick="const m=this.previousElementSibling;m.hidden=!m.hidden;this.classList.toggle('mo',!m.hidden)">＋</button></div>`;
+  // 2 nút riêng luôn hiện (anh 22/12: "tách 2 nút riêng, không cho vào chung")
+  return `<div class="fab" id="fab"><button type="button" onclick="moFormGhi('hoa_don_one')">🧾 Hóa đơn</button><button type="button" onclick="moFormGhi('kiem_ton_one')">📦 Kiểm tồn</button></div>`;
 }
-function fabMo(bang) { const f = $('#fab'); if (f) { f.querySelector('.fabm').hidden = true; f.querySelector('.fabn').classList.remove('mo'); } moFormGhi(bang); }
 /* Sắp xếp menu: kéo thả (máy tính) hoặc ↑ ↓ (điện thoại). Vạch '§' chia: trên = thanh (tối đa 5), dưới = "Thêm ▾". */
 function xepMenu() {
   const md = S.menuDang; if (!md) return;
