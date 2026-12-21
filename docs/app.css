@@ -217,3 +217,20 @@ table.vb td.vten{white-space:normal;min-width:200px;max-width:420px}table.vb td.
 table.vb .vtk{width:26px;text-align:center}table.vb input[type=checkbox]{width:16px;height:16px;margin:0}
 table.vb tr:hover td{background:#fafcfb}table.vb tr.vct>td{background:#f7f9f8;padding:8px}table.vb tr.vct .panel{margin:0}
 .vthanh{position:sticky;top:0;z-index:6;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff7e8;border:1px solid #f0d9a8;border-radius:10px;padding:6px 10px;margin:0 0 8px}
+
+/* Hóa đơn giao kiểu app giao hàng cũ (V-261221-09) */
+.hdr{border:1px solid #e3e8e3;border-radius:8px;padding:6px;margin-bottom:6px}
+.hdr .o{margin:0}
+.hdr1{display:flex;gap:6px;align-items:center}.hdr1 select{flex:1;min-width:0}
+.hdr2{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:6px;margin-top:6px}
+.hdr2 .o:disabled{background:#f3f4f3;color:#aaa}
+.hdtt{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.hdtt button{border:1px solid #cfd8cf;background:#fff;border-radius:14px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer}
+.hdtt button.on{background:#1f7a3f;border-color:#1f7a3f;color:#fff}
+.hdgia{font-size:12px;color:#b45309}.hdgia:empty{display:none}
+.hdtong{border:1px solid #e3e8e3;border-radius:8px;padding:6px 10px;margin:10px 0;background:#fafcfa}
+.hdtong>div{display:flex;justify-content:space-between;align-items:center;padding:3px 0;gap:8px}
+.hdtong input.o{width:60px;margin:0;display:inline-block;text-align:right}
+.hdtong .cuoi{border-top:1px solid #dfe6df;margin-top:4px;padding-top:6px;font-weight:700}
+.hdtong .cuoi b{font-size:17px;color:#1f7a3f}
+.hdanh{display:flex;gap:8px}.hdanh>*{flex:1;text-align:center}

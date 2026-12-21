@@ -8,7 +8,8 @@
  * Sửa / hủy: gửi qua cửa "sửa phiếu trong ngày" của app cũ (sua = {ma: lúc sửa}); phiếu ngày cũ app cũ từ chối → báo lỗi, QL sửa trên Sheet.
  */
 var HDC = { CHO: 'Chờ gửi', ANH: 'Chờ ảnh', SUA: 'Chờ gửi bản sửa', XONG: 'Đã lên Sheet cũ', NGAY_QUET: 3,
-  TT: { 'Giao': 'Giao', 'Đổi': 'Doi', 'Tặng': 'Tang', 'Thu hồi': 'Thu hoi' } };
+  TT: { 'Giao': 'Giao', 'Đổi': 'Doi', 'Tặng': 'Tang', 'Thu hồi': 'Thu hoi', 'Hủy': 'Huy' },
+  TTOAN: { 'Đã thanh toán': 'Da thanh toan', 'Một phần': 'Mot phan' } };
 
 function hdcPost_(body) {
   try {
@@ -46,8 +47,12 @@ function hdcGui_(ma) {
   if (tt !== HDC.ANH) {
     var rows = p.ds.map(function (o, i) {
       var dau = i === 0;
+      // 19 cột như app giao hàng cũ (_buildHdRows): KL, giá, thành tiền từng dòng; CK / VAT / tổng cuối ở dòng đầu (V-261221-09)
+      var so = function (v) { return v === '' || v == null ? '' : Number(v) || 0; };
       return [ma, ma + '_' + i, ngay, o.cua_hang, o.nguoi_tao, o.san_pham, huy ? 'Huy' : (HDC.TT[o.tinh_trang] || 'Giao'), huy ? 0 : (Number(o.so_luong) || 0),
-        '', '', '', '', '', '', '', '', '', dau ? (o.thanh_toan === 'Đã thanh toán' ? 'Da thanh toan' : 'Chua thanh toan') : '', dau ? o.ghi_chu : ''];
+        o.kl || '', '', huy ? '' : so(o.don_gia), huy ? '' : so(o.thanh_tien),
+        dau ? so(o.ck_pt) || 0 : '', dau ? so(o.ck_tien) || 0 : '', dau ? so(o.vat_pt) || 0 : '', dau ? so(o.vat_tien) || 0 : '', dau ? (huy ? 0 : so(o.tong_cuoi) || 0) : '',
+        dau ? (HDC.TTOAN[o.thanh_toan] || 'Chua thanh toan') : '', dau ? o.ghi_chu : ''];
     });
     var sua = null;
     if (tt === HDC.SUA || huy) { sua = {}; sua[ma] = String(Date.now()); }
@@ -58,8 +63,14 @@ function hdcGui_(ma) {
     }
     if (sua && (k.suaTuChoi || []).indexOf(ma) >= 0) { var l = 'Lỗi: phiếu ngày cũ, app cũ khóa sửa — báo QL sửa trên Sheet'; hdcGhiTT_(ma, l); return { tt: l }; }
     cb = k.canhBao || k.canhBaoGia || '';
-    if (huy || !d0.tep_id || (tt === HDC.SUA && d0.cu_anh === '1')) { hdcGhiTT_(ma, HDC.XONG); return { tt: HDC.XONG, canhBao: cb }; }
+    var choLyDo = !huy && !d0.tep_id && d0.khong_anh && d0.cu_anh !== '1';
+    if (!choLyDo && (huy || !d0.tep_id || (tt === HDC.SUA && d0.cu_anh === '1'))) { hdcGhiTT_(ma, HDC.XONG); return { tt: HDC.XONG, canhBao: cb }; }
     hdcGhiTT_(ma, HDC.ANH); tt = HDC.ANH;
+  }
+  if (!d0.tep_id) { // "Không chụp được" (V-261221-09): lý do vào cột Link ảnh qua cửa anh_hoadon khongChup, như app cũ
+    var kk = hdcPost_({ loai: 'anh_hoadon', khongChup: true, hdId: ma, lyDo: d0.khong_anh || '' });
+    if (kk.ok) { hdcGhiTT_(ma, HDC.XONG); hdcCoAnh_(ma); return { tt: HDC.XONG, canhBao: cb }; }
+    return { tt: HDC.ANH, msg: kk.msg, canhBao: cb };
   }
   // Ảnh hóa đơn → cột "Link ảnh" qua cửa anh_hoadon (anhId = mã phiếu: gửi lại không tạo file trùng)
   try {

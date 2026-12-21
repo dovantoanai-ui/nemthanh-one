@@ -39,7 +39,7 @@ MENU['kinh-doanh'].push(['Phản hồi khách', 'nhap', 'phan_hoi_one', 'phan_ho
 Object.keys(MENU).forEach((k) => MENU[k].splice(1, 0, ['Lương', 'luong']));
 Object.keys(MENU).forEach((k) => MENU[k].splice(1, 0, ['Báo cáo', 'bc'], ['KPI của tôi', 'kpi'])); /* Báo cáo từng người (anh giao 15/12): việc + trả lời + báo cáo cuối ngày */ /* mục Lương (docs/luong.js): mọi phòng, kể cả Điều hành; đứng thứ 2 để thanh tab trên điện thoại thấy ngay */
 Object.keys(MENU).forEach((k) => MENU[k].push(['Kỷ luật việc giao', 'ky_luat'])); /* anh chốt 15/12 (V-261215-06) */
-const NHAN_COT = { cu_tt: 'Lên Sheet cũ', ngay: 'Ngày', cua_hang: 'Cửa hàng', nguoi_giao: 'Người giao', san_pham: 'Sản phẩm', so_luong: 'SL', thanh_tien: 'Thành tiền',
+const NHAN_COT = { cu_tt: 'Lên Sheet cũ', ma: 'Mã', nguoi_tao: 'Người nhập', tong_cuoi: 'Thành tiền (đ)', thanh_toan: 'Thanh toán', hinh_thuc: 'Hình thức', anh: 'Ảnh', ngay: 'Ngày', cua_hang: 'Cửa hàng', nguoi_giao: 'Người giao', san_pham: 'Sản phẩm', so_luong: 'SL', thanh_tien: 'Thành tiền',
   tinh_trang: 'Tình trạng', trang_thai: 'Trạng thái', ghi_chu: 'Ghi chú', nhan_vien: 'Nhân viên', nv: 'NV', sale: 'Sale', noi_dung: 'Nội dung' };
 
 const S = { tok: localStorage.getItem(K.tok) || '', toi: JSON.parse(localStorage.getItem(K.toi) || 'null'), pb: [], dang: null, man: 0 };
@@ -424,7 +424,7 @@ const FORM = {
   hoa_don_one: { nut: '+ Hóa đơn giao', ai: ['chu', 'ql', 'nv'],
     them: [['ngay', 'Ngày', 'ngay'], ['cua_hang', 'Cửa hàng', 'ch'], ['tep', 'Ảnh hóa đơn', 'anh'], ['thanh_toan', 'Thanh toán', ['Chưa thanh toán', 'Đã thanh toán']], ['ghi_chu', 'Ghi chú', 'chu?']],
     dongSP: [['tinh_trang', 'Loại', ['Giao', 'Đổi', 'Tặng', 'Thu hồi']], ['so_luong', 'SL', 'so']],
-    sua: [['trang_thai', 'Trạng thái', ['Hiệu lực', 'Đã hủy']], ['thanh_toan', 'Thanh toán', ['Chưa thanh toán', 'Đã thanh toán']], ['ghi_chu', 'Ghi chú', 'chu?']] },
+    sua: [['trang_thai', 'Trạng thái', ['Hiệu lực', 'Đã hủy']], ['thanh_toan', 'Thanh toán', ['Chưa thanh toán', 'Đã thanh toán', 'Một phần']], ['ghi_chu', 'Ghi chú', 'chu?']] },
   phan_hoi_one: { nut: '+ Phản hồi khách', ai: ['chu', 'ql', 'nv'],
     them: [['ngay', 'Ngày', 'ngay'], ['khach', 'Khách (tên / SĐT)', 'chu'], ['kenh', 'Kênh', ['Điện thoại', 'Zalo', 'Messenger', 'Tại cửa hàng', 'Khác']], ['noi_dung', 'Nội dung', 'vb'], ['muc_do', 'Mức độ', ['Thường', 'Gấp']], ['xu_ly', 'Đã xử lý thế nào', 'chu?']],
     sua: [['trang_thai', 'Trạng thái', ['Mới', 'Đang xử lý', 'Đã xong']], ['xu_ly', 'Đã xử lý thế nào', 'chu?']] },
@@ -531,6 +531,7 @@ async function manNhap(body, ten, bangDoc, bangGhi) {
 }
 /* Form ghi mới dùng chung (màn nhập + hồ sơ khách). gt = giá trị điền sẵn; xong = gọi sau khi lưu được. */
 async function moFormGhi(bangGhi, gt, loi, xong) {
+  if (bangGhi === 'hoa_don_one') return moFormHD(gt, loi, xong);
   const f = FORM[bangGhi];
   await dsChon();
   const ct = (gt && gt.chi_tiet && gt.chi_tiet.length) ? gt.chi_tiet : [null, null, null];
@@ -552,6 +553,115 @@ async function moFormGhi(bangGhi, gt, loi, xong) {
     bao('Đã lưu ' + r.ma + (r.so_dong > 1 ? ` (${r.so_dong} dòng)` : '') + (r.tong_tien ? ` · ${soVN(r.tong_tien)} đ` : '') + (r.thieu_gia && r.thieu_gia.length ? ` · CHƯA có giá: ${r.thieu_gia.join(', ')}` : '') + (r.day_len_don ? ` · ${r.day_len_don}` : '') + (r.cu_tt ? ` · Sheet cũ: ${r.cu_tt}${r.cu_tt === 'Đã lên Sheet cũ' ? ' ✅' : /^Lỗi/.test(r.cu_tt) ? '' : ' (máy tự gửi trong ~1 phút)'}` : '') + (r.cu_canh_bao ? ` · ⚠️ ${r.cu_canh_bao}` : ''));
     if (xong) xong(r);
   };
+}
+/* ---------- HÓA ĐƠN GIAO: form như app giao hàng cũ (V-261221-09) ----------
+   Cửa hàng · dòng SP (SL · Giá · KL · Giao/Đổi/Tặng/Thu hồi/Hủy, cảnh báo lệch giá danh mục) · Tổng SP · CK % · VAT % · Thành tiền
+   · Hình thức + trạng thái thanh toán · Ghi chú · Ảnh phiếu (bắt buộc) hoặc "Không chụp được" + lý do. Máy chủ tính lại tiền khi lưu. */
+const HD_TT = ['Giao', 'Đổi', 'Tặng', 'Thu hồi', 'Hủy'];
+let HD_GIA = { ch: '', gia: {} };
+const hdCoGia = (tt) => tt === 'Giao' || tt === 'Thu hồi';
+function hdDong(x) {
+  x = x || {}; const tt = x.tinh_trang || 'Giao';
+  return `<div class="hdr" data-tt="${esc(tt)}"><div class="hdr1">${oNhapGon(['san_pham', 'Sản phẩm', 'sp'], x.san_pham)}<button class="btn nho" type="button" data-xoa>✕</button></div>
+    <div class="hdr2"><input class="o" data-c="so_luong" inputmode="decimal" placeholder="SL" title="Số lượng" value="${esc(x.so_luong || '')}"><input class="o" data-c="don_gia" inputmode="numeric" placeholder="Giá" title="Đơn giá" value="${esc(x.don_gia || '')}"><input class="o" data-c="kl" inputmode="decimal" placeholder="KL" title="Khối lượng" value="${esc(x.kl || '')}"></div>
+    <div class="hdtt">${HD_TT.map((t) => `<button type="button" class="${t === tt ? 'on' : ''}" data-t="${t}">${t}</button>`).join('')}</div><div class="hdgia"></div></div>`;
+}
+async function moFormHD(gt, loi, xong) {
+  await dsChon(); gt = gt || {};
+  const ct = gt.chi_tiet && gt.chi_tiet.length ? gt.chi_tiet : [null];
+  const chon = (k, ds, v) => `<select class="o" data-k="${k}">${ds.map((x) => `<option value="${esc(x[0])}" ${x[0] === (v || '') ? 'selected' : ''}>${esc(x[1])}</option>`).join('')}</select>`;
+  hop(`<h3>Hóa đơn giao</h3>
+    <label>Ngày *</label><input type="date" class="o" data-k="ngay" value="${esc(String(gt.ngay || '').slice(0, 10) || homNay())}">
+    <label>🏪 Cửa hàng *</label><input class="o" data-gych="1" data-k="cua_hang" value="${esc(gt.cua_hang || '')}" placeholder="Gõ vài chữ tên cửa hàng…" autocomplete="off">
+    <label>📦 Sản phẩm *</label><div id="hdds">${ct.map(hdDong).join('')}</div><button class="btn nho" type="button" id="hdthem">+ Thêm sản phẩm</button>
+    <div class="hdtong"><div><span>Tổng sản phẩm</span><b id="hdsub">0 đ</b></div>
+      <div><span>Chiết khấu</span><span><input class="o" data-k="ck_pt" inputmode="decimal" placeholder="0" value="${esc(gt.ck_pt || '')}"> % <b class="bad" id="hdck">- 0 đ</b></span></div>
+      <div><span>VAT</span><span><input class="o" data-k="vat_pt" inputmode="decimal" placeholder="0" value="${esc(gt.vat_pt || '')}"> % <b id="hdvat">+ 0 đ</b></span></div>
+      <div class="cuoi"><span>THÀNH TIỀN</span><b id="hdtot">0 đ</b></div></div>
+    <label>💳 Hình thức thanh toán</label>${chon('hinh_thuc', [['', '— Chọn —'], ['Tiền mặt', 'Tiền mặt'], ['Chuyển khoản', 'Chuyển khoản'], ['Công nợ', 'Công nợ']], gt.hinh_thuc)}
+    <label>Trạng thái thanh toán *</label>${chon('thanh_toan', [['Chưa thanh toán', 'Chưa thanh toán'], ['Đã thanh toán', 'Đã thanh toán'], ['Một phần', 'Một phần']], gt.thanh_toan || 'Chưa thanh toán')}
+    <label>Ghi chú</label><input class="o" data-k="ghi_chu" value="${esc(gt.ghi_chu || '')}" placeholder="Ghi chú…">
+    <label>📷 Ảnh phiếu hóa đơn * <span class="st s3">BẮT BUỘC</span></label>
+    <div class="hdanh"><label class="btn p">📷 Chụp ảnh phiếu<input type="file" accept="image/*" capture="environment" data-tep hidden></label><button class="btn" type="button" id="hdkc">Không chụp được</button></div>
+    <div class="mut" data-tepn></div><div id="hdkcb" ${gt.khong_anh ? '' : 'hidden'}><input class="o" data-k="khong_anh" value="${esc(gt.khong_anh || '')}" placeholder="Lý do không chụp được ảnh phiếu"></div>
+    <div class="loi" id="hl">${esc(loi || '')}</div><div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="hok">Lưu hóa đơn</button></div>`);
+  const h = $('#hop'), ds = $('#hdds'), chIn = h.querySelector('[data-k="cua_hang"]');
+  ganGoiYCH(h);
+  const so = (v) => Number(String(v || '').replace(/[.\s]/g, '').replace(',', '.')) || 0;
+  const tinh = () => {
+    let sub = 0;
+    ds.querySelectorAll('.hdr').forEach((r) => {
+      const tt = r.dataset.tt, sp = r.querySelector('[data-c="san_pham"]').value, g = so(r.querySelector('[data-c="don_gia"]').value), o = r.querySelector('.hdgia');
+      if (tt === 'Giao') sub += so(r.querySelector('[data-c="so_luong"]').value) * g;
+      const dm = HD_GIA.ch === chIn.value.trim() ? HD_GIA.gia[sp] : null; o.innerHTML = '';
+      if (tt === 'Giao' && sp && g > 0 && dm && Math.abs(g - dm) > 1) {
+        o.innerHTML = `⚠ Danh mục: ${soVN(dm)} đ <button class="btn nho" type="button">Dùng giá danh mục</button>`;
+        o.querySelector('button').onclick = () => { r.querySelector('[data-c="don_gia"]').value = dm; tinh(); };
+      }
+    });
+    const ck = Math.round(sub * so(h.querySelector('[data-k="ck_pt"]').value) / 100), vat = Math.round((sub - ck) * so(h.querySelector('[data-k="vat_pt"]').value) / 100);
+    $('#hdsub').textContent = soVN(sub) + ' đ'; $('#hdck').textContent = '- ' + soVN(ck) + ' đ'; $('#hdvat').textContent = '+ ' + soVN(vat) + ' đ'; $('#hdtot').textContent = soVN(sub - ck + vat) + ' đ';
+  };
+  const dienGia = (r) => { // giá trống → giá danh mục của cửa hàng (NV sửa được); Đổi / Tặng / Hủy không giá
+    const sp = r.querySelector('[data-c="san_pham"]').value, gi = r.querySelector('[data-c="don_gia"]');
+    if (!hdCoGia(r.dataset.tt)) { gi.value = ''; gi.disabled = true; return; } gi.disabled = false;
+    if (!gi.value && sp && HD_GIA.ch === chIn.value.trim() && HD_GIA.gia[sp]) gi.value = HD_GIA.gia[sp];
+  };
+  const taiGia = async () => {
+    const ch = chIn.value.trim(); if (!ch || HD_GIA.ch === ch) { ds.querySelectorAll('.hdr').forEach(dienGia); return tinh(); }
+    const r = await api('gia_ch', { cua_hang: ch }); if (!r.ok || chIn.value.trim() !== ch) return;
+    HD_GIA = { ch, gia: r.gia || {} }; ds.querySelectorAll('.hdr').forEach(dienGia); tinh();
+  };
+  const ganDong = (r) => {
+    r.querySelector('[data-xoa]').onclick = () => { if (ds.querySelectorAll('.hdr').length > 1) { r.remove(); tinh(); } else bao('Cần ít nhất 1 sản phẩm'); };
+    r.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { r.dataset.tt = b.dataset.t; r.querySelectorAll('[data-t]').forEach((x) => x.classList.toggle('on', x === b)); dienGia(r); tinh(); }));
+    r.querySelector('[data-c="san_pham"]').onchange = () => { r.querySelector('[data-c="don_gia"]').value = ''; dienGia(r); tinh(); };
+    r.querySelectorAll('input').forEach((i) => (i.oninput = tinh));
+    dienGia(r);
+  };
+  ds.querySelectorAll('.hdr').forEach(ganDong);
+  $('#hdthem').onclick = () => { ds.insertAdjacentHTML('beforeend', hdDong()); ganDong(ds.lastElementChild); };
+  h.querySelectorAll('[data-k="ck_pt"],[data-k="vat_pt"]').forEach((i) => (i.oninput = tinh));
+  chIn.addEventListener('change', taiGia); chIn.addEventListener('blur', () => setTimeout(taiGia, 200));
+  const fi = h.querySelector('input[data-tep]');
+  fi.onchange = () => { h.querySelector('[data-tepn]').textContent = fi.files[0] ? '✓ ' + fi.files[0].name : ''; if (fi.files[0]) { $('#hdkcb').hidden = true; h.querySelector('[data-k="khong_anh"]').value = ''; } };
+  $('#hdkc').onclick = () => { $('#hdkcb').hidden = false; h.querySelector('[data-k="khong_anh"]').focus(); };
+  taiGia();
+  $('#hok').onclick = async () => {
+    const dong = Object.fromEntries([...h.querySelectorAll('[data-k]')].map((x) => [x.dataset.k, x.value]));
+    dong.chi_tiet = [...ds.querySelectorAll('.hdr')].map((r) => Object.assign({ tinh_trang: r.dataset.tt }, Object.fromEntries([...r.querySelectorAll('[data-c]')].map((x) => [x.dataset.c, x.value])))).filter((x) => x.san_pham);
+    if (!dong.cua_hang) return ($('#hl').textContent = 'Chọn cửa hàng.');
+    if (!dong.chi_tiet.length) return ($('#hl').textContent = 'Chọn ít nhất 1 sản phẩm.');
+    if (dong.chi_tiet.some((x) => !(so(x.so_luong) > 0))) return ($('#hl').textContent = 'Dòng sản phẩm nào cũng cần số lượng.');
+    if (!fi.files[0] && !dong.khong_anh.trim()) return ($('#hl').textContent = 'Chụp ảnh phiếu, hoặc bấm "Không chụp được" và ghi lý do.');
+    let tep = null;
+    if (fi.files[0]) { $('#hok').disabled = true; try { tep = await docTep(fi.files[0]); } catch (x) { $('#hok').disabled = false; return ($('#hl').textContent = x.message || 'Không đọc được ảnh'); } }
+    dongHop(); bao('Đang lưu hóa đơn…');
+    const r = await api('ghi', Object.assign({ bang: 'hoa_don_one', dong }, tep ? { tep } : {}));
+    if (!r.ok) return moFormHD(dong, r.loi, xong);
+    bao('Đã lưu ' + r.ma + ` · ${soVN(r.tong_tien || 0)} đ` + (r.cu_tt ? ` · Sheet cũ: ${r.cu_tt}${r.cu_tt === 'Đã lên Sheet cũ' ? ' ✅' : /^Lỗi/.test(r.cu_tt) ? '' : ' (máy tự gửi trong ~1 phút)'}` : ''));
+    if (xong) xong(r);
+  };
+}
+/** Bảng Hóa đơn giao: gộp 1 phiếu 1 dòng; bấm "Xem" ra chi tiết từng sản phẩm (V-261221-09). */
+function hdGop(dong) {
+  const m = new Map();
+  dong.forEach((d) => { if (!m.has(d.ma)) m.set(d.ma, []); m.get(d.ma).push(d); });
+  return [...m.values()].map((ds) => { const d = ds[0];
+    return { ma: d.ma, ngay: d.ngay, cua_hang: d.cua_hang, nguoi_tao: d.nguoi_tao, san_pham: `${ds.length} SP: ${ds.map((x) => x.san_pham).join(', ')}`,
+      tong_cuoi: d.tong_cuoi !== '' && d.tong_cuoi != null ? soVN(Number(d.tong_cuoi)) : soVN(ds.reduce((a, x) => a + (x.tinh_trang === 'Giao' ? Number(x.thanh_tien) || 0 : 0), 0)),
+      thanh_toan: d.thanh_toan, hinh_thuc: d.hinh_thuc || '', trang_thai: d.trang_thai, cu_tt: d.cu_tt, anh: d.anh || (d.khong_anh ? 'Không chụp: ' + d.khong_anh : ''), ghi_chu: d.ghi_chu, _ds: ds,
+      _goc: d }; });
+}
+function hdXem(g) {
+  const ds = g._ds, d = ds[0], t = (v) => (v === '' || v == null ? '' : soVN(Number(v)));
+  hop(`<h3>${esc(d.ma)} · ${esc(d.cua_hang)}</h3><p class="mut">${esc(ddmmJ(String(d.ngay).slice(0, 10)))} · ${esc(d.nguoi_tao)} · ${esc(d.trang_thai)} · Sheet cũ: ${esc(d.cu_tt || '')}</p>
+    <div class="cuon"><table><thead><tr><th>Sản phẩm</th><th>Loại</th><th class="so">SL</th><th class="so">KL</th><th class="so">Giá</th><th class="so">Thành tiền</th></tr></thead><tbody>
+    ${ds.map((x) => `<tr><td>${esc(x.san_pham)}</td><td>${esc(x.tinh_trang)}</td><td class="so">${esc(x.so_luong)}</td><td class="so">${esc(x.kl || '')}</td><td class="so">${t(x.don_gia)}</td><td class="so">${t(x.thanh_tien)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="hdtong"><div><span>Chiết khấu ${esc(d.ck_pt || 0)}%</span><b>- ${t(d.ck_tien || 0)} đ</b></div><div><span>VAT ${esc(d.vat_pt || 0)}%</span><b>+ ${t(d.vat_tien || 0)} đ</b></div><div class="cuoi"><span>THÀNH TIỀN</span><b>${esc(g.tong_cuoi)} đ</b></div></div>
+    <p>Thanh toán: <b>${esc(d.thanh_toan)}</b>${d.hinh_thuc ? ' · ' + esc(d.hinh_thuc) : ''}${d.ghi_chu ? ' · ' + esc(d.ghi_chu) : ''}</p>
+    ${d.anh ? `<p><a href="${esc(d.anh)}" target="_blank" rel="noopener">📷 Xem ảnh phiếu</a></p>` : d.khong_anh ? `<p class="mut">Không chụp được ảnh: ${esc(d.khong_anh)}</p>` : ''}
+    <div class="hang"><button class="btn" onclick="dongHop()">Đóng</button></div>`);
 }
 /* Kiểm tồn: nút "Check đơn" — mã giao gần nhất của CH (ld_goi_y.ma_gan_nhat, 62 ngày) + đưa mã vào danh sách kiểm (V-261219-07) */
 function ganCheckDon(f) {
@@ -589,14 +699,16 @@ async function veDsNhap(bangDoc, bangGhi) {
         return `<div class="kcot"><h4>${k} <span class="mut">${the.length}</span></h4>${the.map((d) => { const han = String(d.han || '').slice(0, 10); return `<div class="kthe ${han && han < nay && k !== 'Xong' ? 'tre' : ''}"><b>${esc(d.viec)}</b><p class="mut">${esc(d.nguoi_nhan)}${han ? ' · hạn ' + esc(han.slice(5)) : ''} · ${esc(d._nguon)}</p></div>`; }).join('')}</div>`; }).join('')}</div>`;
       return;
     }
+    if (bangDoc === 'hoa_don_one') r = Object.assign({}, r, { dong: hdGop(r.dong), hd: 1 });
     const an = new Set(['tao_luc', 'sua_luc', 'sua_boi', 'giaoviec_ma', 'tep', 'nguon', 'khoi', 'bat_dau', 'tep_id', 'tep_mime', 'cu_anh', 'cu_luc']);
     const cot = Object.keys(r.dong[0]).filter((c) => !c.startsWith('_') && !an.has(c));
     const coNguon = '_nguon' in r.dong[0];
     const suaDuoc = (d) => f && f.sua && (bangDoc === bangGhi || d._nguon === 'One') && (S.toi.vai === 'chu' || (f.suaPb ? (S.toi.phong_ban || []).some((x) => f.suaPb.includes(x)) : f.ai.includes(S.toi.vai) && (S.toi.vai !== 'nv' || d.nguoi_tao === S.toi.ten_goi)));
-    ds.innerHTML = `<div class="panel"><p class="mut">${cu ? '<span class="st s4">đang cập nhật…</span> ' : ''}${soVN(r.tong)} dòng${coNguon ? ' · gộp việc hệ cũ và việc giao trên One' : ''}</p><div class="cuon"><table><thead><tr>${coNguon ? '<th>Nguồn</th>' : ''}${cot.map((c) => `<th>${esc(c.replace(/_/g, ' '))}</th>`).join('')}<th></th></tr></thead><tbody>
-      ${r.dong.map((d, i) => `<tr>${coNguon ? `<td><span class="st ${d._nguon === 'One' ? 's1' : 's4'}">${esc(d._nguon)}</span></td>` : ''}${cot.map((c) => `<td title="${esc(d[c])}">${esc(String(d[c]).replace(/^(\d{4}-\d\d-\d\d)T/, '$1 ').replace(/^(\d{4}-\d\d-\d\d \d\d:\d\d):00$/, '$1'))}</td>`).join('')}<td>${suaDuoc(d) && (i === 0 || r.dong[i - 1].ma !== d.ma) ? `<button class="btn nho" data-s="${i}">Sửa</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
+    ds.innerHTML = `<div class="panel"><p class="mut">${cu ? '<span class="st s4">đang cập nhật…</span> ' : ''}${r.hd ? soVN(r.dong.length) + ' phiếu (gần nhất) · bấm Xem để thấy từng sản phẩm' : soVN(r.tong) + ' dòng'}${coNguon ? ' · gộp việc hệ cũ và việc giao trên One' : ''}</p><div class="cuon"><table><thead><tr>${coNguon ? '<th>Nguồn</th>' : ''}${cot.map((c) => `<th>${esc((r.hd && NHAN_COT[c]) || c.replace(/_/g, ' '))}</th>`).join('')}<th></th></tr></thead><tbody>
+      ${r.dong.map((d, i) => `<tr>${coNguon ? `<td><span class="st ${d._nguon === 'One' ? 's1' : 's4'}">${esc(d._nguon)}</span></td>` : ''}${cot.map((c) => `<td title="${esc(d[c])}">${esc(String(d[c]).replace(/^(\d{4}-\d\d-\d\d)T/, '$1 ').replace(/^(\d{4}-\d\d-\d\d \d\d:\d\d):00$/, '$1'))}</td>`).join('')}<td>${r.hd ? `<button class="btn nho" data-xemhd="${i}">Xem</button> ` : ''}${suaDuoc(d._goc || d) && (i === 0 || r.dong[i - 1].ma !== d.ma) ? `<button class="btn nho" data-s="${i}">Sửa</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
+    ds.querySelectorAll('[data-xemhd]').forEach((b) => (b.onclick = () => hdXem(r.dong[Number(b.dataset.xemhd)])));
     ds.querySelectorAll('[data-s]').forEach((b) => (b.onclick = async () => {
-      const d = r.dong[Number(b.dataset.s)]; await dsChon();
+      const d = r.dong[Number(b.dataset.s)]._goc || r.dong[Number(b.dataset.s)]; await dsChon();
       hop(`<h3>Sửa ${esc(d.ma)}</h3>${f.sua.map((x) => oNhap(x, d[x[0]])).join('')}<div class="loi" id="hl"></div><div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="hok">Lưu</button></div>`);
       $('#hok').onclick = async () => {
         const moi = layForm(); Object.keys(moi).forEach((k) => { if (moi[k] === String(d[k] == null ? '' : d[k])) delete moi[k]; });
