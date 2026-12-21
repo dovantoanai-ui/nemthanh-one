@@ -118,17 +118,17 @@ function hdcCoAnh_(ma) { // nhớ ảnh đã lên → lần sửa sau không g�
   p.ds.forEach(function (o) { p.sh.getRange(o._hang, i + 1).setNumberFormat('@').setValue('1'); });
 }
 
-/* ===== Phiếu thiếu ảnh (V-261222-03): phiếu nhập trên One chưa có ảnh chụp ("Không chụp được") trong 14 ngày ===== */
-var HDC_NGAY_ANH = 14;
+/* ===== Phiếu thiếu ảnh (V-261222-03): phiếu nhập trên One chưa có ảnh chụp ("Không chụp được"); nhắc đến khi bổ sung đủ (V-261222-04) ===== */
+var HDC_NGAY_ANH = 60; // ảnh bổ sung gửi lỗi thì lịch còn gửi lại trong chừng này ngày
 function hdcNgayTruoc_(n) { return Utilities.formatDate(new Date(Date.now() - n * 864e5), ONE_TZ_(), 'yyyy-MM-dd'); }
 /** Người nhập thấy phiếu của mình; Chủ thấy hết. */
 function hdcThieuAnh_(nv) {
   if (!coQuyenGhi_(nv, GHI.hoa_don_one)) return { ok: false, loi: 'Không có quyền.' };
   var sh = soMoi_('NT3').getSheetByName('hoa_don_one'), ds = [], da = {}; if (!sh || sh.getLastRow() < 2) return { ok: true, ds: ds };
-  var v = sh.getDataRange().getValues(), h = v[0].map(String), toi = String(nv.ten_goi || nv.ten), moc = hdcNgayTruoc_(HDC_NGAY_ANH);
+  var v = sh.getDataRange().getValues(), h = v[0].map(String), toi = String(nv.ten_goi || nv.ten);
   for (var r = 1; r < v.length; r++) {
     var o = {}; h.forEach(function (k, i) { o[k] = v[r][i] == null ? '' : String(v[r][i]).trim(); });
-    if (da[o.ma] || !o.ma || o.tep_id || o.trang_thai === 'Đã hủy' || o.tao_luc.slice(0, 10) < moc) continue;
+    if (da[o.ma] || !o.ma || o.tep_id || o.trang_thai === 'Đã hủy') continue;
     if (nv.vai !== 'chu' && o.nguoi_tao !== toi) continue;
     da[o.ma] = 1; ds.push({ ma: o.ma, ngay: o.ngay.slice(0, 10), cua_hang: o.cua_hang, nguoi: o.nguoi_tao, ly_do: o.khong_anh });
   }

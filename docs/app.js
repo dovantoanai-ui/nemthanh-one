@@ -262,6 +262,7 @@ function moPB(id) {
       <div class="tabs">${chinh.map(nutM).join('')}<button class="them" onclick="const x=document.querySelector('.tabsx');x.hidden=!x.hidden">Thêm ▾</button></div>
       <div class="tabsx" hidden>${menu.slice(chinh.length).map((m, j) => nutM(m, j + chinh.length)).join('')}<button class="xepm" onclick="xepMenu()">⚙ Sắp xếp menu</button></div>
       <div class="body" id="body"></div></div></div>${nutNhanh()}`;
+  veNhacAnh(); taiThieuAnh();
   document.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => chonMan(menu, Number(b.dataset.i))));
   chonMan(menu, 0);
 }
@@ -269,7 +270,12 @@ function moPB(id) {
 function nutNhanh() {
   if (!(S.toi.vai === 'chu' || (S.toi.phong_ban || []).some((x) => x === 'kinh-doanh' || x === 'giao-van'))) return '';
   // 2 nút riêng luôn hiện (anh 22/12: "tách 2 nút riêng, không cho vào chung")
-  return `<div class="fab" id="fab"><button type="button" onclick="moFormGhi('hoa_don_one')">🧾 Hóa đơn</button><button type="button" onclick="moFormGhi('kiem_ton_one')">📦 Kiểm tồn</button></div>`;
+  return `<div class="fab" id="fab"><button type="button" onclick="vaoHoaDon()">🧾 Hóa đơn<b id="fabta" class="fabso" hidden></b></button><button type="button" onclick="moFormGhi('kiem_ton_one')">📦 Kiểm tồn</button></div>`;
+}
+/* Vào chức năng hóa đơn: còn phiếu thiếu ảnh thì nhắc trước rồi mới tới form (V-261222-04). */
+async function vaoHoaDon() {
+  if (dsThieu().length) { moThieuAnh(() => moFormHD(null)); taiThieuAnh(); return; }
+  await moFormHD(null); taiThieuAnh();
 }
 /* Sắp xếp menu: kéo thả (máy tính) hoặc ↑ ↓ (điện thoại). Vạch '§' chia: trên = thanh (tối đa 5), dưới = "Thêm ▾". */
 function xepMenu() {
@@ -534,6 +540,7 @@ async function manNhap(body, ten, bangDoc, bangGhi) {
   if (duocGhi) $('#them').onclick = () => moForm();
   body.querySelectorAll('[data-xem]').forEach((b) => (b.onclick = () => { S.viecXem = b.dataset.xem; manNhap(body, ten, bangDoc, bangGhi); }));
   veDsNhap(bangDoc, bangGhi);
+  if (bangGhi === 'hoa_don_one' && dsThieu().length) moThieuAnh();
 }
 /* Form ghi mới dùng chung (màn nhập + hồ sơ khách). gt = giá trị điền sẵn; xong = gọi sau khi lưu được. */
 async function moFormGhi(bangGhi, gt, loi, xong) {
@@ -598,7 +605,7 @@ async function moFormHD(gt, loi, xong) {
   const nemChua = ((DS_CHON && DS_CHON.san_pham) || []).find((x) => boDauJ(x) === 'nem chua');
   const ct = gt.chi_tiet && gt.chi_tiet.length ? gt.chi_tiet : [nemChua ? { san_pham: nemChua } : null];
   const chon = (k, ds, v) => `<select class="o" data-k="${k}">${ds.map((x) => `<option value="${esc(x[0])}" ${x[0] === (v || '') ? 'selected' : ''}>${esc(x[1])}</option>`).join('')}</select>`;
-  hop(`<h3>Hóa đơn giao</h3>
+  hop(`<h3>Hóa đơn giao</h3><div id="hdtaf"></div>
     ${khoiPhuc ? '<p class="mut">↺ Đã mở lại phiếu đang nhập dở. <button class="btn nho" type="button" id="hdmoi">Bỏ, nhập phiếu mới</button></p>' : ''}
     <label>Ngày *</label><input type="date" class="o" data-k="ngay" value="${esc(String(gt.ngay || '').slice(0, 10) || homNay())}">
     <label>🏪 Cửa hàng *</label><input class="o" data-gych="1" data-k="cua_hang" value="${esc(gt.cua_hang || '')}" placeholder="Gõ vài chữ tên cửa hàng…" autocomplete="off">
@@ -670,6 +677,7 @@ async function moFormHD(gt, loi, xong) {
   };
   $('#hdkc').onclick = () => { $('#hdkcb').hidden = false; tepGiu = null; fi.value = ''; h.querySelector('[data-tepn]').textContent = ''; h.querySelector('[data-k="khong_anh"]').focus(); };
   $('#hdhuy').onclick = () => { xoaNhap(); dongHop(); };
+  veNhacAnh();
   if ($('#hdmoi')) $('#hdmoi').onclick = () => { xoaNhap(); moFormHD(null, '', xong); };
   taiGia();
   $('#hok').onclick = async () => {
@@ -689,6 +697,7 @@ async function moFormHD(gt, loi, xong) {
     const n = docNhap(); if (n && n.msk === msk) xoaNhap();
     bao('Đã lưu ' + r.ma + ` · ${soVN(r.tong_tien || 0)} đ` + (r.cu_tt ? ' · đang gửi sang Sheet cũ…' : ''));
     if (r.cu_tt) hdGuiNen(r.ma);
+    taiThieuAnh();
     if (xong) xong(r);
   };
 }
@@ -703,15 +712,38 @@ function ganThieuAnh(goc, xong) {
     const ma = i.dataset.ta; bao('Đang gửi ảnh…');
     let tep; try { tep = await docTep(i.files[0]); } catch (x) { return bao(x.message || 'Không đọc được ảnh'); }
     const r = await api('hd_anh', { ma, tep }); if (!r.ok) return bao(r.loi);
-    bao('Đã bổ sung ảnh ' + ma); hdGuiNen(ma); xong();
+    THIEU.ds = dsThieu().filter((x) => x.ma !== ma); try { localStorage.setItem(khoaThieu(), JSON.stringify(THIEU.ds)); } catch (e) {}
+    bao('Đã bổ sung ảnh ' + ma); veNhacAnh(); hdGuiNen(ma); xong(); taiThieuAnh();
   }));
 }
-async function veThieuAnh() {
-  const o = $('#hdta'); if (!o) return;
-  const r = await api('hd_thieu_anh'); if ($('#hdta') !== o) return;
-  if (!r.ok || !r.ds.length) { o.innerHTML = ''; return; }
-  o.innerHTML = `<div class="panel"><h3>📷 ${r.ds.length} phiếu thiếu ảnh (14 ngày)</h3>${htmlThieuAnh(r.ds)}</div>`;
-  ganThieuAnh(o, veThieuAnh);
+/* Treo nhắc đến khi bổ sung đủ (V-261222-04): số đỏ trên nút 🧾, dải đỏ ở màn + form hóa đơn, hộp nhắc mỗi lần vào. */
+let THIEU = { id: '', ds: [] };
+const coHoaDon = () => !!S.toi && (S.toi.vai === 'chu' || (S.toi.phong_ban || []).some((x) => x === 'kinh-doanh' || x === 'giao-van'));
+const khoaThieu = () => 'one_thieu|' + ((S.toi && S.toi.id) || '');
+function dsThieu() { // bản đang nhớ trên máy — hiện ngay, không chờ máy chủ
+  const id = (S.toi && S.toi.id) || '';
+  if (THIEU.id !== id) { let ds = []; try { ds = JSON.parse(localStorage.getItem(khoaThieu()) || '[]'); } catch (e) {} THIEU = { id, ds }; }
+  return THIEU.ds;
+}
+function moThieuAnh(tiep) { // tiep = làm gì khi bấm "Để sau" / đã bổ sung xong
+  const ds = dsThieu(); if (!ds.length) { dongHop(); if (tiep) tiep(); return; }
+  hop(`<h3 class="bad">⚠️ Còn ${ds.length} phiếu THIẾU ẢNH</h3><p class="mut">Chụp bổ sung ngay. Nhắc này còn treo đến khi đủ ảnh.</p>${htmlThieuAnh(ds)}<div class="hang"><button class="btn" id="tadesau">${tiep ? 'Để sau, nhập phiếu' : 'Để sau'}</button></div>`);
+  $('#tadesau').onclick = () => { dongHop(); if (tiep) tiep(); };
+  ganThieuAnh($('#hop'), () => moThieuAnh(tiep));
+}
+const htmlDaiThieu = (n) => `<button type="button" class="daido">⚠️ ${n} phiếu thiếu ảnh — bấm để bổ sung</button>`;
+function veNhacAnh() {
+  const n = dsThieu().length, so = $('#fabta'), o = $('#hdta'), f = $('#hdtaf');
+  if (so) { so.textContent = n || ''; so.hidden = !n; }
+  if (o) { o.innerHTML = n ? htmlDaiThieu(n) : ''; if (n) o.firstChild.onclick = () => moThieuAnh(); }
+  if (f) f.innerHTML = n ? htmlDaiThieu(n) : ''; // trong form: bấm vào thì mở danh sách rồi quay lại form (nháp còn nguyên)
+  if (f && n) f.firstChild.onclick = () => moThieuAnh(() => moFormHD(null));
+}
+async function taiThieuAnh() {
+  if (!coHoaDon()) return [];
+  const id = S.toi.id, r = await api('hd_thieu_anh');
+  if (r.ok && S.toi && S.toi.id === id) { THIEU = { id, ds: r.ds }; try { localStorage.setItem(khoaThieu(), JSON.stringify(r.ds)); } catch (e) {} veNhacAnh(); }
+  return dsThieu();
 }
 /* Gửi sang Sheet cũ NGAY sau khi lưu / sửa, chạy nền (V-261222-02). Không gọi được thì máy chủ vẫn tự gửi theo lịch. */
 async function hdGuiNen(ma) {
@@ -762,7 +794,7 @@ function ganCheckDon(f) {
 }
 let DS_BANG = ''; // bảng đang hiện ở #ds (để vẽ lại sau khi gửi nền xong)
 async function veDsNhap(bangDoc, bangGhi) {
-  const f = FORM[bangGhi]; DS_BANG = bangDoc; if (bangDoc === 'hoa_don_one') veThieuAnh();
+  const f = FORM[bangGhi]; DS_BANG = bangDoc; if (bangDoc === 'hoa_don_one') { veNhacAnh(); taiThieuAnh(); }
   await apiDem('bang', { bang: bangDoc, gioi_han: 200 }, (r, cu) => {
     const ds = $('#ds'); if (!ds) return;
     if (!r.ok) { ds.innerHTML = `<div class="panel bad">${esc(r.loi)}</div>`; return; }
