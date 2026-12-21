@@ -648,9 +648,16 @@ async function moFormHD(gt, loi, xong) {
     dongHop(); bao('Đang lưu hóa đơn…');
     const r = await api('ghi', Object.assign({ bang: 'hoa_don_one', dong }, tep ? { tep } : {}));
     if (!r.ok) return moFormHD(dong, r.loi, xong);
-    bao('Đã lưu ' + r.ma + ` · ${soVN(r.tong_tien || 0)} đ` + (r.cu_tt ? ` · Sheet cũ: ${r.cu_tt}${r.cu_tt === 'Đã lên Sheet cũ' ? ' ✅' : /^Lỗi/.test(r.cu_tt) ? '' : ' (máy tự gửi trong ~1 phút)'}` : ''));
+    bao('Đã lưu ' + r.ma + ` · ${soVN(r.tong_tien || 0)} đ` + (r.cu_tt ? ' · đang gửi sang Sheet cũ…' : ''));
+    if (r.cu_tt) hdGuiNen(r.ma);
     if (xong) xong(r);
   };
+}
+/* Gửi sang Sheet cũ NGAY sau khi lưu / sửa, chạy nền (V-261222-02). Không gọi được thì máy chủ vẫn tự gửi theo lịch. */
+async function hdGuiNen(ma) {
+  const r = await api('hd_gui', { ma });
+  if (r.ok && r.cu_tt === 'Đã lên Sheet cũ') { bao(ma + ' đã lên Sheet cũ ✅' + (r.canh_bao ? ' · ⚠️ ' + r.canh_bao : '')); if ($('#ds') && DS_BANG === 'hoa_don_one') veDsNhap('hoa_don_one', 'hoa_don_one'); }
+  else if (r.ok && /^Lỗi/.test(r.cu_tt || '')) bao(ma + ' · ' + r.cu_tt);
 }
 /** Bảng Hóa đơn giao: gộp 1 phiếu 1 dòng; bấm "Xem" ra chi tiết từng sản phẩm (V-261221-09). */
 function hdGop(dong) {
@@ -693,8 +700,9 @@ function ganCheckDon(f) {
     };
   };
 }
+let DS_BANG = ''; // bảng đang hiện ở #ds (để vẽ lại sau khi gửi nền xong)
 async function veDsNhap(bangDoc, bangGhi) {
-  const f = FORM[bangGhi];
+  const f = FORM[bangGhi]; DS_BANG = bangDoc;
   await apiDem('bang', { bang: bangDoc, gioi_han: 200 }, (r, cu) => {
     const ds = $('#ds'); if (!ds) return;
     if (!r.ok) { ds.innerHTML = `<div class="panel bad">${esc(r.loi)}</div>`; return; }
@@ -726,6 +734,7 @@ async function veDsNhap(bangDoc, bangGhi) {
         const k = await api('sua', { bang: bangGhi, ma: d.ma, moi });
         if (!k.ok) return bao('Chưa sửa được: ' + k.loi);
         bao('Đã sửa.' + (k.cu_tt ? ' Sheet cũ: ' + k.cu_tt : '')); if ($('#ds')) veDsNhap(bangDoc, bangGhi);
+        if (bangGhi === 'hoa_don_one' && k.cu_tt) hdGuiNen(d.ma);
       };
     }));
   });

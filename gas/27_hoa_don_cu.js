@@ -38,8 +38,36 @@ function hdcGhiTT_(ma, tt) {
   } finally { lock.releaseLock(); }
 }
 
-/** Gửi 1 phiếu theo trạng thái cu_tt. Trả {tt}. */
+/** Gửi 1 phiếu, mỗi phiếu chỉ 1 lượt chạy một lúc (app gọi gửi ngay + lịch hẹn + đồng bộ có thể trùng). Ghi thời gian vào log_dong_bo. */
 function hdcGui_(ma) {
+  var c = CacheService.getScriptCache(), k = 'hdc_gui|' + ma, lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { if (c.get(k)) return { tt: 'Đang gửi' }; c.put(k, '1', 360); } finally { lock.releaseLock(); }
+  var bd = Date.now(), moc = [], kq;
+  try { kq = hdcGui1_(ma, function (t) { moc.push(t + ' ' + Math.round((Date.now() - bd) / 1000) + 's'); }); return kq; }
+  finally {
+    c.remove(k);
+    if (moc.length) try { tabMoi_('NT8', 'log_dong_bo').appendRow([bayGio_(), 'hd_gui', ma, '', '', Math.round((Date.now() - bd) / 1000), kq ? String(kq.msg || '') : 'bị cắt', moc.join(' · ') + (kq ? ' · ' + kq.tt : '')]); } catch (e) {}
+  }
+}
+/** Mất phản hồi từ app cũ (V-261222-02): hỏi biên nhận hoadon_check xem dòng đã ghi chưa (phiếu sửa: ma~lúc sửa). Chỉ đọc. */
+function hdcDaNhan_(id) {
+  for (var lan = 0; lan < 2; lan++) {
+    try {
+      var j = JSON.parse(UrlFetchApp.fetch(ONE.VDS_WEB + '?loai=hoadon_check&ids=' + encodeURIComponent(id), { muteHttpExceptions: true }).getContentText());
+      if (j.ok && (j.co || []).indexOf(id) >= 0) return true;
+    } catch (e) {}
+    if (!lan) Utilities.sleep(8000);
+  }
+  return false;
+}
+/** App gọi ngay sau khi lưu / sửa (nền, NV không phải chờ). Lịch hẹn + đồng bộ vẫn là đường dự phòng. */
+function hdcGuiTay_(nv, p) {
+  if (!coQuyenGhi_(nv, GHI.hoa_don_one)) return { ok: false, loi: 'Không có quyền.' };
+  var k = hdcGui_(String(p.ma || ''));
+  return { ok: true, cu_tt: k.tt, canh_bao: k.canhBao || '' };
+}
+function hdcGui1_(ma, moc) {
   var p = hdcDoc_(ma); if (!p) return { tt: '' };
   var d0 = p.ds[0], tt = d0.cu_tt;
   if (tt !== HDC.CHO && tt !== HDC.SUA && tt !== HDC.ANH) return { tt: tt };
@@ -57,6 +85,8 @@ function hdcGui_(ma) {
     var sua = null;
     if (tt === HDC.SUA || huy) { sua = {}; sua[ma] = String(Date.now()); }
     var k = hdcPost_({ loai: 'hoadon', ngay: ngay, device: 'NemThanh One', rows: rows, sua: sua });
+    moc('gửi dòng');
+    if (!k.ok && k.tamThoi && hdcDaNhan_(sua ? ma + '~' + sua[ma] : ma)) { k = { ok: true }; moc('đối chiếu: đã có'); }
     if (!k.ok) { // bận / lỗi mạng: giữ trạng thái, lượt sau gửi lại
       if (!k.tamThoi && !k.dangBan) { hdcGhiTT_(ma, 'Lỗi: ' + String(k.msg || '').slice(0, 120)); return { tt: 'Lỗi', msg: k.msg }; }
       return { tt: tt, msg: k.msg };
@@ -69,6 +99,7 @@ function hdcGui_(ma) {
   }
   if (!d0.tep_id) { // "Không chụp được" (V-261221-09): lý do vào cột Link ảnh qua cửa anh_hoadon khongChup, như app cũ
     var kk = hdcPost_({ loai: 'anh_hoadon', khongChup: true, hdId: ma, lyDo: d0.khong_anh || '' });
+    moc('gửi lý do');
     if (kk.ok) { hdcGhiTT_(ma, HDC.XONG); hdcCoAnh_(ma); return { tt: HDC.XONG, canhBao: cb }; }
     return { tt: HDC.ANH, msg: kk.msg, canhBao: cb };
   }
@@ -77,6 +108,7 @@ function hdcGui_(ma) {
     var f = DriveApp.getFileById(d0.tep_id), b = f.getBlob();
     var ka = hdcPost_({ loai: 'anh_hoadon', anh: 'data:' + (b.getContentType() || 'image/jpeg') + ';base64,' + Utilities.base64Encode(b.getBytes()),
       hdId: ma, ngay: ngay, tenCH: d0.cua_hang, anhId: ma });
+    moc('gửi ảnh');
     if (ka.ok) { hdcGhiTT_(ma, HDC.XONG); hdcCoAnh_(ma); return { tt: HDC.XONG, canhBao: cb }; }
     return { tt: HDC.ANH, msg: ka.msg, canhBao: cb };
   } catch (e) { return { tt: HDC.ANH, msg: String(e && e.message || e).slice(0, 120) }; }

@@ -39,6 +39,7 @@ function xuLy_(p) {
     case 'tong_quan': return tongQuan_(nv, p.pb);
     case 'ds_chon': return dsChon_();
     case 'gia_ch': return giaCH_(p);
+    case 'hd_gui': return hdcGuiTay_(nv, p);
     case 'so_ngay': return soNgay_(nv, p.ngay);
     case 'viec_moi': return { ok: true, so: viecMoiCuaToi_(nv) };
     case 'luong_cua_toi': return luongCuaToi_(nv, p); // 13_luong.js — cuống lương của người đang đăng nhập
