@@ -231,6 +231,15 @@ table.vb tr:hover td{background:#fafcfb}table.vb tr.vct>td{background:#f7f9f8;pa
 .hdtong{border:1px solid #e3e8e3;border-radius:8px;padding:6px 10px;margin:10px 0;background:#fafcfa}
 .hdtong>div{display:flex;justify-content:space-between;align-items:center;padding:3px 0;gap:8px}
 .hdtong input.o{width:60px;margin:0;display:inline-block;text-align:right}
+.hdvat{display:flex;align-items:center;gap:6px;cursor:pointer;margin:0}.hdvat input{width:18px;height:18px}
 .hdtong .cuoi{border-top:1px solid #dfe6df;margin-top:4px;padding-top:6px;font-weight:700}
 .hdtong .cuoi b{font-size:17px;color:#1f7a3f}
 .hdanh{display:flex;gap:8px}.hdanh>*{flex:1;text-align:center}
+
+/* Nút nổi nhập nhanh (V-261222-01) */
+.fab{position:fixed;right:18px;bottom:22px;z-index:15;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.fabn{width:56px;height:56px;border-radius:50%;border:0;background:#1f7a3f;color:#fff;font-size:30px;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;transition:transform .15s}
+.fabn.mo{transform:rotate(45deg)}
+.fabm{display:flex;flex-direction:column;gap:6px}.fabm[hidden]{display:none}
+.fabm button{border:0;background:#fff;border-radius:22px;padding:10px 16px;font:inherit;font-weight:600;box-shadow:0 3px 10px rgba(0,0,0,.2);cursor:pointer;white-space:nowrap}
+@media (max-width:760px){.fab{right:14px;bottom:76px}}

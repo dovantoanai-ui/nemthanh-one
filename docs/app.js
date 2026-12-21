@@ -22,7 +22,7 @@ const svg = (k) => `<svg viewBox="0 0 24 24" class="sv"><path d="${ICO[k] || ICO
 const MENU = {
   'dieu-hanh': [['Hôm nay', 'hom_nay'], ['Báo cáo AI', 'bo_may', null, true], ['Doanh số mở mới', 'bao_cao', 'ds_mo_moi'], ['Doanh số Thanh Hóa', 'bao_cao', 'ds_thanh_hoa'], ['Vận hành', 'van_hanh'], ['Việc', 'viec_toi'], ['Đề xuất', 'de_xuat'], ['Sổ ngày', 'so_ngay'], ['Kế hoạch', 'bang', 'ke_hoach'],
     ['Cảnh báo', 'bang', 'canh_bao'], ['Nhận xét', 'bang', 'nhan_xet'], ['Chấm công & bảng công', 'cham_cong'], ['Nhật ký chấm công (app cũ)', 'bang', 'cham_cong'], ['Đồng bộ dữ liệu', 'bang', 'log_dong_bo'], ['Danh mục', 'danh_muc', null, true], ['Mật khẩu (PIN)', 'mat_khau', null, true], ['Đối chiếu hệ cũ', 'doi_chieu', null, true], ['Hạ tầng', 'ha_tang', null, true]],
-  'kinh-doanh': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Lên đơn nhanh', 'len_don'], ['Cửa hàng thiếu mã', 'thieu_ma'], ['Bản đồ cửa hàng', 'ban_do'], ['Doanh số mở mới', 'bao_cao', 'ds_mo_moi'], ['Hóa đơn giao (nhập mới)', 'nhap', 'hoa_don_one', 'hoa_don_one'], ['Đơn đặt (nhập mới)', 'nhap', 'don_dat_one', 'don_dat_one'], ['Ghé thăm (nhập mới)', 'nhap', 'ghe_tham_one', 'ghe_tham_one'], ['Kiểm tồn (nhập mới)', 'nhap', 'kiem_ton_one', 'kiem_ton_one', 'moi_nguoi'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt', 'bang', 'don_dat_hang'], ['Đơn phát sinh', 'bang', 'don_phat_sinh'], ['Ghé thăm', 'bang', 'ghe_tham'],
+  'kinh-doanh': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Lên đơn nhanh', 'len_don'], ['Cửa hàng thiếu mã', 'thieu_ma'], ['Bản đồ cửa hàng', 'ban_do'], ['Doanh số mở mới', 'bao_cao', 'ds_mo_moi'], ['Hóa đơn giao (nhập mới)', 'nhap', 'hoa_don_one', 'hoa_don_one', 'moi_nguoi'], ['Kiểm tồn (nhập mới)', 'nhap', 'kiem_ton_one', 'kiem_ton_one', 'moi_nguoi'], ['Đơn đặt (nhập mới)', 'nhap', 'don_dat_one', 'don_dat_one'], ['Ghé thăm (nhập mới)', 'nhap', 'ghe_tham_one', 'ghe_tham_one'], ['Kiểm tồn (nhập mới)', 'nhap', 'kiem_ton_one', 'kiem_ton_one', 'moi_nguoi'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt', 'bang', 'don_dat_hang'], ['Đơn phát sinh', 'bang', 'don_phat_sinh'], ['Ghé thăm', 'bang', 'ghe_tham'],
     ['Cửa hàng', 'bang', 'cua_hang'], ['Nhật ký cửa hàng', 'bang', 'ch_nhat_ky'], ['KPI tháng', 'bang', 'kpi_thang']],
   'giao-van': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Kiểm tồn (nhập mới)', 'nhap', 'kiem_ton_one', 'kiem_ton_one', 'moi_nguoi'], ['Hóa đơn giao (nhập mới)', 'nhap', 'hoa_don_one', 'hoa_don_one', 'moi_nguoi'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt trên One', 'nhap', 'don_dat_one', 'don_dat_one'], ['Hóa đơn', 'bang', 'hoa_don'], ['Lỗi hóa đơn', 'bang', 'loi_hoa_don'], ['Trạng thái giao', 'bang', 'trang_thai_giao'],
     ['Đơn phát sinh', 'bang', 'don_phat_sinh']],
@@ -261,10 +261,17 @@ function moPB(id) {
       ${nutXemThay('btn')}${chuong('btn')}<span class="mut">${esc(S.toi.ten_goi)} · ${esc(vaiTen(S.toi.vai))}</span></div>
       <div class="tabs">${chinh.map(nutM).join('')}<button class="them" onclick="const x=document.querySelector('.tabsx');x.hidden=!x.hidden">Thêm ▾</button></div>
       <div class="tabsx" hidden>${menu.slice(chinh.length).map((m, j) => nutM(m, j + chinh.length)).join('')}<button class="xepm" onclick="xepMenu()">⚙ Sắp xếp menu</button></div>
-      <div class="body" id="body"></div></div></div>`;
+      <div class="body" id="body"></div></div></div>${nutNhanh()}`;
   document.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => chonMan(menu, Number(b.dataset.i))));
   chonMan(menu, 0);
 }
+/* Nút nổi góc phải (anh 22/12, V-261222-01): nhập Hóa đơn + Kiểm tồn từ màn nào cũng được — người phòng kinh doanh / giao vận + chủ */
+function nutNhanh() {
+  if (!(S.toi.vai === 'chu' || (S.toi.phong_ban || []).some((x) => x === 'kinh-doanh' || x === 'giao-van'))) return '';
+  return `<div class="fab" id="fab"><div class="fabm" hidden><button type="button" onclick="fabMo('hoa_don_one')">🧾 Hóa đơn</button><button type="button" onclick="fabMo('kiem_ton_one')">📦 Kiểm tồn</button></div>
+    <button type="button" class="fabn" title="Nhập nhanh" onclick="const m=this.previousElementSibling;m.hidden=!m.hidden;this.classList.toggle('mo',!m.hidden)">＋</button></div>`;
+}
+function fabMo(bang) { const f = $('#fab'); if (f) { f.querySelector('.fabm').hidden = true; f.querySelector('.fabn').classList.remove('mo'); } moFormGhi(bang); }
 /* Sắp xếp menu: kéo thả (máy tính) hoặc ↑ ↓ (điện thoại). Vạch '§' chia: trên = thanh (tối đa 5), dưới = "Thêm ▾". */
 function xepMenu() {
   const md = S.menuDang; if (!md) return;
@@ -568,7 +575,9 @@ function hdDong(x) {
 }
 async function moFormHD(gt, loi, xong) {
   await dsChon(); gt = gt || {};
-  const ct = gt.chi_tiet && gt.chi_tiet.length ? gt.chi_tiet : [null];
+  // Dòng đầu để sẵn Nem chua — mã bán nhiều nhất (anh 22/12, V-261222-01); tên lấy từ danh mục MasterData
+  const nemChua = ((DS_CHON && DS_CHON.san_pham) || []).find((x) => boDauJ(x) === 'nem chua');
+  const ct = gt.chi_tiet && gt.chi_tiet.length ? gt.chi_tiet : [nemChua ? { san_pham: nemChua } : null];
   const chon = (k, ds, v) => `<select class="o" data-k="${k}">${ds.map((x) => `<option value="${esc(x[0])}" ${x[0] === (v || '') ? 'selected' : ''}>${esc(x[1])}</option>`).join('')}</select>`;
   hop(`<h3>Hóa đơn giao</h3>
     <label>Ngày *</label><input type="date" class="o" data-k="ngay" value="${esc(String(gt.ngay || '').slice(0, 10) || homNay())}">
@@ -576,7 +585,7 @@ async function moFormHD(gt, loi, xong) {
     <label>📦 Sản phẩm *</label><div id="hdds">${ct.map(hdDong).join('')}</div><button class="btn nho" type="button" id="hdthem">+ Thêm sản phẩm</button>
     <div class="hdtong"><div><span>Tổng sản phẩm</span><b id="hdsub">0 đ</b></div>
       <div><span>Chiết khấu</span><span><input class="o" data-k="ck_pt" inputmode="decimal" placeholder="0" value="${esc(gt.ck_pt || '')}"> % <b class="bad" id="hdck">- 0 đ</b></span></div>
-      <div><span>VAT</span><span><input class="o" data-k="vat_pt" inputmode="decimal" placeholder="0" value="${esc(gt.vat_pt || '')}"> % <b id="hdvat">+ 0 đ</b></span></div>
+      <div><label class="hdvat"><input type="checkbox" id="hdvatc" ${Number(gt.vat_pt) > 0 ? 'checked' : ''}> Cộng VAT 8%</label><input type="hidden" data-k="vat_pt" value="${Number(gt.vat_pt) > 0 ? 8 : ''}"><b id="hdvat">+ 0 đ</b></div>
       <div class="cuoi"><span>THÀNH TIỀN</span><b id="hdtot">0 đ</b></div></div>
     <label>💳 Hình thức thanh toán</label>${chon('hinh_thuc', [['', '— Chọn —'], ['Tiền mặt', 'Tiền mặt'], ['Chuyển khoản', 'Chuyển khoản'], ['Công nợ', 'Công nợ']], gt.hinh_thuc)}
     <label>Trạng thái thanh toán *</label>${chon('thanh_toan', [['Chưa thanh toán', 'Chưa thanh toán'], ['Đã thanh toán', 'Đã thanh toán'], ['Một phần', 'Một phần']], gt.thanh_toan || 'Chưa thanh toán')}
@@ -621,7 +630,8 @@ async function moFormHD(gt, loi, xong) {
   };
   ds.querySelectorAll('.hdr').forEach(ganDong);
   $('#hdthem').onclick = () => { ds.insertAdjacentHTML('beforeend', hdDong()); ganDong(ds.lastElementChild); };
-  h.querySelectorAll('[data-k="ck_pt"],[data-k="vat_pt"]').forEach((i) => (i.oninput = tinh));
+  h.querySelector('[data-k="ck_pt"]').oninput = tinh;
+  $('#hdvatc').onchange = () => { h.querySelector('[data-k="vat_pt"]').value = $('#hdvatc').checked ? 8 : ''; tinh(); }; // VAT tích chọn 8% (V-261222-01)
   chIn.addEventListener('change', taiGia); chIn.addEventListener('blur', () => setTimeout(taiGia, 200));
   const fi = h.querySelector('input[data-tep]');
   fi.onchange = () => { h.querySelector('[data-tepn]').textContent = fi.files[0] ? '✓ ' + fi.files[0].name : ''; if (fi.files[0]) { $('#hdkcb').hidden = true; h.querySelector('[data-k="khong_anh"]').value = ''; } };
