@@ -11,6 +11,7 @@ function chayDongBo(epTatCa) {
   if (dangChay && Date.now() - Number(dangChay) < 6 * 60000) return 'đang có lượt khác chạy';
   p.setProperty('ONE_DB_DANG_CHAY', String(Date.now()));
   try { damBaoLichDoiChieu_(); } catch (e) {}
+  try { damBaoLichTinhSan_(); } catch (e) {}
   try { hdcQuet_(); } catch (e) {} // hóa đơn One chưa lên Sheet cũ → gửi lại (V-261221-03)
   var ketQua = [];
   var log = tabMoi_('NT8', 'log_dong_bo');
@@ -34,7 +35,7 @@ function chayDongBo(epTatCa) {
     }
   } finally {
     p.deleteProperty('ONE_DB_DANG_CHAY');
-    if (ketQua.length) { _memoBang = {}; try { homNayDH_(); } catch (e) {} if (Date.now() - batDau < 240000) tinhSanTongQuan_(batDau); } // tính sẵn màn Hôm nay cho lần mở kế
+    if (ketQua.length) { _memoBang = {}; try { homNayDH_(); } catch (e) {} } // tính sẵn màn Hôm nay; tổng quan + KPI tính ở lịch riêng tinhSanLich (V-261221-08)
     if (log.getLastRow() > 5000) log.deleteRows(2, log.getLastRow() - 4000);
   }
   return ketQua.length + ' việc';

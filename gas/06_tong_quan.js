@@ -28,16 +28,37 @@ function tongQuanDem_(pb, chiNV) {
   demGhi_(k, kq, 21600);
   return kq;
 }
-/** Tính sẵn mọi phòng (gọi cuối lượt đồng bộ). */
+/** Tính sẵn mọi phòng + tổng quan RIÊNG từng NV kinh doanh / giao vận + KPI + báo cáo tuần (đệm theo phiên bản dữ liệu). */
 function tinhSanTongQuan_(batDau) {
   Object.keys(TQ_NGUON).forEach(function (pb) { try { tongQuanDem_(pb); } catch (e) {} }); try { kiemSoat_({ vai: 'chu' }); } catch (e) {}
-  // Tính sẵn KPI + số báo cáo tuần của NV kinh doanh / giao vận (đệm 30 phút) — dừng khi gần hết giờ chạy
   batDau = batDau || Date.now();
   var ds = docBang_('NT1', 'nhan_vien').filter(function (x) { return x.trang_thai !== 'nghi' && x.chuc_vu !== 'Nghỉ việc' && /kinh-doanh|giao-van/.test(String(x.phong_ban)); });
   for (var i = 0; i < ds.length && Date.now() - batDau < 270000; i++) {
-    try { kpiToi_({ vai: 'chu' }, { nv_id: ds[i].id }); } catch (e) {}
-    if (Date.now() - batDau < 270000) try { bcKy_({ vai: 'chu' }, { kieu: 'tuan', nv_id: ds[i].id }); } catch (e) {}
+    var x = ds[i];
+    if ((x.vai || 'nv') === 'nv') ['kinh-doanh', 'giao-van'].forEach(function (pb) { // màn Tổng quan NV mở đầu tiên (V-261221-08)
+      if (String(x.phong_ban).indexOf(pb) >= 0 && Date.now() - batDau < 270000) try { tongQuanDem_(pb, x); } catch (e) {}
+    });
+    if (Date.now() - batDau < 270000) try { kpiToi_({ vai: 'chu' }, { nv_id: x.id }); } catch (e) {}
+    if (Date.now() - batDau < 270000) try { bcKy_({ vai: 'chu' }, { kieu: 'tuan', nv_id: x.id }); } catch (e) {}
   }
+}
+/** LỊCH RIÊNG tính sẵn (V-261221-08, anh "OK code" 21/12): 10 phút / lần, chỉ 6h–22h; trước đây chạy cuối lượt đồng bộ nên hay bị cắt.
+ *  Mỗi lượt ghi 1 dòng log_dong_bo (viec = tinh_san) để theo dõi thời gian chạy lịch. */
+function tinhSanLich() {
+  var gio = Number(Utilities.formatDate(new Date(), ONE_TZ_(), 'H')); if (gio < 6 || gio >= 22) return;
+  var p = PropertiesService.getScriptProperties(), dang = p.getProperty('ONE_TS_DANG');
+  if (dang && Date.now() - Number(dang) < 6 * 60000) return;
+  p.setProperty('ONE_TS_DANG', String(Date.now()));
+  var bd = Date.now(), loi = '';
+  try { _NHO_HET = true; tinhSanTongQuan_(bd); } catch (e) { loi = String(e && e.message || e); }
+  finally { _NHO_HET = false; p.deleteProperty('ONE_TS_DANG');
+    try { tabMoi_('NT8', 'log_dong_bo').appendRow([bayGio_(), 'tinh_san', '', '', '', Math.round((Date.now() - bd) / 1000), loi, '']); } catch (e) {} }
+}
+function damBaoLichTinhSan_() {
+  var p = PropertiesService.getScriptProperties(); if (p.getProperty('ONE_TS_LICH') === '1') return;
+  if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'tinhSanLich'; }))
+    ScriptApp.newTrigger('tinhSanLich').timeBased().everyMinutes(10).create();
+  p.setProperty('ONE_TS_LICH', '1');
 }
 
 /** Nhân viên chỉ thấy dòng mang tên mình trong các bảng "theo người". */

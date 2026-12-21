@@ -1315,7 +1315,17 @@ function nhoAnh(file) {
 const kc = (a1, o1, a2, o2) => { const r = Math.PI / 180, x = Math.sin((a2 - a1) * r / 2) ** 2 + Math.cos(a1 * r) * Math.cos(a2 * r) * Math.sin((o2 - o1) * r / 2) ** 2; return Math.round(12742000 * Math.asin(Math.sqrt(x))); };
 async function manChamCong(body) {
   body.innerHTML = '<h2 class="t">Chấm công & bảng công</h2><div id="cch"></div><div id="ccb"><div class="panel"><div class="tai">Đang tải…</div></div></div>';
+  // Hiện ngay bản lần trước trên máy (V-261221-08), hỏi máy chủ ở nền rồi vẽ lại — trừ khi NV đã bấm Vào ca / Kết ca
+  const kCC = 'one_dem|' + ((S.toi && S.toi.id) || '') + '|cc_hom_nay'; let cuCC = null; _ccDang = false;
+  try { cuCC = JSON.parse(localStorage.getItem(kCC) || 'null'); } catch (e) {}
+  if (cuCC && cuCC.hom_nay === homNay()) veCCHomNay(body, cuCC);
   const [h] = await Promise.all([api('cc_hom_nay'), veBangCong()]);
+  if (h.ok) try { localStorage.setItem(kCC, JSON.stringify(h)); } catch (e) {}
+  if (_ccDang || (!h.ok && cuCC)) return;
+  veCCHomNay(body, h);
+}
+let _ccDang = false;
+function veCCHomNay(body, h) {
   if ($('#body') !== body || !$('#cch')) return;
   if (!h.ok) { $('#cch').innerHTML = `<div class="panel bad">${esc(h.loi)}</div>`; return; }
   if (!h.phai_cham) { $('#cch').innerHTML = '<p class="mut">Cấp quản lý không cần chấm công. Bên dưới là bảng công của nhân viên.</p>'; return; }
@@ -1326,7 +1336,7 @@ async function manChamCong(body) {
     <input type="file" accept="image/*" capture="user" id="ccf" hidden><p class="mut" id="ccm" style="margin-top:8px">Chỉ chấm được trong ${h.ban_kinh} m quanh ${h.diem.map((d) => esc(d[0])).join(' / ')}. Bấm nút → cho phép vị trí → chụp ảnh mặt.</p></div>`;
   let kieu = '', gps = null;
   const bat = async (k) => {
-    kieu = k; $('#ccm').textContent = 'Đang lấy vị trí…'; gps = await layGPS();
+    _ccDang = true; kieu = k; $('#ccm').textContent = 'Đang lấy vị trí…'; gps = await layGPS();
     if (gps.loi) { $('#ccm').innerHTML = `<span class="bad">${esc(gps.loi)}</span>`; return; }
     const g = h.diem.map((d) => [d[0], kc(gps.lat, gps.lng, d[1], d[2])]).sort((a, b) => a[1] - b[1])[0];
     if (g[1] > h.ban_kinh) { $('#ccm').innerHTML = `<span class="bad">Anh/chị đang cách ${esc(g[0])} ${soVN(g[1])} m — phải vào trong ${h.ban_kinh} m mới chấm được.</span>`; return; }
@@ -1343,7 +1353,7 @@ async function manChamCong(body) {
 }
 async function veBangCong() {
   const q = { thang: CC_S.thang || homNay().slice(0, 7), nv_id: CC_S.nv };
-  const r = await api('bang_cong', q), o = $('#ccb'); if (!o) return;
+  await apiDem('bang_cong', q, (r) => { const o = $('#ccb'); if (!o) return; // hiện ngay bản lần trước (V-261221-08)
   if (!r.ok) { o.innerHTML = `<div class="panel bad">${esc(r.loi)}</div>`; return; }
   const quanLy = S.toi && (S.toi.vai === 'chu' || S.toi.vai === 'ql');
   let html = `<div class="loc"><h3 style="margin:0">Bảng công tháng</h3><span class="sp"></span><input type="month" class="o" id="ccth" value="${esc(r.thang)}" style="width:auto"></div>`;
@@ -1373,6 +1383,7 @@ async function veBangCong() {
     td.innerHTML = `<select class="o" id="ldl">${r.loai_ly_do.map((l) => `<option>${esc(l)}</option>`).join('')}</select><input class="o" id="ldg" placeholder="Ghi rõ lý do"><button class="btn nho p" id="ldok">Gửi</button>`;
     $('#ldok').onclick = async () => { const k = await api('cc_ly_do', { ngay, loai: $('#ldl').value, ghi_chu: $('#ldg').value }); if (!k.ok) { bao(k.loi); return; } bao('Đã gửi lý do, chờ quản lý duyệt.'); veBangCong(); };
   }));
+  });
 }
 
 /* ---------- LÊN ĐƠN NHANH ---------- */
@@ -1568,11 +1579,13 @@ async function manBCTong(body) {
 
 /* ---------- CHUÔNG THÔNG BÁO: ai cũng xem; chỉ quản lý (chu / ql) gửi — cả công ty / phòng ban / vài người ---------- */
 let TB_S = { ds: [], chua: 0, gui: false, luc: 0 };
+const kTB = () => 'one_dem|' + ((S.toi && S.toi.id) || '') + '|tb_ds'; // chuông nhớ trên máy: mở app là có số + mở chuông hiện ngay (V-261221-08)
+try { const c = JSON.parse(localStorage.getItem(kTB()) || 'null'); if (c) TB_S = Object.assign(TB_S, c, { luc: 1 }); } catch (e) {}
 function chuong(cls) { setTimeout(taiTB, 0); return `<button class="${cls} chuong ${TB_S.chua ? 'co' : ''}" onclick="moTB()" title="Thông báo">🔔 <span class="tbchu">Thông báo</span><b class="tbn" ${TB_S.chua ? '' : 'hidden'}>${TB_S.chua || ''}</b></button>`; }
 function veSoTB() { document.querySelectorAll('.tbn').forEach((b) => { b.textContent = TB_S.chua || ''; b.hidden = !TB_S.chua; }); document.querySelectorAll('.chuong').forEach((b) => b.classList.toggle('co', !!TB_S.chua)); }
 async function taiTB(ep) {
   if (!S.tok || (!ep && Date.now() - TB_S.luc < 60000)) return veSoTB(); TB_S.luc = Date.now();
-  const r = await api('tb_ds'); if (r.ok) { TB_S = Object.assign(TB_S, { ds: r.ds, cn: r.ca_nhan || [], chua: r.chua_doc, gui: r.gui_duoc }); veSoTB(); }
+  const r = await api('tb_ds'); if (r.ok) { TB_S = Object.assign(TB_S, { ds: r.ds, cn: r.ca_nhan || [], chua: r.chua_doc, gui: r.gui_duoc }); veSoTB(); try { localStorage.setItem(kTB(), JSON.stringify({ ds: r.ds, cn: r.ca_nhan || [], chua: r.chua_doc, gui: r.gui_duoc })); } catch (e) {} }
 }
 setInterval(() => { if (S.tok && document.visibilityState === 'visible') taiTB(true); }, 180000);
 let TB_MUC = 'cn';

@@ -77,8 +77,13 @@ function ghiBang_(soMa, ten, tieuDe, dong) {
 var DEM_NHO = { 'NT1.nhan_vien': 1, 'NT1.san_pham': 1, 'NT1.phong_ban': 1, 'NT8.nguoi_dung': 1 };
 var _bangNho = {};
 /** Đọc tab sổ mới → mảng object theo tiêu đề. */
+var _NHO_HET = false; // lượt tính sẵn (tinhSanLich): nhớ MỌI bảng trong lượt chạy, khỏi đọc lại Sheet cho từng NV (V-261221-08)
 function docBang_(soMa, ten) {
   var k = soMa + '.' + ten;
+  if (_NHO_HET && !DEM_NHO[k]) { if (!_bangNho[k]) _bangNho[k] = docBang0_(soMa, ten, k); return _bangNho[k]; }
+  return docBang0_(soMa, ten, k);
+}
+function docBang0_(soMa, ten, k) {
   if (DEM_NHO[k]) {
     if (_bangNho[k]) return _bangNho[k];
     var kd = 'nho|' + k + '|' + demBan_(k), dem = demLay_(kd);
