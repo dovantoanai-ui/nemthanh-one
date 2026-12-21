@@ -549,7 +549,7 @@ async function moFormGhi(bangGhi, gt, loi, xong) {
     dongHop(); bao(tep ? 'Đang lưu (kèm file)…' : 'Đang lưu…'); // đóng ngay, lưu ngầm; lỗi thì mở lại form kèm dữ liệu
     const r = await api('ghi', Object.assign({ bang: bangGhi, dong }, tep ? { tep } : {}));
     if (!r.ok) { const an = gt && gt._an; return moFormGhi(bangGhi, Object.assign({}, dong, an ? { _an: an } : {}), r.loi, xong); }
-    bao('Đã lưu ' + r.ma + (r.so_dong > 1 ? ` (${r.so_dong} dòng)` : '') + (r.tong_tien ? ` · ${soVN(r.tong_tien)} đ` : '') + (r.thieu_gia && r.thieu_gia.length ? ` · CHƯA có giá: ${r.thieu_gia.join(', ')}` : '') + (r.day_len_don ? ` · ${r.day_len_don}` : '') + (r.cu_tt ? ` · Sheet cũ: ${r.cu_tt}${r.cu_tt === 'Đã lên Sheet cũ' ? ' ✅' : /^Lỗi/.test(r.cu_tt) ? '' : ' (máy tự gửi lại)'}` : '') + (r.cu_canh_bao ? ` · ⚠️ ${r.cu_canh_bao}` : ''));
+    bao('Đã lưu ' + r.ma + (r.so_dong > 1 ? ` (${r.so_dong} dòng)` : '') + (r.tong_tien ? ` · ${soVN(r.tong_tien)} đ` : '') + (r.thieu_gia && r.thieu_gia.length ? ` · CHƯA có giá: ${r.thieu_gia.join(', ')}` : '') + (r.day_len_don ? ` · ${r.day_len_don}` : '') + (r.cu_tt ? ` · Sheet cũ: ${r.cu_tt}${r.cu_tt === 'Đã lên Sheet cũ' ? ' ✅' : /^Lỗi/.test(r.cu_tt) ? '' : ' (máy tự gửi trong ~1 phút)'}` : '') + (r.cu_canh_bao ? ` · ⚠️ ${r.cu_canh_bao}` : ''));
     if (xong) xong(r);
   };
 }

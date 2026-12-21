@@ -4,7 +4,7 @@
  * đang dùng (POST van-don-sale loai 'hoadon', rồi 'anh_hoadon'). Hệ cũ tự làm như hóa đơn nhập bằng app cũ: giá CH, VAT, tên SP chuẩn,
  * NV quản lý, Tháng, cảnh báo giao nhầm / giá lệch, chống trùng theo row_id (gửi lại an toàn).
  * Trạng thái ở cột cu_tt của NT3.hoa_don_one: Chờ gửi → Chờ ảnh → Đã lên Sheet cũ | Chờ gửi bản sửa | Lỗi: …  (dòng cu_tt trống = phiếu cũ, không gửi).
- * Gửi ngay sau khi lưu / sửa (ngoài khóa One); chưa xong thì lượt đồng bộ 10 phút (chayDongBo) gửi lại.
+ * Lưu / sửa xong trả lời NV NGAY; máy gửi bằng lịch 1 lần ~1 phút sau (hdcHen_, V-261221-04); chưa xong thì lượt đồng bộ 10 phút (chayDongBo) gửi lại.
  * Sửa / hủy: gửi qua cửa "sửa phiếu trong ngày" của app cũ (sua = {ma: lúc sửa}); phiếu ngày cũ app cũ từ chối → báo lỗi, QL sửa trên Sheet.
  */
 var HDC = { CHO: 'Chờ gửi', ANH: 'Chờ ảnh', SUA: 'Chờ gửi bản sửa', XONG: 'Đã lên Sheet cũ', NGAY_QUET: 3,
@@ -78,7 +78,7 @@ function hdcCoAnh_(ma) { // nhớ ảnh đã lên → lần sửa sau không g�
 /** Gọi sau khi ghi phiếu mới (09_web 'ghi'). */
 function ghiVaHdc_(nv, p) {
   var k = ghiMoi_(nv, p);
-  if (k.ok && p.bang === 'hoa_don_one') { var g = hdcGui_(k.ma); k.cu_tt = g.tt; if (g.canhBao) k.cu_canh_bao = g.canhBao; }
+  if (k.ok && p.bang === 'hoa_don_one') { hdcHen_(); k.cu_tt = HDC.CHO; } // V-261221-04: không bắt NV chờ app cũ (đo 21/12: ~4 phút)
   return k;
 }
 /** Gọi sau khi sửa phiếu (09_web 'sua'): đã từng gửi thì gửi bản sửa. */
@@ -88,10 +88,23 @@ function suaVaHdc_(nv, p) {
     var d = hdcDoc_(p.ma), tt = d ? d.ds[0].cu_tt : '';
     if (tt) { // phiếu gửi qua One (cu_tt trống = phiếu cũ, không gửi)
       if (tt !== HDC.CHO) hdcGhiTT_(p.ma, HDC.SUA);
-      var g = hdcGui_(p.ma); k.cu_tt = g.tt;
+      hdcHen_(); k.cu_tt = tt !== HDC.CHO ? HDC.SUA : HDC.CHO;
     }
   }
   return k;
+}
+
+/** Hẹn 1 lượt gửi sau ~1 phút (lịch 1 lần, đã có lịch chờ thì thôi). Lỗi tạo lịch → lượt đồng bộ 10 phút vẫn gửi. */
+function hdcHen_() {
+  try {
+    var c = CacheService.getScriptCache(); if (c.get('hdc_hen')) return;
+    if (ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'hdcChayHen'; })) return;
+    ScriptApp.newTrigger('hdcChayHen').timeBased().after(60 * 1000).create(); c.put('hdc_hen', '1', 50);
+  } catch (e) {}
+}
+function hdcChayHen() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'hdcChayHen') ScriptApp.deleteTrigger(t); });
+  hdcQuet_();
 }
 
 /** Anh chạy 1 LẦN trong trình sửa Apps Script (Chạy → hdcCapQuyen) rồi bấm Cho phép: cấp quyền gọi web app cũ (chỉ ĐỌC biên nhận, không ghi gì). */
