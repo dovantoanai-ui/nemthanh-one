@@ -37,7 +37,7 @@ function vdHomNay_(nv, p) {
     ds[x].gap = ds[x].gap || r.loaiGiao === 'gap';
     ds[x].sp.push({ sp: r.sanPham, sl: r.soLuong, ghi_chu: r.ghiChuSP || '', don: r.lyDo === 'order' });
   });
-  return { ok: true, ngay: homNay_(), ds: ds };
+  return { ok: true, ngay: homNay_(), ds: ds, hoan: vdHoanDs_(nv, tatCa) };
 }
 
 function vdTrangThaiGhi_(nv, p) {
@@ -100,4 +100,48 @@ function nvCuBam_(nv, p) {
   var lam = p.lam === 'xong' ? 'xong' : 'nhan';
   var k = vcGet_('loai=nhiem_vu_bam&ma=' + encodeURIComponent(String(p.ma || '')) + '&nv=' + encodeURIComponent(vcTen_(nv)) + '&lam=' + lam);
   return k.ok ? { ok: true, trang_thai: k.trangThai } : { ok: false, loi: k.msg || 'App cũ báo lỗi.' };
+}
+
+/* ---------- HOÃN GIAO (anh 22/12): cửa hàng còn hàng → ghi tồn, hẹn ngày quay lại, chụp kệ. NT3.hoan_giao_one ---------- */
+var HOAN_COT = ['ma', 'luc', 'ngay', 'nv_id', 'nv', 'cua_hang', 'sl_ton', 'ngay_quay_lai', 'ghi_chu', 'tep_id', 'xong_luc'];
+function vdHoanDs_(nv, tatCa) {
+  var tu = ngayLui_(30);
+  return docBangSheet_('NT3', 'hoan_giao_one').filter(function (r) { return !r.xong_luc && ngayISO_(r.ngay) >= tu && (tatCa || r.nv_id === nv.id); })
+    .map(function (r) { return { ma: r.ma, ngay: ngayISO_(r.ngay), nv: r.nv, cua_hang: r.cua_hang, sl_ton: r.sl_ton, quay_lai: ngayISO_(r.ngay_quay_lai), ghi_chu: r.ghi_chu, tep_id: r.tep_id }; });
+}
+function vdHoan_(nv, p) {
+  if (!coQuyenPB_(nv, 'giao-van')) return { ok: false, loi: 'Không có quyền.' };
+  var ch = String(p.cua_hang || '').trim().slice(0, 200), sl = Number(p.sl_ton), sau = Number(p.sau);
+  if (!ch) return { ok: false, loi: 'Thiếu cửa hàng.' };
+  if (p.sl_ton === '' || !(sl >= 0 && sl <= 100000)) return { ok: false, loi: 'Nhập số lượng còn tồn tại cửa hàng.' };
+  if ([2, 3, 7].indexOf(sau) < 0) return { ok: false, loi: 'Chọn ngày quay lại.' };
+  if (!(p.tep && p.tep.b64)) return { ok: false, loi: 'Cần chụp ảnh kệ hàng.' };
+  var tep = bcLuuTep_(p.tep, nv); if (!tep.ok) return tep;
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = tabMoi_('NT3', 'hoan_giao_one');
+    if (sh.getLastRow() === 0) { sh.appendRow(HOAN_COT); sh.getRange(1, 1, sh.getMaxRows(), HOAN_COT.length).setNumberFormat('@'); }
+    var nay = homNay_(), ma = 'HG' + Utilities.formatDate(new Date(), ONE_TZ_(), 'yyMMddHHmmss') + Math.floor(Math.random() * 90 + 10);
+    sh.appendRow([ma, bayGio_(), nay, nv.id, vcTen_(nv), ch, String(sl), ngayCong_(nay, sau), String(p.ghi_chu || '').trim().slice(0, 300), tep.id, '']);
+    return { ok: true, ma: ma };
+  } finally { lock.releaseLock(); }
+}
+function vdHoanTim_(nv, ma) {
+  var r = docBangSheet_('NT3', 'hoan_giao_one').filter(function (x) { return x.ma === ma; })[0];
+  return r && (r.nv_id === nv.id || nv.vai === 'chu' || nv.vai === 'ql') ? r : null;
+}
+function vdHoanXong_(nv, p) {
+  if (!vdHoanTim_(nv, String(p.ma || ''))) return { ok: false, loi: 'Không thấy lượt hoãn của bạn.' };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = tabMoi_('NT3', 'hoan_giao_one'), v = sh.getDataRange().getValues();
+    for (var i = 1; i < v.length; i++) if (String(v[i][0]) === String(p.ma)) sh.getRange(i + 1, HOAN_COT.indexOf('xong_luc') + 1).setNumberFormat('@').setValue(bayGio_());
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+function vdHoanAnh_(nv, p) {
+  var r = docBangSheet_('NT3', 'hoan_giao_one').filter(function (x) { return x.tep_id && x.tep_id === p.id; })[0];
+  if (!r || !vdHoanTim_(nv, r.ma)) return { ok: false, loi: 'Không xem được ảnh này.' };
+  var b = DriveApp.getFileById(r.tep_id).getBlob();
+  return { ok: true, ten: 'hoan-giao.jpg', mime: b.getContentType(), b64: Utilities.base64Encode(b.getBytes()) };
 }

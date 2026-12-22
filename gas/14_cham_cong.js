@@ -68,7 +68,7 @@ function ccCham_(nv, p) {
     if (p.gio_may) { var gm = new Date(p.gio_may).getTime(); if (isFinite(gm)) { lech = Math.round((gm - Date.now()) / 60000); if (Math.abs(lech) > CC.LECH_GIO_PHUT) canh.push('giờ điện thoại lệch ' + lech + ' phút'); } }
     // ảnh
     var anh = String(p.anh || ''), coAnh = /^data:image\/jpeg;base64,/.test(anh) && anh.length <= CC.ANH_TOI_DA;
-    if (!coAnh) canh.push('không có ảnh selfie');
+    if (!coAnh) canh.push('không có ảnh selfie' + (p.ly_do_anh ? ': ' + String(p.ly_do_anh).slice(0, 200) : ''));
     // trùng lượt
     // 2 tuần đầu chấm song song app cũ + One (anh chốt 09/12): chỉ xét trùng trong các lượt trên One
     var luot = (ccLuot_(nv, nay, nay)[nay] || []).filter(function (x) { return x.nguon === 'One'; }), daVao = luot.some(function (x) { return x.kieu === 'vao' && x.ok; });
