@@ -22,7 +22,7 @@ const svg = (k) => `<svg viewBox="0 0 24 24" class="sv"><path d="${ICO[k] || ICO
 const MENU = {
   'dieu-hanh': [['Hôm nay', 'hom_nay'], ['Báo cáo AI', 'bo_may', null, true], ['Doanh số mở mới', 'bao_cao', 'ds_mo_moi'], ['Doanh số Thanh Hóa', 'bao_cao', 'ds_thanh_hoa'], ['Vận hành', 'van_hanh'], ['Việc', 'viec_toi'], ['Đề xuất', 'de_xuat'], ['Sổ ngày', 'so_ngay'], ['Kế hoạch', 'bang', 'ke_hoach'],
     ['Cảnh báo', 'bang', 'canh_bao'], ['Nhận xét', 'bang', 'nhan_xet'], ['Chấm công & bảng công', 'cham_cong'], ['Nhật ký chấm công (app cũ)', 'bang', 'cham_cong'], ['Đồng bộ dữ liệu', 'bang', 'log_dong_bo'], ['Danh mục', 'danh_muc', null, true], ['Mật khẩu (PIN)', 'mat_khau', null, true], ['Đối chiếu hệ cũ', 'doi_chieu', null, true], ['Hạ tầng', 'ha_tang', null, true]],
-  'kinh-doanh': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Lên đơn nhanh', 'len_don'], ['Cửa hàng thiếu mã', 'thieu_ma'], ['Bản đồ cửa hàng', 'ban_do'], ['Doanh số mở mới', 'bao_cao', 'ds_mo_moi'], ['Hóa đơn giao (nhập mới)', 'nhap', 'hoa_don_one', 'hoa_don_one', 'moi_nguoi'], ['Đơn đặt (nhập mới)', 'nhap', 'don_dat_one', 'don_dat_one'], ['Ghé thăm (chụp ảnh kệ)', 'ghe_tham_gui'], ['Cửa hàng mới', 'ch_moi'], ['Kiểm tồn (nhập mới)', 'nhap', 'kiem_ton_one', 'kiem_ton_one', 'moi_nguoi'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt', 'bang', 'don_dat_hang'], ['Đơn phát sinh', 'bang', 'don_phat_sinh'], ['Ghé thăm', 'bang', 'ghe_tham'],
+  'kinh-doanh': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Lên đơn nhanh', 'len_don'], ['Cửa hàng thiếu mã', 'thieu_ma'], ['Bản đồ cửa hàng', 'ban_do'], ['Doanh số mở mới', 'bao_cao', 'ds_mo_moi'], ['Hóa đơn giao (nhập mới)', 'nhap', 'hoa_don_one', 'hoa_don_one', 'moi_nguoi'], ['Đơn đặt (nhập mới)', 'nhap', 'don_dat_one', 'don_dat_one'], ['Ghé thăm (chụp ảnh kệ)', 'ghe_tham_gui'], ['Cửa hàng mới', 'ch_moi'], ['Tủ hồ sơ', 'ho_so'], ['Kiểm tồn (nhập mới)', 'nhap', 'kiem_ton_one', 'kiem_ton_one', 'moi_nguoi'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt', 'bang', 'don_dat_hang'], ['Đơn phát sinh', 'bang', 'don_phat_sinh'], ['Ghé thăm', 'bang', 'ghe_tham'],
     ['Cửa hàng', 'bang', 'cua_hang'], ['Nhật ký cửa hàng', 'bang', 'ch_nhat_ky'], ['KPI tháng', 'bang', 'kpi_thang']],
   'giao-van': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Vận đơn hôm nay', 'van_don'], ['Lên đơn nhanh', 'len_don'], ['Ghé thăm (chụp ảnh kệ)', 'ghe_tham_gui'], ['Cửa hàng mới', 'ch_moi'], ['Bản đồ cửa hàng', 'ban_do'], ['Kiểm tồn (nhập mới)', 'nhap', 'kiem_ton_one', 'kiem_ton_one', 'moi_nguoi'], ['Hóa đơn giao (nhập mới)', 'nhap', 'hoa_don_one', 'hoa_don_one', 'moi_nguoi'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt trên One', 'nhap', 'don_dat_one', 'don_dat_one'], ['Hóa đơn', 'bang', 'hoa_don'], ['Lỗi hóa đơn', 'bang', 'loi_hoa_don'], ['Trạng thái giao', 'bang', 'trang_thai_giao'],
     ['Đơn phát sinh', 'bang', 'don_phat_sinh']],
@@ -46,7 +46,7 @@ const S = { tok: localStorage.getItem(K.tok) || '', toi: JSON.parse(localStorage
 
 /* Apps Script MỚI "NemThanh-One-API" (URL công khai; quyền kiểm bằng phiên PIN). text/plain để trình duyệt không chặn CORS. */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzFxzRhl-Iw9CXEjLWrj80L5tDj1VVOfVZjJb11BA-E39fwcrph4JVk_SWYmuJuAhBabQ/exec';
-const DOC_LAI_DUOC = new Set(['ping', 'ds_dang_nhap', 'toi', 'bang', 'hom_nay', 'dm_doc', 'luong_cua_toi', 'vd_hom_nay', 'nv_cu', 'ch_note_doc']);
+const DOC_LAI_DUOC = new Set(['ping', 'ds_dang_nhap', 'toi', 'bang', 'hom_nay', 'dm_doc', 'luong_cua_toi', 'vd_hom_nay', 'nv_cu', 'ch_note_doc', 'ho_so_cu']);
 async function api(loai, d = {}) {
   let r = null;
   const lanToiDa = DOC_LAI_DUOC.has(loai) ? 3 : 1;
@@ -339,6 +339,7 @@ function chonMan(menu, i) {
   if (m[1] === 'van_don') return manVanDon(body);
   if (m[1] === 'ghe_tham_gui') return manGheTham(body);
   if (m[1] === 'ch_moi') return manChMoi(body);
+  if (m[1] === 'ho_so') return manHoSo(body);
   if (m[1] === 'crm_viec') return manCrmViec(body);
   if (m[1] === 'luong') return manLuong(body);
   return manBang(body, m[0], m[2]);
@@ -1665,6 +1666,13 @@ async function manLenDon(body, chSan) {
   if (chSan) xem();
 }
 
+async function manHoSo(body) {
+  body.innerHTML = '<h2 class="t">Tủ hồ sơ</h2><div class="panel" id="hsds"><div class="tai">Đang tải…</div></div>';
+  const r = await api('ho_so_cu'), o = $('#hsds'); if (!o) return;
+  if (!r.ok) { o.innerHTML = `<span class="bad">${esc(r.loi)}</span>`; return; }
+  const nhom = [...new Set(r.ds.map((x) => x.nhom))];
+  o.innerHTML = nhom.map((n) => `<h3>${esc(n)}</h3>${r.ds.filter((x) => x.nhom === n).map((x) => `<div style="margin:8px 0">${/^https:\/\//.test(x.link) ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.ten)}</a>` : esc(x.ten)}${x.ghi_chu ? `<div class="mut">${esc(x.ghi_chu)}</div>` : ''}</div>`).join('')}`).join('') || '<p class="mut">Chưa có hồ sơ.</p>';
+}
 /* Ghi chú cửa hàng (tab CH_NhatKy của app cũ). */
 async function veGhiChuCH(o, ch, msk) {
   if (!o) return;
@@ -1673,11 +1681,11 @@ async function veGhiChuCH(o, ch, msk) {
   if (!o.isConnected) return;
   const ma = msk || taoMsk();
   o.innerHTML = `<div class="panel"><h3>Ghi chú cửa hàng</h3>${r.ok ? r.ds.map((x) => `<div style="margin:6px 0"><span class="mut">${esc([x.ngay, x.nguoi].filter(Boolean).join(' · '))}</span><div>${esc(x.noiDung)}</div></div>`).join('') || '<p class="mut">Chưa có ghi chú.</p>' : `<p class="bad">${esc(r.loi)}</p>`}
-    <textarea class="o" rows="2" placeholder="Thêm ghi chú…"></textarea><button class="btn nho p">Lưu ghi chú</button></div>`;
+    <textarea class="o" rows="2" placeholder="Thêm ghi chú…"></textarea><label class="hdvat"><input type="checkbox"> Là vấn đề cần xử lý</label><button class="btn nho p">Lưu ghi chú</button></div>`;
   o.querySelector('button').onclick = async (e) => {
     const nd = o.querySelector('textarea').value.trim(); if (!nd) return;
     e.target.disabled = true;
-    const k = await api('ch_note_ghi', { cua_hang: ch, noi_dung: nd, msk: ma });
+    const k = await api('ch_note_ghi', { cua_hang: ch, noi_dung: nd, msk: ma, van_de: o.querySelector('input[type=checkbox]').checked });
     if (!k.ok) { bao(k.loi); e.target.disabled = false; return; }
     bao('Đã lưu ghi chú'); veGhiChuCH(o, ch);
   };

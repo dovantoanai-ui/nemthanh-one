@@ -88,6 +88,7 @@ function xuLy_(p) {
     case 'ch_moi_gui': return chMoiGui_(nv, p);
     case 'ch_note_doc': return chNoteDoc_(nv, p);
     case 'ch_note_ghi': return chNoteGhi_(nv, p);
+    case 'ho_so_cu': return hoSoCu_(nv);
     case 'nv_cu_bam': return nvCuBam_(nv, p);
     case 'vd_trang_thai': return vdTrangThaiGhi_(nv, p);
     case 'ds_thanh_hoa': if (!coQuyenPB_(nv, 'dieu-hanh')) return { ok: false, loi: 'Không có quyền.' }; return dsThanhHoa_(p.thang);

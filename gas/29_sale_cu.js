@@ -76,6 +76,13 @@ function chNoteDoc_(nv, p) {
 }
 function chNoteGhi_(nv, p) {
   if (!coSale_(nv)) return { ok: false, loi: 'Không có quyền.' };
-  var kq = hdcPost_({ loai: 'ch_note', tenCH: p.cua_hang, noiDung: p.noi_dung, nguoi: vcTen_(nv), vaiTro: nv.vai === 'nv' ? 'NV' : 'QL', maSuKien: 'ONE-' + String(p.msk || '') });
+  var kq = hdcPost_({ loai: 'ch_note', tenCH: p.cua_hang, noiDung: p.noi_dung, nguoi: vcTen_(nv), vaiTro: nv.vai === 'nv' ? 'NV' : 'QL', kieu: p.van_de ? 'van_de' : '', maSuKien: 'ONE-' + String(p.msk || '') });
   return kq.ok ? { ok: true } : { ok: false, loi: kq.msg || 'Chưa lưu được.' };
+}
+
+/* Tủ hồ sơ của app sale cũ (tab TuHoSo): chỉ đọc danh sách link. */
+function hoSoCu_(nv) {
+  if (!coSale_(nv)) return { ok: false, loi: 'Không có quyền.' };
+  var k = vcGet_('loai=ho_so_list');
+  return k.ok ? { ok: true, ds: k.rows || [] } : { ok: false, loi: k.msg || 'App cũ báo lỗi.' };
 }
