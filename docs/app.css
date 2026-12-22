@@ -245,3 +245,5 @@ table.vb tr:hover td{background:#fafcfb}table.vb tr.vct>td{background:#f7f9f8;pa
 .fab button{position:relative}
 .fabso{position:absolute;top:-8px;left:-6px;min-width:22px;height:22px;line-height:22px;border-radius:11px;background:#d64545;color:#fff;font-size:12px;text-align:center;padding:0 5px}
 .fabso[hidden]{display:none}
+.chuongnhac{position:fixed;left:10px;right:10px;top:10px;z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#fff;border:2px solid #1f7a3f;border-radius:14px;padding:10px 14px;box-shadow:0 6px 20px rgba(0,0,0,.2);color:#1c2b22;max-width:560px;margin:auto}
+.chuongnhac span{flex:1 1 200px}

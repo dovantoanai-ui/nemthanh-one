@@ -16,6 +16,7 @@ function xuLy_(p) {
     case 'ds_dang_nhap': return { ok: true, ds: dsDangNhap_(), co_chu: coChu_() };
     case 'dang_nhap': return dangNhap_(p);
     case 'khoi_tao': return khoiTao_(p);
+    case 'push_cho': return pushCho_(p); // máy chủ chuông: chỉ trả mã, không nội dung
   }
   var nv = kiemToken_(p.token);
   if (!nv) return { ok: false, can_dang_nhap: true, loi: 'Phiên hết hạn, đăng nhập lại.' };

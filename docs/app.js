@@ -61,6 +61,53 @@ async function api(loai, d = {}) {
   if (r.can_dang_nhap) { thoat(true); }
   return r;
 }
+/* ---------- CHUÔNG ĐẨY (anh 22/12): báo lên điện thoại cả khi không mở app. Máy chủ chuông ở Cloudflare (dùng chung với app giao hàng cũ). ---------- */
+const CHUONG = 'https://nemthanh.dovantoan-ai.workers.dev/api/push';
+const coChuongDay = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const laIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent);
+const chuongGoi = (duong, body) => fetch(CHUONG + duong, body ? { method: 'POST', body: JSON.stringify(body) } : {}).then((r) => r.json());
+async function chuongSub() { const r = await navigator.serviceWorker.getRegistration('./'); return r ? r.pushManager.getSubscription() : null; }
+async function chuongDangKy() {
+  const reg = await navigator.serviceWorker.register('./sw.js'); await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) {
+    const k = await chuongGoi('/khoa'); if (!k.ok) throw new Error(k.msg || 'Máy chủ chuông chưa sẵn sàng');
+    const khoa = Uint8Array.from(atob(k.khoa.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: khoa });
+  }
+  const r = await chuongGoi('/one/dang-ky', { token: S.tok, sub: sub.toJSON() }); if (!r.ok) throw new Error(r.msg || 'Chưa đăng ký được máy này');
+  return sub;
+}
+async function chuongBat() {
+  if (!coChuongDay()) return bao(laIOS() ? 'iPhone: bấm nút Chia sẻ → "Thêm vào MH chính", mở app từ biểu tượng đó rồi bấm lại.' : 'Trình duyệt này không hỗ trợ. Hãy mở bằng Chrome.');
+  try {
+    if ((await Notification.requestPermission()) !== 'granted') return bao('Máy đang chặn thông báo. Vào cài đặt trang web, bật Thông báo rồi bấm lại.');
+    bao('Đang bật thông báo…');
+    const sub = await chuongDangKy(); S.chuongOn = true; veChuongNhac();
+    await chuongGoi('/one/thu', { endpoint: sub.endpoint }); bao('Đã bật thông báo trên máy này');
+  } catch (e) { bao('Chưa bật được: ' + (e.message || e)); }
+}
+async function chuongHuy() {
+  try { if (!coChuongDay()) return; const s = await chuongSub(); if (s) await chuongGoi('/one/huy', { endpoint: s.endpoint }); } catch (e) {}
+}
+/* Mỗi lần mở app: đã cho phép thì đăng ký lại cho đúng người đang đăng nhập; chưa bật thì hiện dải nhắc. */
+function veChuongNhac() {
+  const cu = $('#chuongnhac'); if (cu) cu.remove();
+  if (!S.toi || S.toi.xem_thay || S.chuongOn || sessionStorage.getItem('one_chuong_sau')) return;
+  if (coChuongDay() ? Notification.permission !== 'default' : !laIOS()) return;
+  const d = document.createElement('div'); d.id = 'chuongnhac'; d.className = 'chuongnhac';
+  d.innerHTML = '<span>🔔 Bật thông báo để máy kêu khi có việc mới, kể cả lúc không mở app.</span><button class="btn nho p" data-bat>Bật</button><button class="btn nho" data-sau>Để sau</button>';
+  d.querySelector('[data-bat]').onclick = chuongBat;
+  d.querySelector('[data-sau]').onclick = () => { sessionStorage.setItem('one_chuong_sau', '1'); d.remove(); };
+  document.body.appendChild(d);
+}
+function chuongKhoiDong() {
+  if (!S.toi || S.toi.xem_thay || S.chuongXong) return veChuongNhac();
+  S.chuongXong = true;
+  if (coChuongDay() && Notification.permission === 'granted') chuongDangKy().then(() => (S.chuongOn = true)).catch(() => {});
+  else veChuongNhac();
+}
+
 /* Hiện ngay kết quả lần trước (lưu trên máy), đồng thời hỏi máy chủ bản mới rồi vẽ lại. */
 async function apiDem(loai, d, ve) {
   const k = 'one_dem|' + ((S.toi && S.toi.id) || '') + '|' + loai + '|' + JSON.stringify(d);
@@ -75,7 +122,7 @@ function donDem() { Object.keys(localStorage).filter((x) => x.startsWith('one_de
 function bao(t) { const b = $('#bao'); b.textContent = t; b.hidden = false; clearTimeout(bao._t); bao._t = setTimeout(() => (b.hidden = true), 3200); }
 function hop(html) { const h = $('#hop'); h.innerHTML = `<div class="k2">${html}</div>`; h.hidden = false; h.onclick = (e) => { if (e.target === h) dongHop(); }; }
 function dongHop() { $('#hop').hidden = true; $('#hop').innerHTML = ''; }
-function thoat(hetHan) { localStorage.removeItem('one_goc'); donDem(); localStorage.removeItem(K.tok); localStorage.removeItem(K.toi); S.tok = ''; S.toi = null; if (hetHan) bao('Phiên đã hết, mời đăng nhập lại.'); manDangNhap(); }
+function thoat(hetHan) { if (!hetHan) chuongHuy(); S.chuongXong = S.chuongOn = false; const cn = $('#chuongnhac'); if (cn) cn.remove(); localStorage.removeItem('one_goc'); donDem(); localStorage.removeItem(K.tok); localStorage.removeItem(K.toi); S.tok = ''; S.toi = null; if (hetHan) bao('Phiên đã hết, mời đăng nhập lại.'); manDangNhap(); }
 
 /* ---------- ĐĂNG NHẬP ---------- */
 async function manDangNhap(khoiTao) {
@@ -2060,7 +2107,7 @@ async function manBCTong(body) {
 let TB_S = { ds: [], chua: 0, gui: false, luc: 0 };
 const kTB = () => 'one_dem|' + ((S.toi && S.toi.id) || '') + '|tb_ds'; // chuông nhớ trên máy: mở app là có số + mở chuông hiện ngay (V-261221-08)
 try { const c = JSON.parse(localStorage.getItem(kTB()) || 'null'); if (c) TB_S = Object.assign(TB_S, c, { luc: 1 }); } catch (e) {}
-function chuong(cls) { setTimeout(taiTB, 0); return `<button class="${cls} chuong ${TB_S.chua ? 'co' : ''}" onclick="moTB()" title="Thông báo">🔔 <span class="tbchu">Thông báo</span><b class="tbn" ${TB_S.chua ? '' : 'hidden'}>${TB_S.chua || ''}</b></button>`; }
+function chuong(cls) { setTimeout(taiTB, 0); setTimeout(chuongKhoiDong, 1500); return `<button class="${cls} chuong ${TB_S.chua ? 'co' : ''}" onclick="moTB()" title="Thông báo">🔔 <span class="tbchu">Thông báo</span><b class="tbn" ${TB_S.chua ? '' : 'hidden'}>${TB_S.chua || ''}</b></button>`; }
 function veSoTB() { document.querySelectorAll('.tbn').forEach((b) => { b.textContent = TB_S.chua || ''; b.hidden = !TB_S.chua; }); document.querySelectorAll('.chuong').forEach((b) => b.classList.toggle('co', !!TB_S.chua)); }
 async function taiTB(ep) {
   if (!S.tok || (!ep && Date.now() - TB_S.luc < 60000)) return veSoTB(); TB_S.luc = Date.now();
@@ -2088,7 +2135,9 @@ function veTB() {
     : (cty.length ? cty.map(tin).join('') : '<p class="mut">Chưa có thông báo công ty.</p>');
   hop(`<div class="loc" style="margin:0"><h3 style="margin:0">Thông báo</h3><span class="sp"></span>${TB_S.gui ? '<button class="btn nho p" id="tbmoi">+ Gửi thông báo</button>' : ''}<button class="btn nho" onclick="dongHop()">Đóng</button></div>
     <div class="tbtab"><button class="${TB_MUC === 'cn' ? 'on' : ''}" data-muc="cn">👤 Cá nhân${soCN ? ` <b>${soCN}</b>` : ''}</button><button class="${TB_MUC === 'cty' ? 'on' : ''}" data-muc="cty">🏢 Công ty${soCT ? ` <b>${soCT}</b>` : ''}</button></div>
+    <p style="margin:8px 0 0"><button class="btn nho" id="tbchuong">📲 Bật thông báo trên máy này / kêu thử</button></p>
     <div style="max-height:62vh;overflow:auto;margin-top:6px">${than}</div>`);
+  $('#tbchuong').onclick = chuongBat;
   document.querySelectorAll('.tbtab [data-muc]').forEach((b) => (b.onclick = () => { TB_MUC = b.dataset.muc; veTB(); }));
   document.querySelectorAll('[data-xn]').forEach((b) => (b.onclick = async () => {
     b.disabled = true; const r = await api('tb_xn', { ma: b.dataset.xn });
