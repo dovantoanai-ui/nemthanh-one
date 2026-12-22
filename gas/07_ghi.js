@@ -80,7 +80,7 @@ var GHI = {
     nhap: { ngay: 'ngay', cua_hang: 'ch', ck_pt: 'pt?', vat_pt: 'pt?', hinh_thuc: ['', 'Tiền mặt', 'Chuyển khoản', 'Công nợ'],
       thanh_toan: ['Chưa thanh toán', 'Đã thanh toán', 'Một phần'], ghi_chu: 'chu?', khong_anh: 'chu?' },
     dongSP: { tinh_trang: ['Giao', 'Đổi', 'Tặng', 'Thu hồi', 'Hủy'], so_luong: 'so', don_gia: 'gia?', kl: 'chu?' }, tinhGia: true,
-    sua: { trang_thai: ['Hiệu lực', 'Đã hủy'], thanh_toan: ['Chưa thanh toán', 'Đã thanh toán', 'Một phần'], ghi_chu: 'chu?' }, mac_dinh: { trang_thai: 'Hiệu lực', cu_tt: 'Chờ gửi' } },
+    sua: { trang_thai: ['Hiệu lực', 'Đã hủy'], thanh_toan: ['Chưa thanh toán', 'Đã thanh toán', 'Một phần'], ghi_chu: 'chu?' }, mac_dinh: { trang_thai: 'Hiệu lực', cu_tt: 'Chờ gửi' }, suaVai: ['chu', 'ql'] },
 
   // ===== CSKH =====
   phan_hoi_one: { so: 'NT2', tab: 'phan_hoi_one', pb: ['cskh', 'kinh-doanh'], vai: ['chu', 'ql', 'nv'], tienTo: 'PH',
@@ -111,6 +111,7 @@ var GHI = {
 
 function coQuyenSua_(nv, g) {
   if (nv.vai === 'chu') return true;
+  if (g.suaVai && g.suaVai.indexOf(nv.vai || 'nv') < 0) return false; // hóa đơn: nhân viên không sửa / hủy (anh 22/12, V-261222-05)
   if (g.suaPb) return dsPB_(nv).some(function (p) { return g.suaPb.indexOf(p) >= 0; });
   return coQuyenGhi_(nv, g);
 }

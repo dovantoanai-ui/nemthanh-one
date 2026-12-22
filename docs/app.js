@@ -436,7 +436,7 @@ const FORM = {
   hoa_don_one: { nut: '+ Hóa đơn giao', ai: ['chu', 'ql', 'nv'],
     them: [['ngay', 'Ngày', 'ngay'], ['cua_hang', 'Cửa hàng', 'ch'], ['tep', 'Ảnh hóa đơn', 'anh'], ['thanh_toan', 'Thanh toán', ['Chưa thanh toán', 'Đã thanh toán']], ['ghi_chu', 'Ghi chú', 'chu?']],
     dongSP: [['tinh_trang', 'Loại', ['Giao', 'Đổi', 'Tặng', 'Thu hồi']], ['so_luong', 'SL', 'so']],
-    sua: [['trang_thai', 'Trạng thái', ['Hiệu lực', 'Đã hủy']], ['thanh_toan', 'Thanh toán', ['Chưa thanh toán', 'Đã thanh toán', 'Một phần']], ['ghi_chu', 'Ghi chú', 'chu?']] },
+    suaVai: ['chu', 'ql'], sua: [['trang_thai', 'Trạng thái', ['Hiệu lực', 'Đã hủy']], ['thanh_toan', 'Thanh toán', ['Chưa thanh toán', 'Đã thanh toán', 'Một phần']], ['ghi_chu', 'Ghi chú', 'chu?']] },
   phan_hoi_one: { nut: '+ Phản hồi khách', ai: ['chu', 'ql', 'nv'],
     them: [['ngay', 'Ngày', 'ngay'], ['khach', 'Khách (tên / SĐT)', 'chu'], ['kenh', 'Kênh', ['Điện thoại', 'Zalo', 'Messenger', 'Tại cửa hàng', 'Khác']], ['noi_dung', 'Nội dung', 'vb'], ['muc_do', 'Mức độ', ['Thường', 'Gấp']], ['xu_ly', 'Đã xử lý thế nào', 'chu?']],
     sua: [['trang_thai', 'Trạng thái', ['Mới', 'Đang xử lý', 'Đã xong']], ['xu_ly', 'Đã xử lý thế nào', 'chu?']] },
@@ -812,7 +812,7 @@ async function veDsNhap(bangDoc, bangGhi) {
     const an = new Set(['tao_luc', 'sua_luc', 'sua_boi', 'giaoviec_ma', 'tep', 'nguon', 'khoi', 'bat_dau', 'tep_id', 'tep_mime', 'cu_anh', 'cu_luc']);
     const cot = Object.keys(r.dong[0]).filter((c) => !c.startsWith('_') && !an.has(c));
     const coNguon = '_nguon' in r.dong[0];
-    const suaDuoc = (d) => f && f.sua && (bangDoc === bangGhi || d._nguon === 'One') && (S.toi.vai === 'chu' || (f.suaPb ? (S.toi.phong_ban || []).some((x) => f.suaPb.includes(x)) : f.ai.includes(S.toi.vai) && (S.toi.vai !== 'nv' || d.nguoi_tao === S.toi.ten_goi)));
+    const suaDuoc = (d) => f && f.sua && (bangDoc === bangGhi || d._nguon === 'One') && (!f.suaVai || f.suaVai.includes(S.toi.vai)) && (S.toi.vai === 'chu' || (f.suaPb ? (S.toi.phong_ban || []).some((x) => f.suaPb.includes(x)) : f.ai.includes(S.toi.vai) && (S.toi.vai !== 'nv' || d.nguoi_tao === S.toi.ten_goi)));
     ds.innerHTML = `<div class="panel"><p class="mut">${cu ? '<span class="st s4">đang cập nhật…</span> ' : ''}${r.hd ? soVN(r.dong.length) + ' phiếu (gần nhất) · bấm Xem để thấy từng sản phẩm' : soVN(r.tong) + ' dòng'}${coNguon ? ' · gộp việc hệ cũ và việc giao trên One' : ''}</p><div class="cuon"><table><thead><tr>${coNguon ? '<th>Nguồn</th>' : ''}${cot.map((c) => `<th>${esc((r.hd && NHAN_COT[c]) || c.replace(/_/g, ' '))}</th>`).join('')}<th></th></tr></thead><tbody>
       ${r.dong.map((d, i) => `<tr>${coNguon ? `<td><span class="st ${d._nguon === 'One' ? 's1' : 's4'}">${esc(d._nguon)}</span></td>` : ''}${cot.map((c) => `<td title="${esc(d[c])}">${esc(String(d[c]).replace(/^(\d{4}-\d\d-\d\d)T/, '$1 ').replace(/^(\d{4}-\d\d-\d\d \d\d:\d\d):00$/, '$1'))}</td>`).join('')}<td>${r.hd ? `<button class="btn nho" data-xemhd="${i}">Xem</button> ` : ''}${suaDuoc(d._goc || d) && (i === 0 || r.dong[i - 1].ma !== d.ma) ? `<button class="btn nho" data-s="${i}">Sửa</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
     ds.querySelectorAll('[data-xemhd]').forEach((b) => (b.onclick = () => hdXem(r.dong[Number(b.dataset.xemhd)])));
