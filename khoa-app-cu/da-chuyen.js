@@ -1,5 +1,5 @@
 /* Màn "đã chuyển sang NemThanh One" cho app giao hàng / sale / điều hành cũ (V-261222-06 đợt 4).
- * CHƯA GẮN. Khi khóa: chép sang nemthanh-hub/apps/ và thêm <script src="da-chuyen.js"></script> trước </body> của 3 trang.
+ * ĐÃ GẮN 22/12/2026. Cách gắn: chép sang nemthanh-hub/apps/ và thêm <script src="da-chuyen.js"></script> trước </body> của 3 trang.
  * Chỉ che giao diện: không xóa dữ liệu, không chặn script của app cũ (việc gửi nền vẫn chạy).
  * Còn dữ liệu chưa gửi trong máy thì cho vào app cũ để gửi. Quản lý cần xem app cũ: thêm ?cu=1 vào địa chỉ. */
 (function () {

@@ -82,7 +82,7 @@ async function manDangNhap(khoiTao) {
   localStorage.removeItem('one_pb');
   $('#app').innerHTML = `<div class="lg"><div class="l"><div class="logo"><i>NT</i>NemThanh One</div>
     <div><h1>Một app cho cả công ty.</h1><p>Điều hành · Kinh doanh · Giao vận · Kho &amp; Sản xuất · Kế toán · CSKH — chung một chỗ đăng nhập, chung một bộ dữ liệu.</p></div>
-    <p class="mut" style="color:#7fa892">Hệ cũ vẫn chạy song song.</p></div>
+    <p class="mut" style="color:#7fa892"></p></div>
     <div class="r"><div class="form" id="f"><div class="tai">Đang tải danh sách…</div></div></div></div>`;
   // Danh sách tên nhớ trên máy: hiện ngay, hỏi máy chủ bản mới ở nền (lần đầu mới phải chờ)
   let luu = null; try { luu = JSON.parse(localStorage.getItem('one_ds_dn') || 'null'); } catch (e) {}
