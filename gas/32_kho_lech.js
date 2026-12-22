@@ -3,7 +3,7 @@
  * Nguồn 1: tab LoiDoiChieu sheet van-don-sale (lịch 2h sáng ghi, mỗi ngày so ĐÚNG 1 LẦN vào 2 ngày sau).
  * Nguồn 2: One tự so bù 7 ngày gần đây cho phần kho nhập sổ trễ hơn 2 ngày → NT4.kho_lech_tinh_one (cùng khóa → tab thắng, không đếm 2 lần).
  * One chỉ ghi vào tab cũ đúng cột "Tình trạng" khi quản lý / anh đóng dòng (anh duyệt 23/12). KHÔNG đụng "Anh ghi chú".
- * Giải trình + người chịu trách nhiệm: NT4.kho_lech_one.
+ * Giải trình + người chịu trách nhiệm: NT7.kho_lech_one.
  */
 var KL = {
   TAB: 'LoiDoiChieu', LOAI: ['Kho lệch', 'Đổi khác kho', 'Thu hồi khác kho'], DONG: ['Đã sửa', 'Không phải lỗi'],
@@ -12,7 +12,7 @@ var KL = {
   COT_TINH: ['khoa', 'ngay', 'loai', 'nv', 'sp', 'vd', 'kho', 'chenh', 'ghi_chu', 'luc'],
   NGUONG_DOI: 3,        // hàng đổi lệch từ 3 gói mới báo (anh 23/12)
   TU: 2, DEN: 8,        // so bù từ hôm kia lùi về 8 ngày; hôm qua chỉ xem đã có sổ kho chưa
-  GIO: [6, 13, 19]      // giờ chạy trong ngày
+  GIO: [7, 13, 19]      // giờ chạy trong ngày
 };
 function klVanHanh_(nv) { return bo_dau_(nv.khoi) === 'van hanh'; }
 function klXem_(nv) { return nv.vai === 'chu' || nv.vai === 'ql' || (klVanHanh_(nv) && dsPB_(nv).indexOf('kho') >= 0); }
@@ -43,7 +43,7 @@ function klTatCa_() {
   docBangSheet_('NT4', 'kho_lech_tinh_one').forEach(function (r) {
     if (!co[r.khoa]) ds.push({ khoa: r.khoa, ngay: ngayISO_(r.ngay), loai: r.loai, nv: r.nv, sp: r.sp, vd: klSo_(r.vd), kho: klSo_(r.kho), chenh: klSo_(r.chenh), ghi_chu: r.ghi_chu, tt: 'Mở' });
   });
-  docBangSheet_('NT4', 'kho_lech_one').forEach(function (r) { tt[r.khoa] = r; });
+  docBangSheet_('NT7', 'kho_lech_one').forEach(function (r) { tt[r.khoa] = r; });
   return ds.map(function (x) {
     var y = Object.assign({}, x), s = tt[x.khoa] || {};
     if (y.tt === 'Mở' && s.trang_thai && !s.ghi_tab) y.tt = s.trang_thai;
@@ -80,13 +80,13 @@ function klGhi_(nv, p) {
       if (String(t.sh.getRange(i + 1, 13).getValue()) !== khoa) return { ok: false, loi: 'Sheet vừa đổi dòng, bấm lại.' };
       t.sh.getRange(i + 1, 11).setValue(gt); SpreadsheetApp.flush(); moi.ghi_tab = '1'; demMoi_('VDS.' + KL.TAB);
     }
-    var sh = tabMoi_('NT4', 'kho_lech_one');
-    if (sh.getLastRow() === 0) { sh.appendRow(KL.COT); sh.getRange(1, 1, sh.getMaxRows(), KL.COT.length).setNumberFormat('@'); }
+    var sh = tabMoi_('NT7', 'kho_lech_one');
+    if (sh.getLastRow() === 0) { sh.appendRow(KL.COT); }
     var v = sh.getDataRange().getValues(), h = -1; v.forEach(function (r, k) { if (k && String(r[0]) === khoa) h = k; });
     var o = { khoa: khoa }; if (h > 0) KL.COT.forEach(function (c, k) { var x = v[h][k]; o[c] = x instanceof Date ? giaTri_(x) : x; });
     Object.keys(moi).forEach(function (c) { o[c] = moi[c]; });
     sh.getRange(h > 0 ? h + 1 : sh.getLastRow() + 1, 1, 1, KL.COT.length).setNumberFormat('@').setValues([KL.COT.map(function (c) { return o[c] == null ? '' : String(o[c]); })]);
-    nhatKy_(nv.id, 'kho_lech_' + viec, 'NT4.kho_lech_one', khoa, null, moi);
+    nhatKy_(nv.id, 'kho_lech_' + viec, 'NT7.kho_lech_one', khoa, null, moi);
   } finally { lock.releaseLock(); }
   return { ok: true };
 }
@@ -141,13 +141,17 @@ function klQuet_() {
 /** Mỗi ngày có dòng lệch mới → 1 tin cho quản lý vận hành + kho Hà Nội. Lượt đầu tiên gộp hết dòng tồn vào 1 tin. */
 function klBao_() {
   var nguoi = klNguoiBao_(); if (!nguoi.length) return 0;
-  var da = {}, cu = docBangSheet_('NT4', 'kho_lech_bao_one'); cu.forEach(function (r) { da[r.khoa] = 1; });
+  var da = {}, cu = docBangSheet_('NT7', 'kho_lech_bao_one'); cu.forEach(function (r) { da[r.khoa] = 1; });
   var theo = {}; klTatCa_().forEach(function (x) { if (x.tt === 'Mở' && !da[x.khoa]) (theo[x.ngay] = theo[x.ngay] || []).push(x); });
   var ngays = Object.keys(theo).sort(), ids = nguoi.map(function (x) { return x.id; }), ten = nguoi.map(vcTen_).join(', '), n = 0; if (!ngays.length) return 0;
+  var daGop = !cu.length && docBangSheet_('NT7', 'thong_bao_one').filter(function (r) { return r.lien === 'kho_lech'; })[0]; // tin gộp đã gửi mà sổ trống → chỉ ghi sổ, không gửi lại
   var gui = function (td, nd, lien, ds) {
-    var ma = tbThem_('NemThanh One', td, nd, 'nv', ids, ten, lien), sh = tabMoi_('NT4', 'kho_lech_bao_one'), l = bayGio_();
-    if (sh.getLastRow() === 0) { sh.appendRow(['khoa', 'luc', 'ma_tb']); sh.getRange(1, 1, sh.getMaxRows(), 3).setNumberFormat('@'); }
-    sh.getRange(sh.getLastRow() + 1, 1, ds.length, 3).setNumberFormat('@').setValues(ds.map(function (x) { return [x.khoa, l, ma]; })); n++;
+    // ghi sổ "đã báo" TRƯỚC, gửi sau: Sheet nghẽn thì lượt này không gửi, không bao giờ gửi lặp (lỗi gặp 06:52 ngày 23/12)
+    var sh = tabMoi_('NT7', 'kho_lech_bao_one'), l = bayGio_();
+    if (sh.getLastRow() === 0) sh.appendRow(['khoa', 'luc', 'ma_tb']);
+    var h = sh.getRange(sh.getLastRow() + 1, 1, ds.length, 3); h.setNumberFormat('@').setValues(ds.map(function (x) { return [x.khoa, l, '']; })); SpreadsheetApp.flush();
+    var ma; try { ma = daGop ? daGop.ma : tbThem_('NemThanh One', td, nd, 'nv', ids, ten, lien); } catch (e) { h.clearContent(); throw e; }
+    try { h.setValues(ds.map(function (x) { return [x.khoa, l, ma]; })); } catch (e) {} if (!daGop) n++;
   };
   if (!cu.length) {
     var het = ngays.reduce(function (a, d) { return a.concat(theo[d]); }, []);
