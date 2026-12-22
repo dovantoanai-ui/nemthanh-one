@@ -73,13 +73,14 @@ function hdcGui1_(ma, moc) {
   if (tt !== HDC.CHO && tt !== HDC.SUA && tt !== HDC.ANH) return { tt: tt };
   var huy = d0.trang_thai === 'Đã hủy', ngay = d0.ngay.slice(0, 10), cb = '';
   if (tt !== HDC.ANH) {
+    var iTong = 0; p.ds.some(function (o, i) { if (o.tinh_trang === 'Giao') { iTong = i; return true; } return false; }); // tổng phiếu ở dòng Giao đầu tiên
     var rows = p.ds.map(function (o, i) {
       var dau = i === 0;
       // 19 cột như app giao hàng cũ (_buildHdRows): KL, giá, thành tiền từng dòng; CK / VAT / tổng cuối ở dòng đầu (V-261221-09)
       var so = function (v) { return v === '' || v == null ? '' : Number(v) || 0; };
       return [ma, ma + '_' + i, ngay, o.cua_hang, o.nguoi_tao, o.san_pham, huy ? 'Huy' : (HDC.TT[o.tinh_trang] || 'Giao'), huy ? 0 : (Number(o.so_luong) || 0),
-        o.kl || '', '', huy ? '' : so(o.don_gia), huy ? '' : so(o.thanh_tien),
-        dau ? so(o.ck_pt) || 0 : '', dau ? so(o.ck_tien) || 0 : '', dau ? so(o.vat_pt) || 0 : '', dau ? so(o.vat_tien) || 0 : '', dau ? (huy ? 0 : so(o.tong_cuoi) || 0) : '',
+        o.kl || '', '', huy ? '' : so(o.don_gia), huy ? '' : o.tinh_trang === 'Thu hồi' ? -Math.abs(so(o.thanh_tien)) || '' : so(o.thanh_tien),
+        dau ? so(o.ck_pt) || 0 : '', dau ? so(o.ck_tien) || 0 : '', dau ? so(o.vat_pt) || 0 : '', dau ? so(o.vat_tien) || 0 : '', huy ? (dau ? 0 : '') : o.tinh_trang === 'Thu hồi' ? hdcThuHoi_(o, d0.vat_pt) : i === iTong ? so(d0.tong_cuoi) || 0 : '',
         dau ? (HDC.TTOAN[o.thanh_toan] || 'Chua thanh toan') : '', dau ? o.ghi_chu : ''];
     });
     var sua = null;
@@ -120,19 +121,40 @@ function hdcCoAnh_(ma) { // nhớ ảnh đã lên → lần sửa sau không g�
 
 /* ===== Phiếu thiếu ảnh (V-261222-03): phiếu nhập trên One chưa có ảnh chụp ("Không chụp được"); nhắc đến khi bổ sung đủ (V-261222-04) ===== */
 var HDC_NGAY_ANH = 60; // ảnh bổ sung gửi lỗi thì lịch còn gửi lại trong chừng này ngày
+/** Tổng cuối của 1 dòng Thu hồi (số âm, trừ cả VAT) — như app cũ: mỗi dòng Thu hồi tự mang tổng của nó. */
+function hdcThuHoi_(x, vat) { return x.tinh_trang === 'Thu hồi' ? -Math.round(Math.abs(Number(x.thanh_tien) || 0) * (1 + (Number(vat) || 0) / 100)) || 0 : 0; }
+/** Đơn giống hệt đã có: cùng cửa hàng + ngày + sản phẩm + loại + số lượng (V-261223-01). Tìm ở phiếu One và bản chép tab HoaDon. */
+function hdcTrung_(o, cacDong) {
+  var gon = function (s) { return bo_dau_(s).replace(/\s+/g, ''); }, ch = gon(o.cua_hang), bo = {}, m = {};
+  var khoa = function (ds) { var t = {}; ds.forEach(function (x) { var tt = gon(x.tinh_trang), k = gon(x.san_pham) + '|' + tt; if (tt !== 'huy') t[k] = (t[k] || 0) + (Number(String(x.so_luong).replace(',', '.')) || 0); }); return Object.keys(t).sort().map(function (k) { return k + '|' + t[k]; }).join(';'); };
+  var can = khoa(cacDong); if (!can) return null;
+  var them = function (r, ma, nguoi, anh) { if (!ma || bo[ma] || gon(r.cua_hang) !== ch || ngayISO_(r.ngay) !== o.ngay) return; (m[ma] = m[ma] || { ma: ma, nguoi: nguoi, anh: anh || '', ds: [] }).ds.push({ san_pham: r.san_pham, tinh_trang: r.tinh_trang, so_luong: r.so_luong }); };
+  docBangSheet_('NT3', 'hoa_don_one').forEach(function (r) { if (r.trang_thai === 'Đã hủy') bo[r.ma] = 1; them(r, String(r.ma), r.nguoi_tao, r.anh); });
+  var one = Object.assign({}, m);
+  // bản chép HoaDon của riêng ngày đó, nhớ tới lần chép sau → lưu phiếu không bị chậm vì đọc lại 62 ngày
+  var kd = 'hdtrung|' + demBan_('NT3.hoa_don_gan_day') + '|' + o.ngay, cu = demLay_(kd);
+  if (!cu) { cu = docBang_('NT3', 'hoa_don_gan_day').filter(function (r) { return ngayISO_(r.ngay) === o.ngay; }).map(function (r) { return { inv_id: r.inv_id, ngay: o.ngay, cua_hang: r.cua_hang, nguoi_giao: r.nguoi_giao, san_pham: r.san_pham, tinh_trang: r.tinh_trang, so_luong: r.so_luong }; }); demGhi_(kd, cu, 3600); }
+  cu.forEach(function (r) { if (!one[r.inv_id]) them(r, String(r.inv_id || ''), r.nguoi_giao); });
+  var k = Object.keys(m).filter(function (x) { return khoa(m[x].ds) === can; })[0];
+  return k ? m[k] : null;
+}
 function hdcNgayTruoc_(n) { return Utilities.formatDate(new Date(Date.now() - n * 864e5), ONE_TZ_(), 'yyyy-MM-dd'); }
-/** Người nhập thấy phiếu của mình; Chủ thấy hết. */
+var HDC_HAN_NO = 2; // đơn có hàng Giao mà không có ảnh = "Nợ phiếu", hạn 2 ngày (anh 23/12, V-261223-01)
+/** Mọi phiếu chưa có ảnh. no = có dòng Giao; con = số ngày còn lại (âm = quá hạn). */
+function hdcDsThieu_() {
+  var m = {}, ds = [], nay = Date.parse(homNay_());
+  docBangSheet_('NT3', 'hoa_don_one').forEach(function (o) {
+    if (!o.ma || o.tep_id || o.trang_thai === 'Đã hủy') return;
+    if (!m[o.ma]) ds.push(m[o.ma] = { ma: String(o.ma), ngay: ngayISO_(o.ngay), cua_hang: o.cua_hang, nguoi: o.nguoi_tao, ly_do: o.khong_anh, no: false, con: HDC_HAN_NO - Math.round((nay - Date.parse(ngayISO_(o.tao_luc))) / 864e5) });
+    if (o.tinh_trang === 'Giao') m[o.ma].no = true;
+  });
+  return ds.reverse();
+}
+/** Người nhập thấy phiếu của mình; Chủ thấy hết; quản lý thấy thêm phiếu nợ quá hạn của mọi người (qua_han). */
 function hdcThieuAnh_(nv) {
-  if (!coQuyenGhi_(nv, GHI.hoa_don_one)) return { ok: false, loi: 'Không có quyền.' };
-  var sh = soMoi_('NT3').getSheetByName('hoa_don_one'), ds = [], da = {}; if (!sh || sh.getLastRow() < 2) return { ok: true, ds: ds };
-  var v = sh.getDataRange().getValues(), h = v[0].map(String), toi = String(nv.ten_goi || nv.ten);
-  for (var r = 1; r < v.length; r++) {
-    var o = {}; h.forEach(function (k, i) { o[k] = v[r][i] == null ? '' : String(v[r][i]).trim(); });
-    if (da[o.ma] || !o.ma || o.tep_id || o.trang_thai === 'Đã hủy') continue;
-    if (nv.vai !== 'chu' && o.nguoi_tao !== toi) continue;
-    da[o.ma] = 1; ds.push({ ma: o.ma, ngay: o.ngay.slice(0, 10), cua_hang: o.cua_hang, nguoi: o.nguoi_tao, ly_do: o.khong_anh });
-  }
-  return { ok: true, ds: ds.reverse() };
+  var ghi = coQuyenGhi_(nv, GHI.hoa_don_one), ql = nv.vai === 'chu' || nv.vai === 'ql'; if (!ghi && !ql) return { ok: false, loi: 'Không có quyền.' };
+  var ds = hdcDsThieu_(), toi = String(nv.ten_goi || nv.ten);
+  return { ok: true, ds: ds.filter(function (x) { return nv.vai === 'chu' || x.nguoi === toi; }), qua_han: ql ? ds.filter(function (x) { return x.no && x.con < 0; }) : [] };
 }
 /** Chụp bổ sung ảnh cho phiếu thiếu; p = {ma, tep}. Lưu Drive, ghi vào phiếu, đặt "Chờ ảnh" để gửi sang Sheet cũ. */
 function hdcBoSungAnh_(nv, p) {

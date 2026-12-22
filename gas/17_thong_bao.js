@@ -49,7 +49,7 @@ function tbGui_(nv, p) {
   if (pv !== 'all' && !gt.length) return { ok: false, loi: 'Chưa chọn phòng ban / người nhận.' };
   return { ok: true, ma: tbThem_(nv.ten_goi || nv.ten, td, nd, pv, gt, ten), ten_nhan: ten };
 }
-/** lien: bấm tin thì mở gì — 'viec:<mã>' | 'bc[:ngay|tuan|thang[:kỳ]]' | 'cham_cong' | 'ban_do' */
+/** lien: bấm tin thì mở gì — 'viec:<mã>' | 'bc[:ngay|tuan|thang[:kỳ]]' | 'cham_cong' | 'ban_do' | 'kho_lech[:ngày]' | 'no_phieu' */
 function tbThem_(gui, td, nd, pv, gt, ten, lien) {
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
   try {
@@ -110,6 +110,10 @@ function tbCaNhan_(nv) {
       nd: 'Giao bởi ' + (r.nguoi_tao || '—') + (han ? ' · hạn ' + han.slice(8) + '/' + han.slice(5, 7) : '') + ' · trạng thái: ' + (r.trang_thai || '—') + '. Bấm Nhận việc / Báo xong ở mục Việc.' + klNhac_(r, nv), tre: tre });
   });
   try { bckChuaNop_(nv).forEach(function (x) { ds.push({ loai: 'bc', lien: 'bc:' + x.kieu + ':' + x.ky, can: true, tre: !x.hom_nay, td: (x.hom_nay ? '📝 Hôm nay hạn nộp ' : '🔴 Chưa nộp ') + (x.kieu === 'tuan' ? 'báo cáo tuần ' + x.ky.slice(5) : 'báo cáo tháng ' + x.ky.slice(5) + '/' + x.ky.slice(0, 4)), nd: 'Hạn ' + x.han.slice(8) + '/' + x.han.slice(5, 7) + '. Nộp ở mục Báo cáo → ' + (x.kieu === 'tuan' ? 'Tuần' : 'Tháng') + '.' }); }); } catch (e) {}
+  try { // nợ phiếu quá hạn → báo quản lý (V-261223-01); khối Sản xuất không phụ trách hóa đơn giao
+    var no = nv.vai === 'ql' && bo_dau_(nv.khoi) !== 'san xuat' ? hdcDsThieu_().filter(function (x) { return x.no && x.con < 0; }) : [];
+    if (no.length) ds.push({ loai: 'anh', lien: 'no_phieu', can: true, tre: true, td: '🧾 ' + no.length + ' đơn giao nợ phiếu quá hạn', nd: no.slice(0, 5).map(function (x) { return x.nguoi + ': ' + x.cua_hang + ' (' + nhanNgay_(x.ngay) + ')'; }).join(', ') + (no.length > 5 ? '…' : '') });
+  } catch (e) {}
   ds.sort(function (a, b) { return (b.can - a.can) || ((b.tre ? 1 : 0) - (a.tre ? 1 : 0)); });
   demGhi_(k, ds, 600);
   return ds;

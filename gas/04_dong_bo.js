@@ -14,6 +14,7 @@ function chayDongBo(epTatCa) {
   try { damBaoLichTinhSan_(); } catch (e) {}
   try { donGuiQuet_(); } catch (e) {} // đơn đặt One chưa về kho → gửi lại
   try { ccGuiCuQuet_(); } catch (e) {} // chấm công One chưa sang app cũ → gửi lại
+  try { klHen_(); } catch (e) {} // kho lệch: 3 lượt so bù + thông báo mỗi ngày (V-261223-01)
   try { hdcQuet_(); } catch (e) {} // hóa đơn One chưa lên Sheet cũ → gửi lại (V-261221-03)
   var ketQua = [];
   var log = tabMoi_('NT8', 'log_dong_bo');

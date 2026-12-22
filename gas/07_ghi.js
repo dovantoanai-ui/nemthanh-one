@@ -219,15 +219,19 @@ function ghiMoi0_(nv, p) {
         Object.keys(g.dongSP).forEach(function (k) { y[k] = kiemGT_(k, g.dongSP[k], x[k]); });
         if (g.tinhGia) { // Giao + Thu hồi mang giá (NV gõ, trống thì giá danh mục); Đổi / Tặng / Hủy không tiền — như app cũ
           var coGia = y.tinh_trang === 'Giao' || y.tinh_trang === 'Thu hồi', gia = coGia ? (Number(y.don_gia) || giaBan_(o.cua_hang, y.san_pham)) : 0;
-          y.don_gia = gia || ''; y.thanh_tien = gia ? Math.round(gia * y.so_luong) : ''; }
+          y.don_gia = gia || ''; y.thanh_tien = gia ? Math.round(gia * y.so_luong) * (y.tinh_trang === 'Thu hồi' ? -1 : 1) : ''; } // Thu hồi mang số ÂM (V-261223-01)
         return y;
       });
     } catch (e) { return { ok: false, loi: e.message }; }
     if (!cacDong.length) return { ok: false, loi: 'Chưa có dòng sản phẩm nào.' };
     if (cacDong.length > 60) return { ok: false, loi: 'Tối đa 60 dòng / phiếu.' };
     if (p.bang === 'hoa_don_one') { // tổng phiếu = công thức app cũ: chỉ dòng Giao; Thành tiền = tổng − CK + VAT
+      cacDong.sort(function (a, b) { return (b.tinh_trang === 'Giao') - (a.tinh_trang === 'Giao'); }); // tổng phiếu nằm ở dòng đầu → dòng Giao đứng trước Thu hồi
       var tong = cacDong.reduce(function (a, x) { return a + (x.tinh_trang === 'Giao' ? Number(x.thanh_tien) || 0 : 0); }, 0);
       o.ck_tien = Math.round(tong * (o.ck_pt || 0) / 100); o.vat_tien = Math.round((tong - o.ck_tien) * (o.vat_pt || 0) / 100); o.tong_cuoi = tong - o.ck_tien + o.vat_tien;
+      if (!cacDong.some(function (x) { return x.tinh_trang === 'Giao'; })) o.tong_cuoi = cacDong.reduce(function (a, x) { return a + hdcThuHoi_(x, o.vat_pt); }, 0); // phiếu chỉ có Thu hồi: tổng âm
+      var tr = null; if (!p.van_luu) try { tr = hdcTrung_(o, cacDong); } catch (e) {} // dò trùng lỗi thì vẫn cho lưu
+      if (tr) return { ok: false, trung: tr, loi: 'Cửa hàng này, ngày này đã có đơn cùng sản phẩm và số lượng.' };
     }
   }
   if (g.canTep && !(p.tep && p.tep.b64) && !(p.bang === 'hoa_don_one' && o.khong_anh)) return { ok: false, loi: 'Thiếu ' + g.canTep + '.' }; // kiểm tồn: ảnh quầy bắt buộc (V-261219-07)

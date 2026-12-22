@@ -38,6 +38,8 @@ Object.keys(MENU).forEach((k) => { if (k !== 'ke-toan') MENU[k].push(['Đề xu�
 MENU['kinh-doanh'].push(['Phản hồi khách', 'nhap', 'phan_hoi_one', 'phan_hoi_one']);
 Object.keys(MENU).forEach((k) => MENU[k].splice(1, 0, ['Lương', 'luong']));
 Object.keys(MENU).forEach((k) => MENU[k].splice(1, 0, ['Báo cáo', 'bc'], ['KPI của tôi', 'kpi'])); /* Báo cáo từng người (anh giao 15/12): việc + trả lời + báo cáo cuối ngày */ /* mục Lương (docs/luong.js): mọi phòng, kể cả Điều hành; đứng thứ 2 để thanh tab trên điện thoại thấy ngay */
+['kho', 'dieu-hanh'].forEach((k) => MENU[k].push(['Kho lệch', 'kho_lech'])); /* kho Hà Nội + quản lý + anh (V-261223-01) */
+const xemMuc = (m) => m[1] !== 'kho_lech' || !!S.toi.kho_lech || ['chu', 'ql'].includes(S.toi.vai);
 Object.keys(MENU).forEach((k) => MENU[k].push(['Kỷ luật việc giao', 'ky_luat'])); /* anh chốt 15/12 (V-261215-06) */
 const NHAN_COT = { cu_tt: 'Lên Sheet cũ', ma: 'Mã', nguoi_tao: 'Người nhập', tong_cuoi: 'Thành tiền (đ)', thanh_toan: 'Thanh toán', hinh_thuc: 'Hình thức', anh: 'Ảnh', ngay: 'Ngày', cua_hang: 'Cửa hàng', nguoi_giao: 'Người giao', san_pham: 'Sản phẩm', so_luong: 'SL', thanh_tien: 'Thành tiền',
   tinh_trang: 'Tình trạng', trang_thai: 'Trạng thái', ghi_chu: 'Ghi chú', nhan_vien: 'Nhân viên', nv: 'NV', sale: 'Sale', noi_dung: 'Nội dung' };
@@ -250,7 +252,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 function diMan(k) {
   const i = $('#body') && S.menuDang ? S.menuDang.menu.findIndex((m) => m[1] === k) : -1;
   if (i >= 0) return chonMan(S.menuDang.menu, i);
-  const co = (id) => (MENU[id] || []).find((m) => m[1] === k && (!m[3] || S.toi.vai === 'chu'));
+  const co = (id) => (MENU[id] || []).find((m) => m[1] === k && xemMuc(m) && (!m[3] || S.toi.vai === 'chu'));
   const p = S.pb.find((x) => x.trang_thai !== 'dong' && S.toi.phong_ban.includes(x.id) && co(x.id));
   if (!p) return bao('Phòng của anh/chị không có mục này.');
   moPB(p.id, co(p.id)[0]);
@@ -261,6 +263,8 @@ function moLien(l) {
   const [k, a, b] = String(l || '').split(':'); if (!k) return;
   dongHop();
   if (k === 'viec') return moViec(l.slice(5));
+  if (k === 'no_phieu') return moNoPhieu();
+  if (k === 'kho_lech') { KL_S.ngay = a || ''; KL_S.loai = ''; KL_S.dong = false; }
   if (k === 'bc') { BC_S.nv = ''; BC_S.xem = 'mot'; BC_S.loai = a || 'ngay'; if (a === 'tuan' && b) BC_S.kyT = b; if (a === 'thang' && b) BC_S.kyM = b; if (BC_S.loai === 'ngay') BC_S.ngay = b || homNay(); }
   diMan(k);
 }
@@ -333,7 +337,7 @@ const vaiTen = (v) => ({ chu: 'Chủ', ql: 'Quản lý', nv: 'Nhân viên' }[v] 
 function moPB(id, nhan) {
   S.dang = id; S.man = 0;
   const p = S.pb.find((x) => x.id === id) || { ten: id };
-  const goc = (MENU[id] || []).filter((m) => !m[3] || S.toi.vai === 'chu' || m[4] === 'moi_nguoi'); // m[4] 'moi_nguoi': mục nhập mới mở cho mọi vai (Kiểm tồn, V-261219-07)
+  const goc = (MENU[id] || []).filter((m) => xemMuc(m) && (!m[3] || S.toi.vai === 'chu' || m[4] === 'moi_nguoi')); // m[4] 'moi_nguoi': mục nhập mới mở cho mọi vai (Kiểm tồn, V-261219-07)
   // 5 mục hay dùng lên đầu (anh chốt 15/12): Tổng quan · Báo cáo · Chấm công · KPI · Lương; còn lại gom vào "Thêm ▾"
   // Mỗi người tự sắp xếp được (anh duyệt 15/12): thứ tự lưu máy chủ ở S.toi.menu[phòng] = { o: [nhãn], n: số mục trên thanh }
   const xep = (S.toi.menu || {})[id]; let chinh = [], menu;
@@ -431,6 +435,7 @@ function chonMan(menu, i) {
   if (m[1] === 'thieu_ma') return manThieuMa(body);
   if (m[1] === 'mat_khau') return manMatKhau(body);
   if (m[1] === 'len_don') return manLenDon(body);
+  if (m[1] === 'kho_lech') return manKhoLech(body);
   if (m[1] === 'ban_do') return manBanDo(body);
   if (m[1] === 'van_don') return manVanDon(body);
   if (m[1] === 'viec_day') { body.innerHTML = '<h2 class="t">Việc &amp; đơn được đẩy</h2><div id="vdday"><div class="tai">Đang tải…</div></div>'; return veViecDay($('#vdday'), 'Chưa có việc hay đơn nào được đẩy cho bạn.'); }
@@ -766,10 +771,10 @@ async function moFormHD(gt, loi, xong) {
   ganGoiYCH(h);
   const so = (v) => Number(String(v || '').replace(/[.\s]/g, '').replace(',', '.')) || 0;
   const tinh = () => {
-    let sub = 0;
+    let sub = 0, thu = 0, coGiao = false; // Thu hồi = số âm; phiếu chỉ có Thu hồi thì tổng âm, có Giao thì tổng chỉ tính Giao (V-261223-01)
     ds.querySelectorAll('.hdr').forEach((r) => {
       const tt = r.dataset.tt, sp = r.querySelector('[data-c="san_pham"]').value, g = so(r.querySelector('[data-c="don_gia"]').value), o = r.querySelector('.hdgia');
-      if (tt === 'Giao') sub += so(r.querySelector('[data-c="so_luong"]').value) * g;
+      const tien = Math.round(so(r.querySelector('[data-c="so_luong"]').value) * g); if (tt === 'Giao') { sub += tien; coGiao = true; } if (tt === 'Thu hồi') thu += tien;
       const dm = HD_GIA.ch === chIn.value.trim() ? HD_GIA.gia[sp] : null; o.innerHTML = '';
       if (tt === 'Giao' && sp && g > 0 && dm && Math.abs(g - dm) > 1) {
         o.innerHTML = `⚠ Danh mục: ${soVN(dm)} đ <button class="btn nho" type="button">Dùng giá danh mục</button>`;
@@ -777,7 +782,7 @@ async function moFormHD(gt, loi, xong) {
       }
     });
     const ck = Math.round(sub * so(h.querySelector('[data-k="ck_pt"]').value) / 100), vat = Math.round((sub - ck) * so(h.querySelector('[data-k="vat_pt"]').value) / 100);
-    $('#hdsub').textContent = soVN(sub) + ' đ'; $('#hdck').textContent = '- ' + soVN(ck) + ' đ'; $('#hdvat').textContent = '+ ' + soVN(vat) + ' đ'; $('#hdtot').textContent = soVN(sub - ck + vat) + ' đ';
+    $('#hdsub').textContent = soVN(sub) + ' đ'; $('#hdck').textContent = '- ' + soVN(ck) + ' đ'; $('#hdvat').textContent = '+ ' + soVN(vat) + ' đ'; $('#hdtot').textContent = soVN(coGiao || !thu ? sub - ck + vat : -Math.round(thu * (1 + so(h.querySelector('[data-k="vat_pt"]').value) / 100))) + ' đ';
   };
   const dienGia = (r) => { // giá trống → giá danh mục của cửa hàng (NV sửa được); Đổi / Tặng / Hủy không giá
     const sp = r.querySelector('[data-c="san_pham"]').value, gi = r.querySelector('[data-c="don_gia"]');
@@ -813,7 +818,11 @@ async function moFormHD(gt, loi, xong) {
   fi.onchange = async () => {
     if (!fi.files[0]) return;
     $('#hdkcb').hidden = true; h.querySelector('[data-k="khong_anh"]').value = ''; h.querySelector('[data-tepn]').textContent = 'Đang đọc ảnh…';
-    try { tepGiu = await docTep(fi.files[0]); h.querySelector('[data-tepn]').textContent = '✓ ' + fi.files[0].name; luuNhap(); }
+    try { tepGiu = await docTep(fi.files[0]); h.querySelector('[data-tepn]').textContent = '✓ ' + fi.files[0].name; luuNhap();
+      const giu = tepGiu, xau = await kiemAnh(giu); if (!xau || tepGiu !== giu || !khung.isConnected) return;
+      const o = h.querySelector('[data-tepn]'); o.innerHTML = `<div class="nhacanh"><b>⚠️ ${NHAC_ANH[xau]}</b> — chụp lại cho rõ số trên phiếu.<br><button class="btn nho p" type="button" data-cl>📷 Chụp lại</button> <button class="btn nho" type="button" data-vd>Vẫn dùng ảnh này</button></div>`;
+      o.querySelector('[data-cl]').onclick = () => { fi.value = ''; fi.click(); }; o.querySelector('[data-vd]').onclick = () => { o.textContent = '✓ Đã giữ ảnh'; };
+    }
     catch (x) { tepGiu = null; h.querySelector('[data-tepn]').textContent = x.message || 'Không đọc được ảnh — chụp lại.'; }
   };
   $('#hdkc').onclick = () => { $('#hdkcb').hidden = false; tepGiu = null; fi.value = ''; h.querySelector('[data-tepn]').textContent = ''; h.querySelector('[data-k="khong_anh"]').focus(); };
@@ -828,9 +837,18 @@ async function moFormHD(gt, loi, xong) {
     if (dong.chi_tiet.some((x) => !(so(x.so_luong) > 0))) return ($('#hl').textContent = 'Dòng sản phẩm nào cũng cần số lượng.');
     if (!tepGiu && !dong.khong_anh.trim()) return ($('#hl').textContent = 'Chụp ảnh phiếu, hoặc bấm "Không chụp được" và ghi lý do.');
     const tep = tepGiu;
+    const gui = async (vanLuu) => {
     ghiNhap({ dong, msk, tep, dang: Date.now() });
     dongHop(); bao('Đang lưu hóa đơn…');
-    const r = await api('ghi', Object.assign({ bang: 'hoa_don_one', dong, ma_su_kien: msk }, tep ? { tep } : {}));
+    const r = await api('ghi', Object.assign({ bang: 'hoa_don_one', dong, ma_su_kien: msk }, tep ? { tep } : {}, vanLuu ? { van_luu: 1 } : {}));
+    if (!r.ok && r.trung) { // giống hệt đơn đã có → hỏi lại, không chặn (V-261223-01)
+      ghiNhap({ dong, msk, tep }); const t = r.trung;
+      hop(`<h3 class="bad">Có thể nhập trùng</h3><p><b>${esc(dong.cua_hang)}</b> ngày ${esc(ddmmJ(dong.ngay))} đã có đơn cùng sản phẩm và số lượng.</p>
+        <div class="panel" id="hdtr" hidden><b>${esc(t.ma)}</b> · ${esc(t.nguoi)}${t.ds.map((x) => `<div>${esc(x.san_pham)} · ${esc(x.tinh_trang)} · ${esc(x.so_luong)}</div>`).join('')}${/^https:/.test(t.anh || '') ? `<a href="${esc(t.anh)}" target="_blank" rel="noopener">📷 Xem ảnh phiếu</a>` : ''}</div>
+        <div class="hang" style="flex-wrap:wrap"><button class="btn" id="hdtrx">Xem đơn đã có</button><button class="btn" id="hdtrl">Vẫn lưu</button><button class="btn p" id="hdtrq">Quay lại</button></div>`);
+      $('#hdtrx').onclick = () => { $('#hdtr').hidden = !$('#hdtr').hidden; }; $('#hdtrl').onclick = () => gui(true);
+      $('#hdtrq').onclick = () => moFormHD(Object.assign({}, dong, { _msk: msk, _tep: tep }), '', xong); return;
+    }
     if (!r.ok) {
       if (r.da_luu) xoaNhap(); else ghiNhap({ dong, msk, tep });
       return moFormHD(Object.assign({}, dong, { _msk: r.da_luu ? '' : msk, _tep: tep }), r.loi, xong);
@@ -840,11 +858,38 @@ async function moFormHD(gt, loi, xong) {
     if (r.cu_tt) hdGuiNen(r.ma);
     taiThieuAnh();
     if (xong) xong(r);
+    };
+    gui(false);
   };
 }
+/* Ảnh tối / nhòe (V-261223-01): đo ngay trên máy, chỉ nhắc. Ngưỡng đo từ 90 ảnh phiếu thật: sáng 131–180, nét giữa 1.566; làm mờ thử còn < 14. */
+function kiemAnh(tep) {
+  return new Promise((ok) => {
+    const img = new Image(); img.onerror = () => ok('');
+    img.onload = () => {
+      try {
+        const k = Math.min(1, 800 / Math.max(img.width, img.height)), w = Math.round(img.width * k), h = Math.round(img.height * k), c = document.createElement('canvas'); c.width = w; c.height = h;
+        const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data, g = new Float32Array(w * h);
+        let tong = 0; for (let i = 0; i < g.length; i++) { g[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]; tong += g[i]; }
+        if (tong / g.length < 60) return ok('toi');
+        const o = Array.from({ length: 64 }, () => [0, 0, 0]); // độ nét từng ô 8×8, lấy mức ở 3/4: phiếu chỉ chiếm một phần ảnh vẫn đúng
+        for (let y = 1; y < h - 1; y++) for (let z = 1; z < w - 1; z++) { const i = y * w + z, l = 4 * g[i] - g[i - 1] - g[i + 1] - g[i - w] - g[i + w], q = o[((y * 8 / h) | 0) * 8 + ((z * 8 / w) | 0)]; q[0]++; q[1] += l; q[2] += l * l; }
+        const v = o.map((q) => (q[0] ? q[2] / q[0] - (q[1] / q[0]) ** 2 : 0)).sort((a, b) => a - b);
+        ok(v[48] < 60 ? 'nhoe' : '');
+      } catch (e) { ok(''); }
+    };
+    img.src = `data:${tep.mime};base64,${tep.b64}`;
+  });
+}
+const NHAC_ANH = { toi: 'Ảnh quá tối', nhoe: 'Ảnh bị nhòe' };
 /* Phiếu thiếu ảnh (V-261222-03): danh sách + chụp bổ sung; nhắc trước khi kết ca. */
+const nhanNo = (x) => 'Nợ phiếu · ' + (x.con < 0 ? `quá hạn ${-x.con} ngày` : x.con ? `còn ${x.con} ngày` : 'hạn hôm nay');
+async function moNoPhieu() { // quản lý: đơn giao nợ phiếu quá hạn của mọi người
+  const r = await api('hd_thieu_anh'); if (!r.ok) return bao(r.loi); const ds = r.qua_han || [];
+  hop(`<h3>🧾 Đơn giao nợ phiếu quá hạn (${ds.length})</h3>${ds.map((x) => `<div style="margin:8px 0"><b>${esc(x.cua_hang)}</b> <span class="st s3">${nhanNo(x)}</span><br><span class="mut">${esc(x.nguoi)} · ${esc(ddmmJ(x.ngay))} · ${esc(x.ma)}${x.ly_do ? ' · ' + esc(x.ly_do) : ''}</span></div>`).join('') || '<p class="mut">Không còn đơn nào quá hạn.</p>'}<div class="hang"><button class="btn" onclick="dongHop()">Đóng</button></div>`);
+}
 function htmlThieuAnh(ds) {
-  return ds.map((x) => `<div class="hang" style="justify-content:space-between;align-items:center;margin:6px 0"><span><b>${esc(x.cua_hang)}</b><br><span class="mut">${esc(ddmmJ(x.ngay))} · ${esc(x.ma)}${S.toi && S.toi.vai === 'chu' ? ' · ' + esc(x.nguoi) : ''}${x.ly_do ? ' · ' + esc(x.ly_do) : ''}</span></span>
+  return ds.map((x) => `<div class="hang" style="justify-content:space-between;align-items:center;margin:6px 0"><span><b>${esc(x.cua_hang)}</b><br><span class="mut">${esc(ddmmJ(x.ngay))} · ${esc(x.ma)}${S.toi && S.toi.vai === 'chu' ? ' · ' + esc(x.nguoi) : ''}${x.ly_do ? ' · ' + esc(x.ly_do) : ''}</span>${x.no ? `<br><span class="st ${x.con < 0 ? 's3' : 's2'}">${nhanNo(x)}</span>` : ''}</span>
     <label class="btn nho p">📷 Chụp<input type="file" accept="image/*" capture="environment" data-ta="${esc(x.ma)}" hidden></label></div>`).join('');
 }
 function ganThieuAnh(goc, xong) {
@@ -852,6 +897,7 @@ function ganThieuAnh(goc, xong) {
     if (!i.files[0]) return;
     const ma = i.dataset.ta; bao('Đang gửi ảnh…');
     let tep; try { tep = await docTep(i.files[0]); } catch (x) { return bao(x.message || 'Không đọc được ảnh'); }
+    const xau = await kiemAnh(tep); if (xau && !confirm(`${NHAC_ANH[xau]}. Bấm "Hủy" để chụp lại, "OK" để vẫn dùng ảnh này.`)) { i.value = ''; return bao('Bấm Chụp để chụp lại.'); }
     const r = await api('hd_anh', { ma, tep }); if (!r.ok) return bao(r.loi);
     THIEU.ds = dsThieu().filter((x) => x.ma !== ma); try { localStorage.setItem(khoaThieu(), JSON.stringify(THIEU.ds)); } catch (e) {}
     bao('Đã bổ sung ảnh ' + ma); veNhacAnh(); hdGuiNen(ma); xong(); taiThieuAnh();
@@ -2082,6 +2128,45 @@ async function veGhimSai(body) {
     if (!k.ok) { b.disabled = false; return bao(k.loi); }
     bao((b.dataset.gd === 'Duyệt' ? 'Đã duyệt, vị trí mới đã dùng' : 'Đã từ chối') + (k.loi_cu ? ' — app cũ: ' + k.loi_cu : '')); if ($('#body') === body) manBanDo(body);
   }));
+}
+/* ---------- KHO LỆCH (V-261223-01): kho Hà Nội so với vận đơn. Kho giải trình; quản lý / anh đổi người chịu trách nhiệm + đóng dòng ---------- */
+const KL_S = { ngay: '', loai: '', dong: false, r: null };
+const KL_LOAI = { 'Kho lệch': ['s3', 'Kho: đi − về', 'Giao + Tặng'], 'Đổi khác kho': ['s2', 'Kho nhận cũ', 'Vận đơn đổi'], 'Thu hồi khác kho': ['s2', 'Kho thu hồi', 'Vận đơn thu hồi'] };
+async function manKhoLech(body) {
+  body.innerHTML = '<h2 class="t">Kho lệch</h2><div class="panel"><div class="tai">Đang tải…</div></div>';
+  const [r] = await Promise.all([api('kl_ds'), dsChon()]); if ($('#body') !== body) return;
+  if (!r.ok) { body.innerHTML = `<h2 class="t">Kho lệch</h2><div class="panel bad">${esc(r.loi)}</div>`; return; }
+  KL_S.r = r; veKhoLech(body);
+}
+function veKhoLech(body) {
+  const r = KL_S.r, dem = (l) => r.mo.filter((x) => x.loai === l).length, ngays = [...new Set(r.mo.map((x) => x.ngay))];
+  if (KL_S.ngay && !ngays.includes(KL_S.ngay)) ngays.unshift(KL_S.ngay);
+  const ds = (KL_S.dong ? r.dong : r.mo).filter((x) => (!KL_S.ngay || x.ngay === KL_S.ngay) && (!KL_S.loai || x.loai === KL_S.loai));
+  const dau = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + soVN(Math.abs(n));
+  body.innerHTML = `<h2 class="t">Kho lệch · Hà Nội</h2><p class="mut">Đơn vị: gói. Sổ kho so với vận đơn, từng người, từng sản phẩm.${r.luc ? ' Kiểm lần cuối ' + esc(r.luc) + '.' : ''}</p>
+    ${r.chua_so.map((c) => `<div class="klso">${esc(ddmmJ(c.ngay))}: ${c.ca_ngay ? 'chưa có sổ kho, chưa so được' : 'chưa có sổ kho của ' + esc(c.nv.join(', '))}</div>`).join('')}
+    <div class="seg"><button data-kd="0" class="${KL_S.dong ? '' : 'on'}">Đang mở (${r.mo.length})</button><button data-kd="1" class="${KL_S.dong ? 'on' : ''}">Đã đóng</button></div>
+    <div class="klloc">${Object.keys(KL_LOAI).map((l) => `<button class="btn nho ${KL_S.loai === l ? 'p' : ''}" data-kl="${esc(l)}">${esc(l)} ${dem(l)}</button>`).join('')}
+      <select class="o" id="klng"><option value="">Mọi ngày</option>${ngays.map((d) => `<option value="${esc(d)}" ${d === KL_S.ngay ? 'selected' : ''}>${esc(ddmmJ(d))}</option>`).join('')}</select></div>
+    ${ds.map((x) => { const l = KL_LOAI[x.loai], mo = x.tt === 'Mở'; return `<div class="panel klthe" data-kh="${esc(x.khoa)}"><div class="kldau"><b>${esc(x.nv)} · ${esc(x.sp)}</b><span class="st ${l[0]}">${esc(x.loai)}</span></div><div class="mut">${esc(ddmmJ(x.ngay))}${mo ? '' : ' · ' + esc(x.tt) + (x.dong_nguoi ? ' · ' + esc(x.dong_nguoi) : '')}</div>
+      <div class="klso3"><div><span class="mut">${l[1]}</span><b>${soVN(x.kho)}</b></div><div><span class="mut">${l[2]}</span><b>${soVN(x.vd)}</b></div><div><span class="mut">Chênh</span><b>${dau(x.chenh)}</b></div></div>
+      ${x.ghi_chu ? `<div class="mut">${esc(x.ghi_chu)}</div>` : ''}<div style="margin-top:6px">Chịu trách nhiệm: <b>${esc(x.trach_nhiem)}</b> ${mo && r.dong_duoc ? '<button class="btn nho" data-kn>Đổi người</button>' : ''}</div>
+      ${x.giai_trinh ? `<div class="klgt">💬 ${esc(x.giai_trinh)}<div class="mut">${esc(x.gt_nguoi)} · ${esc(x.gt_luc)}</div></div>` : mo ? '<div class="mut">Chưa giải trình</div>' : ''}
+      ${mo ? `<div class="hang" style="flex-wrap:wrap"><button class="btn nho p" data-kg>${x.giai_trinh ? 'Sửa giải trình' : 'Giải trình'}</button>${r.dong_duoc ? '<button class="btn nho" data-kx="Đã sửa">Đã sửa</button><button class="btn nho" data-kx="Không phải lỗi">Không phải lỗi</button>' : ''}</div>` : ''}</div>`; }).join('') || `<div class="panel mut">${KL_S.dong ? 'Chưa có dòng nào đóng trong 30 ngày qua.' : 'Không có dòng lệch nào đang mở.'}</div>`}`;
+  const ve = () => veKhoLech(body), tim = (e) => r.mo.find((x) => x.khoa === e.closest('[data-kh]').dataset.kh);
+  body.querySelectorAll('[data-kd]').forEach((b) => (b.onclick = () => { KL_S.dong = b.dataset.kd === '1'; ve(); }));
+  body.querySelectorAll('[data-kl]').forEach((b) => (b.onclick = () => { KL_S.loai = KL_S.loai === b.dataset.kl ? '' : b.dataset.kl; ve(); }));
+  $('#klng').onchange = (e) => { KL_S.ngay = e.target.value; ve(); };
+  const ghi = async (x, viec, gia_tri) => { const k = await api('kl_ghi', { khoa: x.khoa, viec, gia_tri }); if (!k.ok) bao(k.loi); return k.ok; };
+  body.querySelectorAll('[data-kg]').forEach((b) => (b.onclick = () => { const x = tim(b);
+    hop(`<h3>Giải trình · ${esc(x.nv)} · ${esc(x.sp)}</h3><p class="mut">${esc(ddmmJ(x.ngay))} · ${esc(x.loai)} · chênh ${dau(x.chenh)} gói</p><textarea class="o" id="klt" rows="4" maxlength="500" placeholder="Vì sao lệch?">${esc(x.giai_trinh)}</textarea><div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="klok">Gửi giải trình</button></div>`);
+    $('#klok').onclick = async () => { const v = $('#klt').value.trim(); if (v.length < 5) return bao('Ghi rõ lý do lệch (ít nhất 5 chữ).'); $('#klok').disabled = true;
+      if (await ghi(x, 'giai_trinh', v)) { x.giai_trinh = v; x.gt_nguoi = S.toi.ten_goi; x.gt_luc = 'vừa xong'; dongHop(); bao('Đã gửi giải trình'); if ($('#body') === body) ve(); } else if ($('#klok')) $('#klok').disabled = false; }; }));
+  body.querySelectorAll('[data-kn]').forEach((b) => (b.onclick = () => { const x = tim(b);
+    hop(`<h3>Người chịu trách nhiệm</h3><select class="o" id="kln">${((DS_CHON && DS_CHON.nguoi) || []).map((n) => `<option ${n === x.trach_nhiem ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="klok">Lưu</button></div>`);
+    $('#klok').onclick = async () => { const v = $('#kln').value; $('#klok').disabled = true; if (await ghi(x, 'trach_nhiem', v)) { x.trach_nhiem = v; dongHop(); if ($('#body') === body) ve(); } else if ($('#klok')) $('#klok').disabled = false; }; }));
+  body.querySelectorAll('[data-kx]').forEach((b) => (b.onclick = async () => { const x = tim(b); if (!confirm(`Đóng dòng này là "${b.dataset.kx}"? Sheet LoiDoiChieu cũng đổi theo.`)) return;
+    b.disabled = true; if (await ghi(x, 'dong', b.dataset.kx)) { x.tt = b.dataset.kx; x.dong_nguoi = S.toi.ten_goi; r.mo = r.mo.filter((y) => y !== x); r.dong.unshift(x); bao('Đã đóng dòng'); if ($('#body') === body) ve(); } else b.disabled = false; }));
 }
 async function manBanDo(body) {
   body.innerHTML = '<h2 class="t">Bản đồ cửa hàng</h2><div class="panel"><div class="tai">Đang tải bản đồ…</div></div>';
