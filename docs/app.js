@@ -22,9 +22,9 @@ const svg = (k) => `<svg viewBox="0 0 24 24" class="sv"><path d="${ICO[k] || ICO
 const MENU = {
   'dieu-hanh': [['Hôm nay', 'hom_nay'], ['Báo cáo AI', 'bo_may', null, true], ['Doanh số mở mới', 'bao_cao', 'ds_mo_moi'], ['Doanh số Thanh Hóa', 'bao_cao', 'ds_thanh_hoa'], ['Vận hành', 'van_hanh'], ['Việc', 'viec_toi'], ['Đề xuất', 'de_xuat'], ['Sổ ngày', 'so_ngay'], ['Kế hoạch', 'bang', 'ke_hoach'],
     ['Cảnh báo', 'bang', 'canh_bao'], ['Nhận xét', 'bang', 'nhan_xet'], ['Chấm công & bảng công', 'cham_cong'], ['Nhật ký chấm công (app cũ)', 'bang', 'cham_cong'], ['Đồng bộ dữ liệu', 'bang', 'log_dong_bo'], ['Danh mục', 'danh_muc', null, true], ['Mật khẩu (PIN)', 'mat_khau', null, true], ['Đối chiếu hệ cũ', 'doi_chieu', null, true], ['Hạ tầng', 'ha_tang', null, true]],
-  'kinh-doanh': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Lên đơn nhanh', 'len_don'], ['Cửa hàng thiếu mã', 'thieu_ma'], ['Bản đồ cửa hàng', 'ban_do'], ['Doanh số mở mới', 'bao_cao', 'ds_mo_moi'], ['Hóa đơn giao (nhập mới)', 'nhap', 'hoa_don_one', 'hoa_don_one', 'moi_nguoi'], ['Đơn đặt (nhập mới)', 'nhap', 'don_dat_one', 'don_dat_one'], ['Ghé thăm (nhập mới)', 'nhap', 'ghe_tham_one', 'ghe_tham_one'], ['Kiểm tồn (nhập mới)', 'nhap', 'kiem_ton_one', 'kiem_ton_one', 'moi_nguoi'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt', 'bang', 'don_dat_hang'], ['Đơn phát sinh', 'bang', 'don_phat_sinh'], ['Ghé thăm', 'bang', 'ghe_tham'],
+  'kinh-doanh': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Lên đơn nhanh', 'len_don'], ['Cửa hàng thiếu mã', 'thieu_ma'], ['Bản đồ cửa hàng', 'ban_do'], ['Doanh số mở mới', 'bao_cao', 'ds_mo_moi'], ['Hóa đơn giao (nhập mới)', 'nhap', 'hoa_don_one', 'hoa_don_one', 'moi_nguoi'], ['Đơn đặt (nhập mới)', 'nhap', 'don_dat_one', 'don_dat_one'], ['Ghé thăm (chụp ảnh kệ)', 'ghe_tham_gui'], ['Cửa hàng mới', 'ch_moi'], ['Kiểm tồn (nhập mới)', 'nhap', 'kiem_ton_one', 'kiem_ton_one', 'moi_nguoi'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt', 'bang', 'don_dat_hang'], ['Đơn phát sinh', 'bang', 'don_phat_sinh'], ['Ghé thăm', 'bang', 'ghe_tham'],
     ['Cửa hàng', 'bang', 'cua_hang'], ['Nhật ký cửa hàng', 'bang', 'ch_nhat_ky'], ['KPI tháng', 'bang', 'kpi_thang']],
-  'giao-van': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Vận đơn hôm nay', 'van_don'], ['Bản đồ cửa hàng', 'ban_do'], ['Kiểm tồn (nhập mới)', 'nhap', 'kiem_ton_one', 'kiem_ton_one', 'moi_nguoi'], ['Hóa đơn giao (nhập mới)', 'nhap', 'hoa_don_one', 'hoa_don_one', 'moi_nguoi'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt trên One', 'nhap', 'don_dat_one', 'don_dat_one'], ['Hóa đơn', 'bang', 'hoa_don'], ['Lỗi hóa đơn', 'bang', 'loi_hoa_don'], ['Trạng thái giao', 'bang', 'trang_thai_giao'],
+  'giao-van': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Vận đơn hôm nay', 'van_don'], ['Lên đơn nhanh', 'len_don'], ['Ghé thăm (chụp ảnh kệ)', 'ghe_tham_gui'], ['Cửa hàng mới', 'ch_moi'], ['Bản đồ cửa hàng', 'ban_do'], ['Kiểm tồn (nhập mới)', 'nhap', 'kiem_ton_one', 'kiem_ton_one', 'moi_nguoi'], ['Hóa đơn giao (nhập mới)', 'nhap', 'hoa_don_one', 'hoa_don_one', 'moi_nguoi'], ['Thu tiền CH (nhập mới)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đơn đặt trên One', 'nhap', 'don_dat_one', 'don_dat_one'], ['Hóa đơn', 'bang', 'hoa_don'], ['Lỗi hóa đơn', 'bang', 'loi_hoa_don'], ['Trạng thái giao', 'bang', 'trang_thai_giao'],
     ['Đơn phát sinh', 'bang', 'don_phat_sinh']],
   'kho': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Phiếu kho (nhập mới)', 'nhap', 'phieu_kho_one', 'phieu_kho_one'], ['Kho Hà Nội', 'bang', 'kho_ha_noi'], ['Kho Thanh Hóa', 'bang', 'kho_thanh_hoa'], ['Sản lượng', 'bang', 'san_luong'],
     ['Gửi Hà Nội', 'bang', 'gui_ha_noi'], ['Bán lẻ Thanh Hóa', 'bang', 'ban_le_th']],
@@ -46,13 +46,13 @@ const S = { tok: localStorage.getItem(K.tok) || '', toi: JSON.parse(localStorage
 
 /* Apps Script MỚI "NemThanh-One-API" (URL công khai; quyền kiểm bằng phiên PIN). text/plain để trình duyệt không chặn CORS. */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzFxzRhl-Iw9CXEjLWrj80L5tDj1VVOfVZjJb11BA-E39fwcrph4JVk_SWYmuJuAhBabQ/exec';
-const DOC_LAI_DUOC = new Set(['ping', 'ds_dang_nhap', 'toi', 'bang', 'hom_nay', 'dm_doc', 'luong_cua_toi', 'vd_hom_nay', 'nv_cu']);
+const DOC_LAI_DUOC = new Set(['ping', 'ds_dang_nhap', 'toi', 'bang', 'hom_nay', 'dm_doc', 'luong_cua_toi', 'vd_hom_nay', 'nv_cu', 'ch_note_doc']);
 async function api(loai, d = {}) {
   let r = null;
   const lanToiDa = DOC_LAI_DUOC.has(loai) ? 3 : 1;
   for (let lan = 1; lan <= lanToiDa && !r; lan++) {
     try {
-      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), loai === 'ghi' || loai === 'hd_anh' ? 90000 : 30000); // không chờ mãi khi mạng / máy chủ treo
+      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), loai === 'don_len' ? 400000 : ['ghi', 'hd_anh', 'gt_gui', 'ch_moi_gui', 'don_gui'].includes(loai) ? 90000 : 30000); // không chờ mãi khi mạng / máy chủ treo
       try { const res = await fetch(API_URL, { method: 'POST', redirect: 'follow', signal: ac.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ loai, token: S.tok, ...d }) });
         r = await res.json(); } finally { clearTimeout(hen); }
     } catch (e) { if (lan < lanToiDa) await new Promise((ok) => setTimeout(ok, 500 * lan)); }
@@ -337,6 +337,8 @@ function chonMan(menu, i) {
   if (m[1] === 'len_don') return manLenDon(body);
   if (m[1] === 'ban_do') return manBanDo(body);
   if (m[1] === 'van_don') return manVanDon(body);
+  if (m[1] === 'ghe_tham_gui') return manGheTham(body);
+  if (m[1] === 'ch_moi') return manChMoi(body);
   if (m[1] === 'crm_viec') return manCrmViec(body);
   if (m[1] === 'luong') return manLuong(body);
   return manBang(body, m[0], m[2]);
@@ -430,7 +432,7 @@ const FORM = {
     them: [['ngay_can', 'Cần chi ngày', 'ngay'], ['so_tien', 'Số tiền (đ)', 'tien'], ['noi_dung', 'Chi cho việc gì', 'vb'], ['ly_do', 'Lý do', 'chu?']],
     sua: [['trang_thai', 'Trạng thái', ['Chờ duyệt', 'Duyệt', 'Từ chối', 'Đã chi']], ['ghi_chu_duyet', 'Ghi chú duyệt', 'chu?']], suaPb: ['ke-toan'] },
   don_dat_one: { nut: '+ Đơn đặt', ai: ['chu', 'ql', 'nv'],
-    them: [['ngay_giao', 'Ngày giao', 'ngay'], ['cua_hang', 'Cửa hàng', 'ch'], ['ghi_chu', 'Ghi chú', 'chu?']], dongSP: [['so_luong', 'SL', 'so']],
+    them: [['ngay_giao', 'Ngày giao', 'ngay'], ['cua_hang', 'Cửa hàng', 'ch'], ['ghi_chu', 'Ghi chú', 'chu?']], dongSP: [['so_luong', 'SL', 'so'], ['mo_moi', 'Mở mã mới?', ['Không', 'Có']]],
     sua: [['trang_thai', 'Trạng thái', ['Mới', 'Đã giao', 'Hủy']], ['ghi_chu', 'Ghi chú', 'chu?']], suaPb: ['kinh-doanh', 'giao-van'] },
   ghe_tham_one: { nut: '+ Ghé thăm', ai: ['chu', 'ql', 'nv'],
     them: [['ngay', 'Ngày', 'ngay'], ['cua_hang', 'Cửa hàng', 'ch'], ['ket_qua', 'Kết quả', ['Có đơn', 'Không đơn', 'Đóng cửa', 'Khác']], ['ton_ke', 'Tồn trên kệ', 'chu?'], ['ghi_chu', 'Ghi chú', 'chu?']] },
@@ -568,8 +570,16 @@ async function moFormGhi(bangGhi, gt, loi, xong) {
     const r = await api('ghi', Object.assign({ bang: bangGhi, dong, ma_su_kien: msk }, tep ? { tep } : {}));
     if (!r.ok) { const an = gt && gt._an; return moFormGhi(bangGhi, Object.assign({}, dong, an ? { _an: an } : {}, { _msk: r.da_luu ? '' : msk, _tep: tep }), r.loi, xong); }
     bao('Đã lưu ' + r.ma + (r.so_dong > 1 ? ` (${r.so_dong} dòng)` : '') + (r.tong_tien ? ` · ${soVN(r.tong_tien)} đ` : '') + (r.thieu_gia && r.thieu_gia.length ? ` · CHƯA có giá: ${r.thieu_gia.join(', ')}` : '') + (r.day_len_don ? ` · ${r.day_len_don}` : '') + (r.cu_tt ? ` · Sheet cũ: ${r.cu_tt}${r.cu_tt === 'Đã lên Sheet cũ' ? ' ✅' : /^Lỗi/.test(r.cu_tt) ? '' : ' (máy tự gửi trong ~1 phút)'}` : '') + (r.cu_canh_bao ? ` · ⚠️ ${r.cu_canh_bao}` : ''));
+    if (bangGhi === 'don_dat_one') guiDonKho(r.ma);
     if (xong) xong(r);
   };
+}
+/* Đơn đặt → về kho (app cũ), rồi dựng lại đơn hôm nay ngầm. */
+async function guiDonKho(ma) {
+  const k = await api('don_gui', { ma });
+  if (!k.ok) return bao(k.tam_thoi || k.loi.startsWith('Không kết nối') ? `${ma} chưa về kho, máy sẽ tự gửi lại.` : `⚠️ ${ma} KHÔNG về kho: ${k.loi}`);
+  if (k.dang_gui || k.da_gui) return;
+  bao(`${ma} đã về kho ✅${k.nv_giao ? ' · NV giao ' + k.nv_giao : ''}`); api('don_len');
 }
 /* ---------- HÓA ĐƠN GIAO: form như app giao hàng cũ (V-261221-09) ----------
    Cửa hàng · dòng SP (SL · Giá · KL · Giao/Đổi/Tặng/Thu hồi/Hủy, cảnh báo lệch giá danh mục) · Tổng SP · CK % · VAT % · Thành tiền
@@ -1536,13 +1546,13 @@ function layGPS(tien) {
     if (xong) navigator.geolocation.clearWatch(w);
   });
 }
-function nhoAnh(file) {
+function nhoAnh(file, rong = 320, toiDa = 46000) {
   return new Promise((ok) => {
     const img = new Image(), url = URL.createObjectURL(file);
-    img.onload = () => { const w = 320, h = Math.round(img.height * w / img.width), c = document.createElement('canvas'); c.width = w; c.height = h;
+    img.onload = () => { const w = Math.min(rong, img.width), h = Math.round(img.height * w / img.width), c = document.createElement('canvas'); c.width = w; c.height = h;
       const g = c.getContext('2d'); g.drawImage(img, 0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(0, h - 22, w, 22); g.fillStyle = '#fff'; g.font = '13px sans-serif';
       g.fillText(((S.toi && S.toi.ten_goi) || '') + ' · ' + new Date().toLocaleString('vi-VN'), 6, h - 7); URL.revokeObjectURL(url);
-      let q = 0.6, d = c.toDataURL('image/jpeg', q); while (d.length > 46000 && q > 0.2) { q -= 0.1; d = c.toDataURL('image/jpeg', q); } ok(d); };
+      let q = 0.6, d = c.toDataURL('image/jpeg', q); while (d.length > toiDa && q > 0.2) { q -= 0.1; d = c.toDataURL('image/jpeg', q); } ok(d); };
     img.onerror = () => ok(''); img.src = url;
   });
 }
@@ -1633,7 +1643,7 @@ async function veBangCong() {
 async function manLenDon(body, chSan) {
   await dsChon();
   body.innerHTML = `<h2 class="t">Lên đơn nhanh</h2><div class="panel"><label for="ldch">Cửa hàng</label><input class="o" id="ldch" data-gych="1" autocomplete="off" placeholder="Gõ vài chữ tên cửa hàng, không cần dấu…" value="${esc(chSan || '')}">
-    <p class="mut">Chọn cửa hàng → xem lần giao gần nhất → bấm "Lên đơn như lần này" (sửa SL nếu cần) → Lưu. Đơn ghi vào sổ One (đang chạy song song: đơn cần giao thật vẫn lên ở app cũ).</p></div><div id="ldgy"></div>`;
+    <p class="mut">Chọn cửa hàng → xem lần giao gần nhất → bấm "Lên đơn như lần này" (sửa SL nếu cần) → Lưu. Đơn được gửi thẳng về kho, như app sale cũ.</p></div><div id="ldgy"></div>`;
   const xem = async () => {
     const ch = $('#ldch').value.trim(); if (!ch) return;
     $('#ldgy').innerHTML = '<div class="panel"><div class="tai">Đang tải…</div></div>';
@@ -1644,6 +1654,7 @@ async function manLenDon(body, chSan) {
       <button class="btn p" data-ld="-1" style="margin:6px 0">+ Lên đơn mới (trống)</button>
       ${r.lan_giao.length ? r.lan_giao.map((l, k) => `<div class="panel" style="margin:8px 0;padding:10px"><b>Giao ${esc(ddmmJ(l.ngay))}</b> <span class="mut">${l.sp.map((x) => `${esc(x.sp)} × ${soVN(x.sl)}`).join(' · ')}</span><br><button class="btn nho p" data-ld="${k}" style="margin-top:6px">Lên đơn như lần này</button></div>`).join('') : '<p class="mut">62 ngày gần đây chưa có lần giao nào.</p>'}
       ${r.don_one.length ? `<h3>Đơn đã lên trên One</h3><table><tbody>${r.don_one.slice().reverse().map((d) => `<tr><td>${esc(d.ma)}</td><td>${esc(d.ngay_giao ? ddmmJ(d.ngay_giao) : '')}</td><td>${esc(d.sp)} × ${esc(d.sl)}</td><td class="mut">${esc(d.tt)}</td></tr>`).join('')}</tbody></table>` : ''}</div>`;
+    o.insertAdjacentHTML('beforeend', '<div id="ldnote"></div>'); veGhiChuCH($('#ldnote'), r.cua_hang);
     o.querySelectorAll('[data-ld]').forEach((b) => (b.onclick = () => {
       const l = r.lan_giao[+b.dataset.ld];
       moFormGhi('don_dat_one', { cua_hang: r.cua_hang, ngay_giao: homNay(), chi_tiet: l ? l.sp.map((x) => ({ san_pham: x.sp, so_luong: x.sl })) : null }, '', () => xem());
@@ -1652,6 +1663,89 @@ async function manLenDon(body, chSan) {
   ganGoiYCH(body);
   $('#ldch').onchange = xem; $('#ldch').onkeydown = (e) => e.key === 'Enter' && xem();
   if (chSan) xem();
+}
+
+/* Ghi chú cửa hàng (tab CH_NhatKy của app cũ). */
+async function veGhiChuCH(o, ch, msk) {
+  if (!o) return;
+  o.innerHTML = '<div class="panel"><h3>Ghi chú cửa hàng</h3><div class="tai">Đang tải…</div></div>';
+  const r = await api('ch_note_doc', { cua_hang: ch });
+  if (!o.isConnected) return;
+  const ma = msk || taoMsk();
+  o.innerHTML = `<div class="panel"><h3>Ghi chú cửa hàng</h3>${r.ok ? r.ds.map((x) => `<div style="margin:6px 0"><span class="mut">${esc([x.ngay, x.nguoi].filter(Boolean).join(' · '))}</span><div>${esc(x.noiDung)}</div></div>`).join('') || '<p class="mut">Chưa có ghi chú.</p>' : `<p class="bad">${esc(r.loi)}</p>`}
+    <textarea class="o" rows="2" placeholder="Thêm ghi chú…"></textarea><button class="btn nho p">Lưu ghi chú</button></div>`;
+  o.querySelector('button').onclick = async (e) => {
+    const nd = o.querySelector('textarea').value.trim(); if (!nd) return;
+    e.target.disabled = true;
+    const k = await api('ch_note_ghi', { cua_hang: ch, noi_dung: nd, msk: ma });
+    if (!k.ok) { bao(k.loi); e.target.disabled = false; return; }
+    bao('Đã lưu ghi chú'); veGhiChuCH(o, ch);
+  };
+}
+/* Ghé thăm như app sale cũ: đứng tại cửa hàng, chụp ảnh kệ, gõ tồn + số đặt, chọn kết quả. */
+const GT_KQ = ['Bình thường', 'Hết hàng', 'Vị trí kệ xấu', 'Hàng cận date', 'CH nhập đối thủ', 'CH ngừng hợp tác', 'Khác'];
+async function manGheTham(body, chSan) {
+  await dsChon();
+  const sps = (DS_CHON && DS_CHON.san_pham) || []; let msk = taoMsk();
+  const dong = (sp) => `<div class="loc" data-sp="${esc(sp)}"><span style="flex:1">${esc(sp)}</span><input class="o" data-c="ton" inputmode="numeric" placeholder="Tồn" style="width:70px"><input class="o" data-c="dat" inputmode="numeric" placeholder="Đặt" style="width:70px"></div>`;
+  body.innerHTML = `<h2 class="t">Ghé thăm cửa hàng</h2><div class="panel">
+    <label>🏪 Cửa hàng *</label><input class="o" id="gtch" data-gych="1" autocomplete="off" placeholder="Gõ vài chữ tên cửa hàng…" value="${esc(chSan || '')}">
+    <label>Tồn trên kệ / đặt thêm</label><div id="gtsp"></div><select class="o" id="gtthem"><option value="">+ Thêm sản phẩm…</option>${sps.map((x) => `<option>${esc(x)}</option>`).join('')}</select>
+    <label>Kết quả *</label><div class="loc" id="gtkq">${GT_KQ.map((k) => `<button type="button" class="btn nho">${k}</button>`).join('')}</div>
+    <label>Ảnh kệ *</label><input type="file" id="gtanh" accept="image/*" capture="environment">
+    <label>Ghi chú</label><textarea class="o" id="gtgc" rows="2"></textarea>
+    <div class="loi" id="gtl"></div><button class="btn p" id="gtok">Gửi ghé thăm</button></div><div id="gtnote"></div>`;
+  const them = (sp) => { if (sp && ![...body.querySelectorAll('[data-sp]')].some((x) => x.dataset.sp === sp)) $('#gtsp').insertAdjacentHTML('beforeend', dong(sp)); };
+  const chonCH = async () => {
+    const ch = $('#gtch').value.trim(); if (!ch) return;
+    const r = await api('ld_goi_y', { cua_hang: ch }); if (!$('#gtsp') || !r.ok) return;
+    ((r.lan_giao[0] || {}).sp || []).forEach((x) => them(x.sp));
+    veGhiChuCH($('#gtnote'), r.cua_hang);
+  };
+  ganGoiYCH(body); $('#gtch').onchange = chonCH; if (chSan) chonCH();
+  $('#gtthem').onchange = (e) => { them(e.target.value); e.target.value = ''; };
+  body.querySelectorAll('#gtkq button').forEach((b) => (b.onclick = () => b.classList.toggle('p')));
+  $('#gtok').onclick = async () => {
+    const loi = (t) => ($('#gtl').textContent = t), nut = $('#gtok');
+    const ch = $('#gtch').value.trim(), kq = [...body.querySelectorAll('#gtkq button.p')].map((b) => b.textContent), f = $('#gtanh').files[0];
+    if (!ch) return loi('Chọn cửa hàng.'); if (!kq.length) return loi('Chọn kết quả ghé thăm.'); if (!f) return loi('Chụp ảnh kệ trước.');
+    const items = [...body.querySelectorAll('[data-sp]')].map((o) => { const t = o.querySelector('[data-c=ton]').value.trim(), d = Number(o.querySelector('[data-c=dat]').value) || 0; return { sp: o.dataset.sp, ton: t === '' ? '' : Number(t), dat: d }; }).filter((x) => x.ton !== '' || x.dat > 0);
+    const tong = items.reduce((a, x) => a + x.dat, 0);
+    if (tong && !confirm(`Lên đơn ${tong} hàng cho ${ch}?`)) return;
+    nut.disabled = true; loi('Đang lấy GPS…');
+    const g = await layGPS((ss) => loi(`GPS ±${soVN(ss)} m…`));
+    if (g.loi) { nut.disabled = false; return loi(g.loi); }
+    loi('Đang gửi…');
+    const r = await api('gt_gui', { msk, cua_hang: ch, lat: g.lat, lng: g.lng, sai_so: g.sai_so, anh: await nhoAnh(f, 960, 400000), items, ket_qua: kq, ghi_chu: $('#gtgc').value.trim() });
+    if ($('#body') !== body || !nut.isConnected) return bao(r.ok ? 'Đã gửi ghé thăm ' + ch : r.loi);
+    if (!r.ok) { if (r.tu_choi) msk = taoMsk(); nut.disabled = false; nut.textContent = 'Gửi lại'; return loi(r.loi); }
+    bao('Đã gửi ghé thăm ✅' + (r.len_don ? ' · đơn: ' + r.len_don : '')); manGheTham(body);
+  };
+}
+/* Cửa hàng mới (tiềm năng) → tab CH_TiemNang của app cũ. */
+const CM_LOAI = ['Tạp hóa', 'Siêu thị mini', 'Thực phẩm / đồ khô', 'Quán ăn / nhà hàng', 'Khác'];
+const CM_KQ = ['Đồng ý lấy thử', 'Hẹn quay lại', 'Đang cân nhắc', 'Từ chối'];
+function manChMoi(body) {
+  const msk = taoMsk(), chon = (id, ds) => `<select class="o" id="${id}"><option value="">— chọn —</option>${ds.map((x) => `<option>${esc(x)}</option>`).join('')}</select>`;
+  body.innerHTML = `<h2 class="t">Cửa hàng mới</h2><div class="panel">
+    <label>Tên cửa hàng *</label><input class="o" id="cmten"><label>Loại *</label>${chon('cmloai', CM_LOAI)}<label>Chủ / SĐT</label><input class="o" id="cmchu">
+    <label>Ảnh mặt tiền *</label><input type="file" id="cmanh" accept="image/*" capture="environment">
+    <label>Kết quả chào *</label>${chon('cmkq', CM_KQ)}<label>Ghi chú</label><textarea class="o" id="cmgc" rows="2"></textarea>
+    <div class="loi" id="cml"></div><button class="btn p" id="cmok">Lưu cửa hàng</button></div>`;
+  $('#cmok').onclick = async () => {
+    const loi = (t) => ($('#cml').textContent = t), nut = $('#cmok'), v = (id) => $('#' + id).value.trim(), f = $('#cmanh').files[0];
+    const d = { msk, ten: v('cmten'), loai_ch: v('cmloai'), chu: v('cmchu'), ket_qua: v('cmkq'), ghi_chu: v('cmgc') };
+    if (d.ten.length < 3) return loi('Nhập tên cửa hàng.'); if (!d.loai_ch) return loi('Chọn loại cửa hàng.'); if (!f) return loi('Chụp ảnh mặt tiền trước.'); if (!d.ket_qua) return loi('Chọn kết quả chào.');
+    nut.disabled = true; loi('Đang lấy GPS (đứng tại cửa hàng)…');
+    const g = await layGPS((ss) => loi(`GPS ±${soVN(ss)} m…`));
+    if (g.loi) { nut.disabled = false; return loi(g.loi); }
+    Object.assign(d, { lat: g.lat, lng: g.lng, sai_so: g.sai_so, anh: await nhoAnh(f, 960, 400000) });
+    loi('Đang gửi…');
+    let r = await api('ch_moi_gui', d);
+    if (!r.ok && r.gan && r.gan.length && confirm(`Gần đây đã có: ${r.gan.join(', ')}.\nVẫn lưu cửa hàng mới?`)) r = await api('ch_moi_gui', Object.assign(d, { xac_nhan_gan: true }));
+    if (!r.ok) { nut.disabled = false; return loi(r.loi); }
+    bao('Đã lưu cửa hàng mới ✅'); if (nut.isConnected) manChMoi(body);
+  };
 }
 
 /* ---------- BẢN ĐỒ CỬA HÀNG ---------- */

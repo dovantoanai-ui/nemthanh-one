@@ -20,7 +20,7 @@ function xuLy_(p) {
   var nv = kiemToken_(p.token);
   if (!nv) return { ok: false, can_dang_nhap: true, loi: 'Phiên hết hạn, đăng nhập lại.' };
   // Chủ xem thay nhân viên (anh giao 15/12): chỉ XEM — chặn mọi thao tác ghi để không ghi nhầm dưới tên người khác
-  if (nv._xem_thay && /^(doi_pin|cc_cham|cc_ly_do|cc_duyet|tb_gui|tb_doc|tb_xn|bc_gui|bc_ky_gui|bc_gap|ghim_toa_do|vd_trang_thai|cc_gui_cu|nv_cu_bam|hd_anh|ghi|sua|xem_thay|dong_bo_ngay|menu_luu|viec_cu_sua|td_gui|viec_sua_nhieu)$|^dm_/.test(p.loai))
+  if (nv._xem_thay && /^(doi_pin|cc_cham|cc_ly_do|cc_duyet|tb_gui|tb_doc|tb_xn|bc_gui|bc_ky_gui|bc_gap|ghim_toa_do|vd_trang_thai|cc_gui_cu|nv_cu_bam|don_gui|don_len|gt_gui|ch_moi_gui|ch_note_ghi|hd_anh|ghi|sua|xem_thay|dong_bo_ngay|menu_luu|viec_cu_sua|td_gui|viec_sua_nhieu)$|^dm_/.test(p.loai))
     return { ok: false, loi: 'Đang xem thay nhân viên — chỉ xem, không ghi được. Bấm "Về tài khoản của tôi" để thao tác.' };
   if (p.loai === 'xem_thay') {
     if (nv.vai !== 'chu') return { ok: false, loi: 'Chỉ Chủ được xem thay nhân viên.' };
@@ -82,6 +82,12 @@ function xuLy_(p) {
     case 'vd_hom_nay': return vdHomNay_(nv, p);
     case 'cc_gui_cu': return String(p.ma || '').indexOf('CC') === 0 ? ccGuiCu_(String(p.ma)) : { ok: false, loi: 'Thiếu mã.' };
     case 'nv_cu': return nvCu_(nv);
+    case 'don_gui': return donGuiApp_(nv, p);
+    case 'don_len': return donLenNgay_(nv);
+    case 'gt_gui': return gtGui_(nv, p);
+    case 'ch_moi_gui': return chMoiGui_(nv, p);
+    case 'ch_note_doc': return chNoteDoc_(nv, p);
+    case 'ch_note_ghi': return chNoteGhi_(nv, p);
     case 'nv_cu_bam': return nvCuBam_(nv, p);
     case 'vd_trang_thai': return vdTrangThaiGhi_(nv, p);
     case 'ds_thanh_hoa': if (!coQuyenPB_(nv, 'dieu-hanh')) return { ok: false, loi: 'Không có quyền.' }; return dsThanhHoa_(p.thang);

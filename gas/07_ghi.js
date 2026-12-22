@@ -64,8 +64,8 @@ var GHI = {
 
   // ===== KINH DOANH =====
   don_dat_one: { so: 'NT2', tab: 'don_dat_one', pb: ['kinh-doanh'], vai: ['chu', 'ql', 'nv'], tienTo: 'DD',
-    cot: ['ma', 'tao_luc', 'nguoi_tao', 'ngay_giao', 'cua_hang', 'san_pham', 'so_luong', 'ghi_chu', 'trang_thai', 'sua_luc', 'sua_boi'],
-    nhap: { ngay_giao: 'ngay', cua_hang: 'ch', ghi_chu: 'chu?' }, dongSP: { so_luong: 'so' },
+    cot: ['ma', 'tao_luc', 'nguoi_tao', 'ngay_giao', 'cua_hang', 'san_pham', 'so_luong', 'ghi_chu', 'trang_thai', 'sua_luc', 'sua_boi', 'mo_moi'],
+    nhap: { ngay_giao: 'ngay', cua_hang: 'ch', ghi_chu: 'chu?' }, dongSP: { so_luong: 'so', mo_moi: 'chu?' },
     sua: { trang_thai: ['Mới', 'Đã giao', 'Hủy'], ghi_chu: 'chu?' }, suaPb: ['kinh-doanh', 'giao-van'], mac_dinh: { trang_thai: 'Mới' } },
   ghe_tham_one: { so: 'NT2', tab: 'ghe_tham_one', pb: ['kinh-doanh'], vai: ['chu', 'ql', 'nv'], tienTo: 'GT',
     cot: ['ma', 'tao_luc', 'nguoi_tao', 'ngay', 'cua_hang', 'ket_qua', 'ton_ke', 'ghi_chu'],
@@ -258,6 +258,7 @@ function ghiMoi0_(nv, p) {
       return g.cot.map(function (k) { return y[k] == null ? '' : String(y[k]); }); });
     var r = sh.getLastRow() + 1;
     sh.getRange(r, 1, bang.length, g.cot.length).setNumberFormat('@').setValues(bang);
+    if (p.bang === 'don_dat_one') PropertiesService.getScriptProperties().setProperty('ONE_DON_GUI|' + o.ma, String(Date.now())); // chờ gửi về kho (29_sale_cu.js)
     if (g.dongSP) o.chi_tiet = cacDong;
     c.put('trung|' + kt, '1', 60);
     demMoi_(g.so + '.' + g.tab);
