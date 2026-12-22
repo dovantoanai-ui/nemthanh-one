@@ -74,6 +74,7 @@ function ghimToaDo_(nv, p) {
     var sh = tabMoi_('NT1', 'toa_do_ch_one'); if (sh.getLastRow() === 0) { sh.appendRow(['cua_hang_id', 'cua_hang', 'toa_do', 'sai_so_m', 'nguoi_ghim', 'luc']); sh.getRange(1, 1, sh.getMaxRows(), 6).setNumberFormat('@'); }
     sh.appendRow([ch.id, ch.sieu_thi, lat.toFixed(6) + ',' + lng.toFixed(6), ss, nv.ten_goi || nv.ten, bayGio_()]);
     demMoi_('NT1.toa_do_ch_one');
-    return { ok: true, toa_do: lat.toFixed(6) + ',' + lng.toFixed(6) };
   } finally { lock.releaseLock(); }
+  var td = lat.toFixed(6) + ',' + lng.toFixed(6);
+  return { ok: true, toa_do: td, loi_cu: vcGhimCu_(nv, ch.sieu_thi, td, p.link ? 'dan_link' : 'gps', ss) };
 }
