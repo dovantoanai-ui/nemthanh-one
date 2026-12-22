@@ -120,8 +120,18 @@ async function apiDem(loai, d, ve) {
 }
 function donDem() { Object.keys(localStorage).filter((x) => x.startsWith('one_dem|')).forEach((x) => localStorage.removeItem(x)); }
 function bao(t) { const b = $('#bao'); b.textContent = t; b.hidden = false; clearTimeout(bao._t); bao._t = setTimeout(() => (b.hidden = true), 3200); }
-function hop(html) { const h = $('#hop'); h.innerHTML = `<div class="k2">${html}</div>`; h.hidden = false; h.onclick = (e) => { if (e.target === h) dongHop(); }; }
-function dongHop() { $('#hop').hidden = true; $('#hop').innerHTML = ''; }
+/* Khóa trang nền khi mở hộp trên điện thoại (anh 22/12: màn nhập hóa đơn bị trôi). iPhone bỏ qua overflow:hidden nên phải ghim body. */
+let _nenY = null;
+function khoaNen(bat) {
+  const b = document.body.style;
+  if (bat && _nenY === null && innerWidth <= 760) { _nenY = window.scrollY; b.position = 'fixed'; b.top = -_nenY + 'px'; b.left = b.right = '0'; }
+  if (!bat && _nenY !== null) { const y = _nenY; _nenY = null; b.position = b.top = b.left = b.right = ''; window.scrollTo(0, y); }
+}
+// Bàn phím bật lên: hộp bám đúng phần màn hình còn nhìn thấy
+function khopHop() { const v = window.visualViewport, h = $('#hop'); if (!v || !h || h.hidden || v.scale > 1.01) return; h.style.top = v.offsetTop + 'px'; h.style.height = v.height + 'px'; h.style.setProperty('--cao', v.height + 'px'); }
+if (window.visualViewport) ['resize', 'scroll'].forEach((e) => window.visualViewport.addEventListener(e, khopHop));
+function hop(html) { khoaNen(true); const h = $('#hop'); h.innerHTML = `<div class="k2">${html}</div>`; h.hidden = false; h.onclick = (e) => { if (e.target === h) dongHop(); }; khopHop(); }
+function dongHop() { $('#hop').hidden = true; $('#hop').innerHTML = ''; khoaNen(false); }
 function thoat(hetHan) { if (!hetHan) chuongHuy(); S.chuongXong = S.chuongOn = false; const cn = $('#chuongnhac'); if (cn) cn.remove(); localStorage.removeItem('one_goc'); donDem(); localStorage.removeItem(K.tok); localStorage.removeItem(K.toi); S.tok = ''; S.toi = null; if (hetHan) bao('Phiên đã hết, mời đăng nhập lại.'); manDangNhap(); }
 
 /* ---------- ĐĂNG NHẬP ---------- */
