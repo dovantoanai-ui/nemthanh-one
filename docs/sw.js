@@ -8,8 +8,10 @@ self.addEventListener('push', (e) => {
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
+  const mo = e.notification.tag || '';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ws) => {
     const w = ws.find((x) => x.url.startsWith(self.registration.scope));
-    return w ? w.focus() : self.clients.openWindow('./');
+    if (w) { w.postMessage({ mo }); return w.focus(); }
+    return self.clients.openWindow('./?mo=' + encodeURIComponent(mo));
   }));
 });

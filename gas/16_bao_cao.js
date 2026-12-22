@@ -81,7 +81,8 @@ function bcGui_(nv, p) {
   } finally { lock.releaseLock(); }
   if (ng.id === nv.id && /^V:/.test(o.ma_viec)) // nhân viên phản hồi việc được giao → báo chuông người giao + Giám đốc (25_viec.js)
     viecBao_(nv, viecTim_(o.ma_viec.slice(2)), '💬 {ai} phản hồi việc', (nd || '') + (o.tep_ten ? ' (📎 ' + o.tep_ten + ')' : '') || '(file đính kèm)');
-  if (ng.id !== nv.id) tbThem_(nv.ten || nv.ten_goi, '💬 ' + (nv.ten || nv.ten_goi) + ' trả lời báo cáo của bạn', (o.ten_viec ? '[' + o.ten_viec + '] ' : '') + (nd || '(file đính kèm)'), 'nv', [ng.id], ng.ten || ng.ten_goi);
+  if (ng.id !== nv.id) tbThem_(nv.ten || nv.ten_goi, '💬 ' + (nv.ten || nv.ten_goi) + ' trả lời báo cáo của bạn', (o.ten_viec ? '[' + o.ten_viec + '] ' : '') + (nd || '(file đính kèm)'), 'nv', [ng.id], ng.ten || ng.ten_goi,
+    /^V:/.test(o.ma_viec) ? 'viec:' + o.ma_viec.slice(2) : /^N:/.test(o.ma_viec) ? 'bc:ngay:' + o.ma_viec.slice(2) : 'bc');
   return { ok: true, ma: ma, dong: bcGon_(o) };
 }
 function bcFolder_() {
@@ -179,6 +180,6 @@ function bcGap_(nv, p) {
     sh.appendRow(BC.COT.map(function (c) { return o[c] == null ? '' : o[c]; }));
     demMoi_('NT7.bao_cao_one');
   } finally { lock.releaseLock(); }
-  tbThem_(nv.ten || nv.ten_goi, '🆘 Cần hỗ trợ gấp — ' + (nv.ten || nv.ten_goi), nd + (tep ? '\n📎 ' + tep.ten : '') + '\n→ Mở Báo cáo để trả lời (mục "Hỗ trợ gấp gửi tôi").', 'nv', nhan.map(function (x) { return x.id; }), ten);
+  tbThem_(nv.ten || nv.ten_goi, '🆘 Cần hỗ trợ gấp — ' + (nv.ten || nv.ten_goi), nd + (tep ? '\n📎 ' + tep.ten : '') + '\n→ Mở Báo cáo để trả lời (mục "Hỗ trợ gấp gửi tôi").', 'nv', nhan.map(function (x) { return x.id; }), ten, 'bc');
   return { ok: true, ma: ma, ten_nhan: ten };
 }

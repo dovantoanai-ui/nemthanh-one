@@ -2,7 +2,7 @@
  * THÔNG BÁO (chuông) — anh giao 15/12/2026: quản lý (chu / ql) gửi cho cả công ty, 1 phòng ban, hoặc vài nhân viên.
  * NT7.thong_bao_one (tin) + NT7.thong_bao_doc_one (ai đã đọc). Chỉ thêm dòng.
  */
-var TB = { COT: ['ma', 'luc', 'nguoi_gui', 'tieu_de', 'noi_dung', 'pham_vi', 'gia_tri', 'ten_nhan'], COT_DOC: ['ma_tb', 'nv_id', 'luc'], NGAY_GIU: 45 };
+var TB = { COT: ['ma', 'luc', 'nguoi_gui', 'tieu_de', 'noi_dung', 'pham_vi', 'gia_tri', 'ten_nhan', 'lien'], COT_DOC: ['ma_tb', 'nv_id', 'luc'], NGAY_GIU: 45 };
 function tbChoToi_(r, nv) {
   if (r.pham_vi === 'all') return true;
   var gt = String(r.gia_tri || '').split(',');
@@ -10,16 +10,24 @@ function tbChoToi_(r, nv) {
   if (r.pham_vi === 'nv') return gt.indexOf(nv.id) >= 0;
   return false;
 }
+/** Tin cũ chưa có cột lien: dò việc theo tên trong [ ]. Trùng tên thì bỏ qua, không đoán. */
+function tbLien_(r, theoTen) {
+  if (r.lien) return r.lien;
+  if (/trả lời báo cáo của bạn|Cần hỗ trợ gấp/.test(r.tieu_de)) return 'bc';
+  var m = /mục Việc/.test(r.noi_dung) && String(r.tieu_de).match(/\[(.*)\]$/), v = m && theoTen()[m[1]];
+  return v && v !== 'trung' ? 'viec:' + v : '';
+}
 function tbDs_(nv) {
   var tu = ngayLui_(TB.NGAY_GIU), da = {};
   docBangSheet_('NT7', 'thong_bao_doc_one').forEach(function (r) { if (r.nv_id === nv.id) da[r.ma_tb] = 1; });
   var ds = docBangSheet_('NT7', 'thong_bao_one').filter(function (r) { return String(r.luc).slice(0, 10) >= tu && (tbChoToi_(r, nv) || r.nguoi_gui === (nv.ten_goi || nv.ten)); })
     .reverse().slice(0, 60);
   var xn = {}, xnCua = {}; tbXn_().forEach(function (r) { (xn[r.ma_tb] = xn[r.ma_tb] || []).push(r.ten); if (r.nv_id === nv.id) xnCua[r.ma_tb] = 1; });
-  var toi = nv.ten_goi || nv.ten;
+  var toi = nv.ten_goi || nv.ten, _tt = null;
+  var theoTen = function () { if (!_tt) { _tt = {}; docBang_('NT7', 'viec_one').concat(docBang_('NT7', 'viec')).forEach(function (v) { var k = String(v.viec || '').slice(0, 120); _tt[k] = _tt[k] ? 'trung' : v.ma; }); } return _tt; };
   ds = ds.map(function (r) {
     var cty = r.pham_vi !== 'nv', cuaToi = r.nguoi_gui === toi; // công ty = gửi cả công ty / phòng ban; cá nhân = gửi riêng (trả lời báo cáo, hỗ trợ gấp…)
-    return { ma: r.ma, luc: String(r.luc).replace('T', ' ').slice(0, 16), gui: r.nguoi_gui, td: r.tieu_de, nd: r.noi_dung, nhan: r.ten_nhan, muc: cty ? 'cty' : 'cn',
+    return { ma: r.ma, luc: String(r.luc).replace('T', ' ').slice(0, 16), gui: r.nguoi_gui, td: r.tieu_de, nd: r.noi_dung, nhan: r.ten_nhan, lien: tbLien_(r, theoTen), muc: cty ? 'cty' : 'cn',
       da_doc: !!da[r.ma] || cuaToi, da_xn: !!xnCua[r.ma] || cuaToi, cua_toi: cuaToi, xn: cuaToi || nv.vai === 'chu' ? (xn[r.ma] || []) : null };
   });
   // nhắc cá nhân có dấu ✓ Đã đọc (V-261218-07): khóa = nội dung nhắc (+ ngày nếu quá hạn) → đổi trạng thái / sang ngày mới với việc quá hạn thì hiện lại
@@ -41,13 +49,15 @@ function tbGui_(nv, p) {
   if (pv !== 'all' && !gt.length) return { ok: false, loi: 'Chưa chọn phòng ban / người nhận.' };
   return { ok: true, ma: tbThem_(nv.ten_goi || nv.ten, td, nd, pv, gt, ten), ten_nhan: ten };
 }
-function tbThem_(gui, td, nd, pv, gt, ten) {
+/** lien: bấm tin thì mở gì — 'viec:<mã>' | 'bc[:ngay|tuan|thang[:kỳ]]' | 'cham_cong' | 'ban_do' */
+function tbThem_(gui, td, nd, pv, gt, ten, lien) {
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
   try {
     var sh = tabMoi_('NT7', 'thong_bao_one');
     if (sh.getLastRow() === 0) { sh.appendRow(TB.COT); sh.getRange(1, 1, sh.getMaxRows(), TB.COT.length).setNumberFormat('@'); }
+    else if (sh.getLastColumn() < TB.COT.length) sh.getRange(1, TB.COT.length).setValue('lien');
     var ma = 'TB' + Utilities.formatDate(new Date(), ONE_TZ_(), 'yyMMddHHmmss') + Math.floor(Math.random() * 90 + 10);
-    sh.appendRow([ma, bayGio_(), gui, td, nd, pv, [].concat(gt || []).join(','), ten]);
+    sh.appendRow([ma, bayGio_(), gui, td, nd, pv, [].concat(gt || []).join(','), ten, lien || '']);
     return ma;
   } finally { lock.releaseLock(); }
 }
@@ -72,13 +82,13 @@ function tbCaNhan_(nv) {
   try {
     if (phaiCham_(nv)) {
       var cg = ccCongNguoi_(nv, nay.slice(0, 7), ccNguon_()), hn = cg.ngays.filter(function (c) { return c.ngay === nay; })[0];
-      if (hn && hn.thu !== 0 && !hn.vao && gio > VH.VAO) ds.push({ loai: 'cc', can: true, td: '⏰ Hôm nay chưa chấm VÀO ca', nd: 'Chấm ở mục Chấm công & bảng công. Quên / có lý do thì gửi lý do để quản lý duyệt.' });
-      if (hn && hn.muon) ds.push({ loai: 'muon', can: false, td: '🕘 Hôm nay đi muộn (vào ' + hn.vao + ')', nd: 'Giờ chuẩn ' + VH.VAO + '.' });
+      if (hn && hn.thu !== 0 && !hn.vao && gio > VH.VAO) ds.push({ loai: 'cc', lien: 'cham_cong', can: true, td: '⏰ Hôm nay chưa chấm VÀO ca', nd: 'Chấm ở mục Chấm công & bảng công. Quên / có lý do thì gửi lý do để quản lý duyệt.' });
+      if (hn && hn.muon) ds.push({ loai: 'muon', lien: 'cham_cong', can: false, td: '🕘 Hôm nay đi muộn (vào ' + hn.vao + ')', nd: 'Giờ chuẩn ' + VH.VAO + '.' });
       cg.ngays.filter(function (c) { return c.ngay < nay && (c.thieu_ra || c.vang || c.thieu_vao) && !c.ly_do; }).slice(-5).forEach(function (c) {
-        ds.push({ loai: 'cc', can: true, td: '📋 Ngày ' + c.ngay.slice(8) + '/' + c.ngay.slice(5, 7) + ': ' + (c.vang ? 'không có chấm công' : c.thieu_ra ? 'thiếu kết ca' : 'thiếu vào ca'), nd: 'Chưa có lý do — gửi lý do ở mục Chấm công để không bị trừ công.' });
+        ds.push({ loai: 'cc', lien: 'cham_cong', can: true, td: '📋 Ngày ' + c.ngay.slice(8) + '/' + c.ngay.slice(5, 7) + ': ' + (c.vang ? 'không có chấm công' : c.thieu_ra ? 'thiếu kết ca' : 'thiếu vào ca'), nd: 'Chưa có lý do — gửi lý do ở mục Chấm công để không bị trừ công.' });
       });
-      if (cg.tong.muon) ds.push({ loai: 'muon', can: false, td: '🕘 Tháng này đi muộn ' + cg.tong.muon + ' lần', nd: cg.ngays.filter(function (c) { return c.muon; }).map(function (c) { return c.ngay.slice(8) + '/' + c.ngay.slice(5, 7) + ' (' + c.vao + ')'; }).join(', ') });
-      if (cg.tong.cho_duyet) ds.push({ loai: 'cc', can: false, td: '⏳ ' + cg.tong.cho_duyet + ' lý do chấm công đang chờ duyệt', nd: '' });
+      if (cg.tong.muon) ds.push({ loai: 'muon', lien: 'cham_cong', can: false, td: '🕘 Tháng này đi muộn ' + cg.tong.muon + ' lần', nd: cg.ngays.filter(function (c) { return c.muon; }).map(function (c) { return c.ngay.slice(8) + '/' + c.ngay.slice(5, 7) + ' (' + c.vao + ')'; }).join(', ') });
+      if (cg.tong.cho_duyet) ds.push({ loai: 'cc', lien: 'cham_cong', can: false, td: '⏳ ' + cg.tong.cho_duyet + ' lý do chấm công đang chờ duyệt', nd: '' });
     }
   } catch (e) {}
   var tdM = {}, tdNow = new Date(); try { tdM = tdTheoViec_(); } catch (e) {}
@@ -86,20 +96,20 @@ function tbCaNhan_(nv) {
     if (/huy/.test(bo_dau_(r.trang_thai)) || bcLaXong_(r.trang_thai)) return;
     var ky = r.bao_cao ? tdKy_(r, tdM[r.ma], tdNow) : null; // báo tiến độ (V-261217-03): chỉ nhắc, không phạt
     if (ky && ky.qua_han && !khopNguoi_(r.nguoi_nhan, nv) && (r.nguoi_tao === (nv.ten_goi || nv.ten) || khopNguoi_(r.nguoi_tao, nv)))
-      ds.push({ loai: 'viec', can: false, td: '⚠️ ' + (r.nguoi_nhan || '—') + ' chưa báo tiến độ: ' + r.viec, nd: 'Việc báo ' + (ky.kieu === 'ngay' ? 'hằng ngày — hạn 21:00 hôm nay' : 'hằng tuần — hạn 21:00 thứ Bảy') + '. Xem ở mục Việc → Tôi giao.' });
+      ds.push({ loai: 'viec', lien: 'viec:' + r.ma, can: false, td: '⚠️ ' + (r.nguoi_nhan || '—') + ' chưa báo tiến độ: ' + r.viec, nd: 'Việc báo ' + (ky.kieu === 'ngay' ? 'hằng ngày — hạn 21:00 hôm nay' : 'hằng tuần — hạn 21:00 thứ Bảy') + '. Xem ở mục Việc → Tôi giao.' });
     if (ky && ky.nhac && khopNguoi_(r.nguoi_nhan, nv))
-      ds.push({ loai: 'viec', can: true, tre: ky.qua_han, td: '📅 Chưa báo tiến độ ' + (ky.kieu === 'ngay' ? 'hôm nay' : 'tuần này') + ': ' + r.viec, nd: 'Hạn ' + (ky.kieu === 'ngay' ? '21:00 hôm nay' : '21:00 thứ Bảy') + '. Bấm Cập nhật tiến độ ở mục Việc.' });
+      ds.push({ loai: 'viec', lien: 'viec:' + r.ma, can: true, tre: ky.qua_han, td: '📅 Chưa báo tiến độ ' + (ky.kieu === 'ngay' ? 'hôm nay' : 'tuần này') + ': ' + r.viec, nd: 'Hạn ' + (ky.kieu === 'ngay' ? '21:00 hôm nay' : '21:00 thứ Bảy') + '. Bấm Cập nhật tiến độ ở mục Việc.' });
     if (/cho duyet/.test(bo_dau_(r.trang_thai))) { // NV đã báo xong → nhắc người giao xác nhận
       if ((r.nguoi_tao === (nv.ten_goi || nv.ten) || khopNguoi_(r.nguoi_tao, nv)))
-        ds.push({ loai: 'viec', can: true, td: '✅ Chờ xác nhận hoàn thành: ' + r.viec, nd: (r.nguoi_nhan || '—') + ' đã báo xong. Bấm Xác nhận hoàn thành / Làm lại ở mục Việc.' });
+        ds.push({ loai: 'viec', lien: 'viec:' + r.ma, can: true, td: '✅ Chờ xác nhận hoàn thành: ' + r.viec, nd: (r.nguoi_nhan || '—') + ' đã báo xong. Bấm Xác nhận hoàn thành / Làm lại ở mục Việc.' });
       return;
     }
     if (!khopNguoi_(r.nguoi_nhan, nv)) return;
     var han = ngayISO_(r.han), tre = han && han < nay, cho = /cho nhan/.test(bo_dau_(r.trang_thai));
-    ds.push({ loai: 'viec', can: true, td: (tre ? '🔴 Quá hạn: ' : cho ? '🆕 Việc mới chờ nhận: ' : '📌 Chưa xác nhận hoàn thành: ') + r.viec,
+    ds.push({ loai: 'viec', lien: 'viec:' + r.ma, can: true, td: (tre ? '🔴 Quá hạn: ' : cho ? '🆕 Việc mới chờ nhận: ' : '📌 Chưa xác nhận hoàn thành: ') + r.viec,
       nd: 'Giao bởi ' + (r.nguoi_tao || '—') + (han ? ' · hạn ' + han.slice(8) + '/' + han.slice(5, 7) : '') + ' · trạng thái: ' + (r.trang_thai || '—') + '. Bấm Nhận việc / Báo xong ở mục Việc.' + klNhac_(r, nv), tre: tre });
   });
-  try { bckChuaNop_(nv).forEach(function (x) { ds.push({ loai: 'bc', can: true, tre: !x.hom_nay, td: (x.hom_nay ? '📝 Hôm nay hạn nộp ' : '🔴 Chưa nộp ') + (x.kieu === 'tuan' ? 'báo cáo tuần ' + x.ky.slice(5) : 'báo cáo tháng ' + x.ky.slice(5) + '/' + x.ky.slice(0, 4)), nd: 'Hạn ' + x.han.slice(8) + '/' + x.han.slice(5, 7) + '. Nộp ở mục Báo cáo → ' + (x.kieu === 'tuan' ? 'Tuần' : 'Tháng') + '.' }); }); } catch (e) {}
+  try { bckChuaNop_(nv).forEach(function (x) { ds.push({ loai: 'bc', lien: 'bc:' + x.kieu + ':' + x.ky, can: true, tre: !x.hom_nay, td: (x.hom_nay ? '📝 Hôm nay hạn nộp ' : '🔴 Chưa nộp ') + (x.kieu === 'tuan' ? 'báo cáo tuần ' + x.ky.slice(5) : 'báo cáo tháng ' + x.ky.slice(5) + '/' + x.ky.slice(0, 4)), nd: 'Hạn ' + x.han.slice(8) + '/' + x.han.slice(5, 7) + '. Nộp ở mục Báo cáo → ' + (x.kieu === 'tuan' ? 'Tuần' : 'Tháng') + '.' }); }); } catch (e) {}
   ds.sort(function (a, b) { return (b.can - a.can) || ((b.tre ? 1 : 0) - (a.tre ? 1 : 0)); });
   demGhi_(k, ds, 600);
   return ds;

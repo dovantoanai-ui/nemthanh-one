@@ -78,7 +78,7 @@ function viecBao_(nv, vg, td, nd) {
     var ten = nv.ten_goi || nv.ten, nhan = docBang_('NT1', 'nhan_vien').filter(function (x) { return x.id !== nv.id && x.trang_thai !== 'nghi' && (x.vai === 'chu' || khopNguoi_(vg.nguoi_tao, x)); });
     if (!nhan.length) return;
     tbThem_(ten, td.replace('{ai}', ten) + ' [' + String(vg.viec || '').slice(0, 120) + ']', (nd ? String(nd).slice(0, 600) + '\n' : '') + 'Giao bởi ' + (vg.nguoi_tao || '—') + ' → Xem ở mục Việc.',
-      'nv', nhan.map(function (x) { return x.id; }), nhan.map(function (x) { return x.ten_goi || x.ten; }).join(', '));
+      'nv', nhan.map(function (x) { return x.id; }), nhan.map(function (x) { return x.ten_goi || x.ten; }).join(', '), 'viec:' + vg.ma);
   } catch (e) {}
 }
 /** Sau khi người nhận đổi trạng thái việc (One hoặc hệ cũ). */

@@ -132,7 +132,7 @@ function khopHop() { const v = window.visualViewport, h = $('#hop'); if (!v || !
 if (window.visualViewport) ['resize', 'scroll'].forEach((e) => window.visualViewport.addEventListener(e, khopHop));
 function hop(html) { khoaNen(true); const h = $('#hop'); h.innerHTML = `<div class="k2">${html}</div>`; h.hidden = false; h.onclick = (e) => { if (e.target === h) dongHop(); }; khopHop(); }
 function dongHop() { $('#hop').hidden = true; $('#hop').innerHTML = ''; khoaNen(false); }
-function thoat(hetHan) { if (!hetHan) chuongHuy(); S.chuongXong = S.chuongOn = false; const cn = $('#chuongnhac'); if (cn) cn.remove(); localStorage.removeItem('one_goc'); donDem(); localStorage.removeItem(K.tok); localStorage.removeItem(K.toi); S.tok = ''; S.toi = null; if (hetHan) bao('Phiên đã hết, mời đăng nhập lại.'); manDangNhap(); }
+function thoat(hetHan) { if (!hetHan) chuongHuy(); S.chuongXong = S.chuongOn = false; const cn = $('#chuongnhac'); if (cn) cn.remove(); localStorage.removeItem('one_goc'); if (!hetHan) localStorage.removeItem('one_man'); donDem(); localStorage.removeItem(K.tok); localStorage.removeItem(K.toi); S.tok = ''; S.toi = null; if (hetHan) bao('Phiên đã hết, mời đăng nhập lại.'); manDangNhap(); }
 
 /* ---------- ĐĂNG NHẬP ---------- */
 async function manDangNhap(khoiTao) {
@@ -234,10 +234,46 @@ function veCong() {
   const cua = S.pb.filter((p) => p.trang_thai !== 'dong' && S.toi.phong_ban.includes(p.id));
   taiNgam(cua);
   api('viec_moi').then((r) => { if (!r.ok) return; S.viecMoi = r.so; document.querySelectorAll('.vmoi').forEach((x) => { x.textContent = r.so || ''; x.hidden = !r.so; }); document.querySelectorAll('.vmoi-p').forEach((x) => (x.hidden = !r.so)); });
-  if (cua.length === 1 && S.toi.vai !== 'chu') return moPB(cua[0].id);
-  manCong(cua);
+  const nho = S.daMo ? null : docNhoMan(cua); S.daMo = true;
+  if (cua.length === 1 && S.toi.vai !== 'chu') moPB(cua[0].id, nho && nho.nhan);
+  else if (nho) moPB(nho.pb, nho.nhan);
+  else manCong(cua);
+  if (S.mo) { const m = S.mo; S.mo = ''; moTuChuong(m); }
+}
+/* Nhớ màn đang xem (anh 22/12): điện thoại tự tải lại app trong 30 phút thì mở lại đúng màn, không về Tổng quan */
+function nhoMan(o) { try { const c = o || JSON.parse(localStorage.getItem('one_man') || 'null'); if (c) localStorage.setItem('one_man', JSON.stringify(Object.assign(c, { luc: Date.now() }))); } catch (e) {} }
+function docNhoMan(cua) {
+  try { const c = JSON.parse(localStorage.getItem('one_man') || 'null'); return c && c.nv === S.toi.id && Date.now() - c.luc < 1800000 && cua.some((p) => p.id === c.pb) ? c : null; } catch (e) { return null; }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') nhoMan(); });
+/* Mở 1 mục từ bất kỳ đâu; phòng đang đứng không có mục đó thì sang phòng có */
+function diMan(k) {
+  const i = $('#body') && S.menuDang ? S.menuDang.menu.findIndex((m) => m[1] === k) : -1;
+  if (i >= 0) return chonMan(S.menuDang.menu, i);
+  const co = (id) => (MENU[id] || []).find((m) => m[1] === k && (!m[3] || S.toi.vai === 'chu'));
+  const p = S.pb.find((x) => x.trang_thai !== 'dong' && S.toi.phong_ban.includes(x.id) && co(x.id));
+  if (!p) return bao('Phòng của anh/chị không có mục này.');
+  moPB(p.id, co(p.id)[0]);
+}
+/* Mở thẳng 1 việc từ thông báo / báo cáo (anh 22/12) */
+function moViec(ma) { VIEC_S.loc = { ten: 'Việc đang mở', ma, f: (d) => d.ma === ma }; VIEC_S.tab = 'loc'; diMan('viec_toi'); }
+function moLien(l) {
+  const [k, a, b] = String(l || '').split(':'); if (!k) return;
+  dongHop();
+  if (k === 'viec') return moViec(l.slice(5));
+  if (k === 'bc') { BC_S.nv = ''; BC_S.xem = 'mot'; BC_S.loai = a || 'ngay'; if (a === 'tuan' && b) BC_S.kyT = b; if (a === 'thang' && b) BC_S.kyM = b; if (BC_S.loai === 'ngay') BC_S.ngay = b || homNay(); }
+  diMan(k);
+}
+/* Chạm thông báo ngoài màn hình điện thoại: sw.js gửi mã v-<việc> / t-<tin> / d-<đơn> */
+async function moTuChuong(tag) {
+  if (!S.tok || !S.toi || !S.pb.length) { S.mo = tag; return; }
+  const ma = String(tag).slice(2);
+  if (/^v-/.test(tag)) return moLien('viec:' + ma);
+  if (/^d-/.test(tag)) return moLien('van_don');
+  if (/^t-/.test(tag)) { await taiTB(true); const x = TB_S.ds.find((y) => y.ma === ma); moTB(x ? x.muc : 'cn'); }
 }
 function manCong(cua) {
+  localStorage.removeItem('one_man');
   const gio = new Date().getHours();
   const chao = gio < 11 ? 'Chào buổi sáng' : gio < 14 ? 'Chào buổi trưa' : gio < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
   $('#app').innerHTML = `<div class="pt"><div class="hd"><div class="row"><div class="logo"><i>NT</i>NemThanh One</div><span class="sp"></span>
@@ -294,7 +330,7 @@ function taiNgam(cua) {
 const vaiTen = (v) => ({ chu: 'Chủ', ql: 'Quản lý', nv: 'Nhân viên' }[v] || 'Nhân viên');
 
 /* ---------- KHUNG PHÒNG BAN ---------- */
-function moPB(id) {
+function moPB(id, nhan) {
   S.dang = id; S.man = 0;
   const p = S.pb.find((x) => x.id === id) || { ten: id };
   const goc = (MENU[id] || []).filter((m) => !m[3] || S.toi.vai === 'chu' || m[4] === 'moi_nguoi'); // m[4] 'moi_nguoi': mục nhập mới mở cho mọi vai (Kiểm tồn, V-261219-07)
@@ -320,21 +356,15 @@ function moPB(id) {
       <div class="tabsx" hidden>${menu.slice(chinh.length).map((m, j) => nutM(m, j + chinh.length)).join('')}<button class="xepm" onclick="xepMenu()">⚙ Sắp xếp menu</button></div>
       <div class="body" id="body"></div></div></div>${nutNhanh()}`;
   veNhacAnh(); taiThieuAnh();
-  document.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => chonMan(menu, Number(b.dataset.i))));
-  chonMan(menu, 0);
+  document.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => { if (VIEC_S.loc && VIEC_S.loc.ma) VIEC_S.loc = null; chonMan(menu, Number(b.dataset.i)); }));
+  chonMan(menu, nhan ? Math.max(0, menu.findIndex((m) => m[0] === nhan)) : 0);
 }
 /* Nút nổi góc phải (anh 22/12, V-261222-01): nhập Hóa đơn + Kiểm tồn từ màn nào cũng được — người phòng kinh doanh / giao vận + chủ */
 function nutNhanh() {
   const ql = S.toi.vai === 'chu' || S.toi.vai === 'ql', ban = S.toi.vai === 'chu' || (S.toi.phong_ban || []).some((x) => x === 'kinh-doanh' || x === 'giao-van');
   if (!ql && !ban) return '';
   // 2 nút riêng luôn hiện (anh 22/12: "tách 2 nút riêng, không cho vào chung")
-  return `<div class="fab" id="fab">${ql ? `<button type="button" onclick="moFormGhi('viec_one')">📝 Giao việc</button>` : ''}${ban ? `<button type="button" onclick="vaoLenDon()">🛒 Lên đơn</button><button type="button" onclick="vaoHoaDon()">🧾 Hóa đơn<b id="fabta" class="fabso" hidden></b></button><button type="button" onclick="moFormGhi('kiem_ton_one')">📦 Kiểm tồn</button>` : ''}</div>`;
-}
-/* Nút nổi Lên đơn (anh 22/12): đang ở phòng không có mục này thì sang Kinh doanh / Giao vận */
-function vaoLenDon() {
-  const vt = () => ((S.menuDang || {}).menu || []).findIndex((m) => m[1] === 'len_don');
-  if (vt() < 0) moPB(S.toi.vai === 'chu' ? 'kinh-doanh' : S.toi.phong_ban.find((x) => x === 'kinh-doanh' || x === 'giao-van'));
-  if (vt() >= 0) chonMan(S.menuDang.menu, vt());
+  return `<div class="fab" id="fab">${ql ? `<button type="button" onclick="moFormGhi('viec_one')">📝 Giao việc</button>` : ''}${ban ? `<button type="button" onclick="diMan('len_don')">🛒 Lên đơn</button><button type="button" onclick="vaoHoaDon()">🧾 Hóa đơn<b id="fabta" class="fabso" hidden></b></button><button type="button" onclick="moFormGhi('kiem_ton_one')">📦 Kiểm tồn</button>` : ''}</div>`;
 }
 /* Vào chức năng hóa đơn: còn phiếu thiếu ảnh thì nhắc trước rồi mới tới form (V-261222-04). */
 async function vaoHoaDon() {
@@ -377,6 +407,7 @@ function chonMan(menu, i) {
   const th = document.querySelector('.tabs .them'); if (th) { th.classList.toggle('on', i >= S.nChinh); th.textContent = 'Thêm ▾'; }
   const tx = document.querySelector('.tabsx'); if (tx) tx.hidden = true;
   const sx = document.querySelector('.side .sx'); if (sx && i >= S.nChinh) { sx.hidden = false; }
+  nhoMan({ nv: S.toi.id, pb: S.dang, nhan: menu[i][0] });
   // Khung mới mỗi lần đổi mục: màn trước tải chậm không ghi đè lên màn vừa mở
   const m = menu[i], cu = $('#body'), body = cu.cloneNode(false); cu.replaceWith(body);
   body.innerHTML = '<div class="tai">Đang tải…</div>';
@@ -1006,7 +1037,7 @@ async function manViecToi(body) {
   const giaoDuoc = FORM.viec_one.ai.includes(S.toi.vai);
   body.innerHTML = `<div class="loc" style="margin-top:0"><h2 class="t" style="margin:0">Việc</h2><span class="sp"></span>${giaoDuoc ? '<button class="btn nho" id="vkhac">Xem dạng bảng / Kanban…</button><button class="btn o" id="vgiao">+ Giao việc</button>' : ''}</div><div id="vtab" class="xem" style="margin:8px 0;flex-wrap:wrap"></div><div id="ds"><div class="tai">Đang tải…</div></div>`;
   if (giaoDuoc) { $('#vgiao').onclick = () => moFormGhi('viec_one', null, null, () => manViecToi(body)); $('#vkhac').onclick = () => manNhap(body, 'Việc', 'viec', 'viec_one'); }
-  await apiDem('viec_trang', {}, (r, cu) => { if ($('#ds')) veViec(body, r, cu); });
+  await apiDem('viec_trang', {}, (r, cu) => { if ($('#body') === body && $('#ds')) veViec(body, r, cu); });
 }
 function veViec(body, r, cu) {
   const ds = $('#ds');
@@ -1025,6 +1056,10 @@ function veViec(body, r, cu) {
   const mo = ds1.filter((d) => !daDong(d.trang_thai)).sort((a, b) => choToi(b) - choToi(a) || String(a.han || '9').localeCompare(String(b.han || '9')));
   const dong = ds1.filter((d) => daDong(d.trang_thai)).slice(0, 15);
   const the = (d) => theViec(d, nay);
+  if (VIEC_S.tab === 'loc' && VIEC_S.loc.ma) { // mở từ thông báo / báo cáo: hiện luôn thẻ có nút thao tác
+    ds.innerHTML = ds1.length ? (cu ? '<p class="mut">đang cập nhật…</p>' : '') + ds1.map(the).join('') : cu ? '<div class="tai">Đang tải việc…</div>' : '<div class="panel trong">Không thấy việc này: có thể đã đóng lâu, hoặc không phải việc giao cho / giao bởi anh/chị.</div>';
+    return ganTheViec(ds, r, body);
+  }
   ds.innerHTML = `${cu ? '<p class="mut">đang cập nhật…</p>' : ''}<div id="vchon"></div>${mo.length ? bangViec(mo, nay) : '<div class="panel trong">Không có việc đang mở.</div>'}${dong.length ? `<h3 class="t">Đã đóng gần đây</h3>${bangViec(dong, nay)}` : ''}`;
   ganTheViec(ds, r, body);
   ganBang(ds, r, body);
@@ -2144,7 +2179,7 @@ function veBC(body, r, cu) {
       + (v.nguon === 'One' && !v.xong && !/Chờ nhận|Chờ duyệt/.test(v.tt) ? `<button class="btn nho p" data-tt="Chờ duyệt" data-v="${esc(v.ma)}">Báo xong</button>` : '');
     if (r.la_toi && v.k[0] === 'S') nut = `<label class="mut"><input type="checkbox" data-sn="${esc(v.ma)}" ${v.xong ? 'checked' : ''}> Xong</label>`;
     return `<div class="panel bcv ${v.xong ? 'xong' : v.tre ? 'tre' : ''}"><div class="loc" style="margin:0 0 4px"><span class="st s4">${esc(v.loai)}</span><span class="sp"></span><span class="st ${v.xong ? 's1' : v.tre ? 's3' : 's2'}">${esc(v.tt || '')}${v.tre ? ' · trễ hạn' : ''}</span></div>
-      <b>${v.xong ? '✓ ' : ''}${esc(v.ten)}</b>${v.gap ? ' <b style="color:#d64545">GẤP</b>' : ''}<p class="mut">${v.giao_boi ? 'Giao bởi ' + esc(v.giao_boi) : ''}${v.han ? ' · hạn ' + esc(ddmmJ(v.han)) : ''}${v.nguon === 'hệ cũ' ? ' · việc hệ cũ (đổi trạng thái ở app cũ)' : ''}</p>${v.ghi_chu ? `<p>${esc(v.ghi_chu)}</p>` : ''}
+      <b>${v.xong ? '✓ ' : ''}${v.k[0] === 'V' ? `<a href="#" data-mv="${esc(v.ma)}">${esc(v.ten)} →</a>` : esc(v.ten)}</b>${v.gap ? ' <b style="color:#d64545">GẤP</b>' : ''}<p class="mut">${v.giao_boi ? 'Giao bởi ' + esc(v.giao_boi) : ''}${v.han ? ' · hạn ' + esc(ddmmJ(v.han)) : ''}${v.nguon === 'hệ cũ' ? ' · việc hệ cũ (đổi trạng thái ở app cũ)' : ''}</p>${v.ghi_chu ? `<p>${esc(v.ghi_chu)}</p>` : ''}
       ${nut ? `<div class="hang" style="justify-content:flex-start">${nut}</div>` : ''}${v.tl.map(bcTL).join('')}${bcO(v.k + '|' + v.ten)}</div>`;
   };
   const daNop = r.bc_ngay.length > 0;
@@ -2162,6 +2197,7 @@ function veBC(body, r, cu) {
         <div class="hang" style="justify-content:flex-start"><label class="btn nho">📎 Đính kèm<input type="file" id="bctep" hidden></label><span class="mut" id="bctepn"></span><span class="sp"></span><button class="btn p" id="bcnop">${daNop ? 'Nộp bổ sung' : 'Nộp báo cáo'}</button></div></div>` : (r.bc_ngay.length ? '' : '<p class="mut">Chưa nộp.</p>')}
       ${!r.la_toi && r.ql ? bcO('N:' + r.ngay + '|Báo cáo ngày ' + ddmmJ(r.ngay)) : ''}</div>`;
   const veLai = () => { donDemBC(); manBC(body); };
+  body.querySelectorAll('[data-mv]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); moViec(a.dataset.mv); }));
   $('#bcngay').onchange = (e) => { BC_S.ngay = e.target.value; manBC(body); };
   if ($('#bctong')) $('#bctong').onclick = () => { BC_S.xem = 'tong'; manBC(body); };
   if ($('#bctoi')) $('#bctoi').onclick = () => { BC_S.nv = ''; manBC(body); };
@@ -2243,11 +2279,12 @@ function moTB(muc) {
 function veTB() {
   const cn = TB_S.cn || [], tinCN = TB_S.ds.filter((x) => x.muc === 'cn'), cty = TB_S.ds.filter((x) => x.muc === 'cty');
   const soCN = cn.filter((x) => x.can && !x.da_doc).length + tinCN.filter((x) => !x.da_doc).length, soCT = cty.filter((x) => !x.da_xn).length;
-  const tin = (x) => `<div class="tbi ${(x.muc === 'cty' ? x.da_xn : x.da_doc) ? '' : 'moi'}"><b>${esc(x.td)}</b><p>${esc(x.nd).replace(/\n/g, '<br>')}</p><span class="mut">${esc(x.gui)} → ${esc(x.nhan)} · ${esc(x.luc.slice(11))} ${esc(ddmmJ(x.luc.slice(0, 10)))}</span>
+  const lien = (x) => (x.lien ? ` data-lien="${esc(x.lien)}"` : ''), nutL = (x) => (x.lien ? `<span class="tbmo">${/^viec:/.test(x.lien) ? 'Mở việc' : 'Mở xem'} →</span>` : '');
+  const tin = (x) => `<div${lien(x)} class="tbi ${(x.muc === 'cty' ? x.da_xn : x.da_doc) ? '' : 'moi'}"><b>${esc(x.td)}</b><p>${esc(x.nd).replace(/\n/g, '<br>')}</p><span class="mut">${esc(x.gui)} → ${esc(x.nhan)} · ${esc(x.luc.slice(11))} ${esc(ddmmJ(x.luc.slice(0, 10)))}</span>${nutL(x)}
     ${x.muc === 'cty' ? (x.cua_toi ? '' : x.da_xn ? '<div class="tbxn ok">✓ Đã xác nhận</div>' : `<div><button class="btn nho p" data-xn="${esc(x.ma)}">✓ Xác nhận đã nhận</button></div>`) : ''}
     ${x.xn ? `<div class="mut">Đã xác nhận ${x.xn.length}: ${esc(x.xn.join(', ') || '—')}</div>` : ''}</div>`;
   // ✓ Đã đọc từng mục nhắc (V-261218-07): đã tích thì xám đi, không đếm vào số đỏ; đổi trạng thái (hoặc việc quá hạn sang ngày mới) thì hiện lại
-  const canhBao = (x) => `<div class="tbi ${x.can && !x.da_doc ? 'moi' : ''}" ${x.da_doc ? 'style="opacity:.55"' : ''}><b>${esc(x.td)}</b>${x.nd ? `<p>${esc(x.nd)}</p>` : ''}${x.k ? (x.da_doc ? '<div class="mut">✓ Đã đọc</div>' : `<div><button class="btn nho" data-dd="${esc(x.k)}">✓ Đã đọc</button></div>`) : ''}</div>`;
+  const canhBao = (x) => `<div${lien(x)} class="tbi ${x.can && !x.da_doc ? 'moi' : ''}" ${x.da_doc ? 'style="opacity:.55"' : ''}><b>${esc(x.td)}</b>${x.nd ? `<p>${esc(x.nd)}</p>` : ''}${nutL(x)}${x.k ? (x.da_doc ? '<div class="mut">✓ Đã đọc</div>' : `<div><button class="btn nho" data-dd="${esc(x.k)}">✓ Đã đọc</button></div>`) : ''}</div>`;
   const conCN = cn.filter((x) => x.k && !x.da_doc);
   const than = TB_MUC === 'cn'
     ? (cn.length || tinCN.length ? (conCN.length > 1 ? '<p style="margin:0 0 6px"><button class="btn nho p" id="tbdochet">✓ Đánh dấu đã đọc hết</button></p>' : '') + cn.slice().sort((a, b) => (a.da_doc ? 1 : 0) - (b.da_doc ? 1 : 0)).map(canhBao).join('') + tinCN.map(tin).join('') : '<p class="mut">Không có gì cần làm. 👍</p>')
@@ -2257,6 +2294,7 @@ function veTB() {
     <p style="margin:8px 0 0"><button class="btn nho" id="tbchuong">📲 Bật thông báo trên máy này / kêu thử</button></p>
     <div style="max-height:62vh;overflow:auto;margin-top:6px">${than}</div>`);
   $('#tbchuong').onclick = chuongBat;
+  document.querySelectorAll('#hop [data-lien]').forEach((o) => (o.onclick = (e) => { if (!e.target.closest('button')) moLien(o.dataset.lien); }));
   document.querySelectorAll('.tbtab [data-muc]').forEach((b) => (b.onclick = () => { TB_MUC = b.dataset.muc; veTB(); }));
   document.querySelectorAll('[data-xn]').forEach((b) => (b.onclick = async () => {
     b.disabled = true; const r = await api('tb_xn', { ma: b.dataset.xn });
@@ -2489,4 +2527,6 @@ function ngayCongJ(d, n) { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.
 
 /* Khởi động app ĐẶT CUỐI FILE: mọi const/let (layGoc, TB_S…) đã khai báo xong rồi mới vẽ giao diện.
    Trước đây đặt giữa file → mở lại (vẽ ngay từ dữ liệu nhớ) bị lỗi 'Cannot access layGoc' → phải đăng nhập lại / treo "Đang mở" (V-261217). */
+try { const m = new URLSearchParams(location.search).get('mo'); if (m) { S.mo = m; history.replaceState(null, '', location.pathname); } } catch (e) {}
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.mo) moTuChuong(e.data.mo); });
 S.tok ? batDau() : manDangNhap();

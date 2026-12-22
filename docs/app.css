@@ -250,3 +250,4 @@ table.vb tr:hover td{background:#fafcfb}table.vb tr.vct>td{background:#f7f9f8;pa
 .hop{overscroll-behavior:contain;touch-action:none}.hop .k2{overscroll-behavior:contain;touch-action:pan-x pan-y}
 @media (max-width:760px){.hop{place-items:start center;padding:12px}.hop .k2{max-height:calc(var(--cao,100vh) - 24px)}}
 @media (max-width:760px){.fab{gap:6px}.fab button{padding:7px 12px;font-size:12.5px}}
+[data-lien]{cursor:pointer}.tbmo{display:block;color:#1f7a3f;font-weight:700;margin:4px 0}

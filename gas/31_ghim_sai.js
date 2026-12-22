@@ -53,7 +53,7 @@ function ghimSai_(nv, p) {
   if (ql) return { ok: true, ap_dung: true, toa_do: td, loi_cu: gsGuiCu_(nv, ch.sieu_thi, td, p.link ? 'link' : 'gps', lyDo) };
   try {
     var qls = docBang_('NT1', 'nhan_vien').filter(function (x) { return x.vai === 'ql' && x.trang_thai !== 'nghi' && (coQuyenPB_(x, 'kinh-doanh') || coQuyenPB_(x, 'giao-van')); });
-    if (qls.length) tbThem_(ten, '📍 Báo ghim sai: ' + ch.sieu_thi, 'Lệch ' + lech + ' m. Lý do: ' + lyDo + '\n→ Duyệt ở mục Bản đồ cửa hàng.', 'nv', qls.map(function (x) { return x.id; }), qls.map(vcTen_).join(', '));
+    if (qls.length) tbThem_(ten, '📍 Báo ghim sai: ' + ch.sieu_thi, 'Lệch ' + lech + ' m. Lý do: ' + lyDo + '\n→ Duyệt ở mục Bản đồ cửa hàng.', 'nv', qls.map(function (x) { return x.id; }), qls.map(vcTen_).join(', '), 'ban_do');
   } catch (e) {} // thông báo lỗi không làm mất lượt báo đã ghi
   return { ok: true, cho_duyet: true, lech: lech };
 }
