@@ -268,9 +268,10 @@ function moPB(id) {
 }
 /* Nút nổi góc phải (anh 22/12, V-261222-01): nhập Hóa đơn + Kiểm tồn từ màn nào cũng được — người phòng kinh doanh / giao vận + chủ */
 function nutNhanh() {
-  if (!(S.toi.vai === 'chu' || (S.toi.phong_ban || []).some((x) => x === 'kinh-doanh' || x === 'giao-van'))) return '';
+  const ql = S.toi.vai === 'chu' || S.toi.vai === 'ql', ban = S.toi.vai === 'chu' || (S.toi.phong_ban || []).some((x) => x === 'kinh-doanh' || x === 'giao-van');
+  if (!ql && !ban) return '';
   // 2 nút riêng luôn hiện (anh 22/12: "tách 2 nút riêng, không cho vào chung")
-  return `<div class="fab" id="fab"><button type="button" onclick="vaoHoaDon()">🧾 Hóa đơn<b id="fabta" class="fabso" hidden></b></button><button type="button" onclick="moFormGhi('kiem_ton_one')">📦 Kiểm tồn</button></div>`;
+  return `<div class="fab" id="fab">${ql ? `<button type="button" onclick="moFormGhi('viec_one')">📝 Giao việc</button>` : ''}${ban ? `<button type="button" onclick="vaoHoaDon()">🧾 Hóa đơn<b id="fabta" class="fabso" hidden></b></button><button type="button" onclick="moFormGhi('kiem_ton_one')">📦 Kiểm tồn</button>` : ''}</div>`;
 }
 /* Vào chức năng hóa đơn: còn phiếu thiếu ảnh thì nhắc trước rồi mới tới form (V-261222-04). */
 async function vaoHoaDon() {
@@ -417,7 +418,7 @@ function veTongQuan(body, ten, r, cu) {
 /* ---------- NHẬP LIỆU (ghi vào bảng riêng của One) ---------- */
 const FORM = {
   viec_one: { nut: '+ Giao việc', ai: ['chu', 'ql'],
-    them: [['viec', 'Việc cần làm', 'vb'], ['nguoi_nhan', 'Người nhận', 'nguoi_ct'], ['bo_phan', 'Phòng / bộ phận', 'pb?'], ['khoi', 'Khối', ['Sản xuất', 'Vận hành', 'Kinh doanh', 'Khác']], ['bat_dau', 'Bắt đầu', 'ngay?'], ['han', 'Hạn', 'ngay'], ['uu_tien', 'Ưu tiên', ['Thường', 'Gấp']], ['bao_cao', 'Báo cáo tiến độ', ['Không', 'Hằng ngày', 'Hằng tuần']], ['ghi_chu', 'Ghi chú', 'chu?'], ['tep', 'Đính kèm file', 'tep?']],
+    them: [['viec', 'Việc cần làm', 'vb'], ['nguoi_nhan', 'Người nhận (chọn được nhiều người)', 'nguoi_nhieu'], ['bo_phan', 'Phòng / bộ phận', 'pb?'], ['khoi', 'Khối', ['Sản xuất', 'Vận hành', 'Kinh doanh', 'Khác']], ['bat_dau', 'Bắt đầu', 'ngay?'], ['han', 'Hạn', 'ngay'], ['uu_tien', 'Ưu tiên', ['Thường', 'Gấp']], ['bao_cao', 'Báo cáo tiến độ', ['Không', 'Hằng ngày', 'Hằng tuần']], ['ghi_chu', 'Ghi chú', 'chu?'], ['tep', 'Đính kèm file', 'tep?']],
     sua: [['trang_thai', 'Trạng thái', ['Chờ nhận', 'Đang làm', 'Xin gia hạn', 'Hoàn thành', 'Đã hủy']], ['bat_dau', 'Bắt đầu', 'ngay?'], ['han', 'Hạn', 'ngay'], ['nguoi_nhan', 'Người nhận', 'nguoi'], ['ghi_chu', 'Ghi chú', 'chu?']] },
   phieu_kho_one: { nut: '+ Phiếu kho', ai: ['chu', 'ql', 'nv'],
     them: [['kho', 'Kho', ['Hà Nội', 'Thanh Hóa']], ['ngay', 'Ngày', 'ngay'], ['loai', 'Loại', ['Nhập kho', 'Xuất giao', 'Nhận về', 'Gửi Hà Nội', 'Bán lẻ', 'Tặng', 'Hủy']],
@@ -474,6 +475,7 @@ function oNhap(f, gt) {
   let o;
   if (Array.isArray(kieu)) o = `<select class="o" data-k="${k}">${kieu.map((x) => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
   else if (kieu === 'sp' || kieu === 'nguoi' || kieu === 'nguoi?') { const ds = kieu === 'sp' ? DS_CHON.san_pham : DS_CHON.nguoi; o = `<select class="o" data-k="${k}">${kieu === 'nguoi?' ? '<option value="">—</option>' : '<option value="">— chọn —</option>'}${ds.map((x) => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`; }
+  else if (kieu === 'nguoi_nhieu') o = `<input type="hidden" data-k="${k}" value="${esc(v)}"><div class="loc" data-chon="${k}"></div><input class="o" data-gynv="${k}" data-nhieu="1" placeholder="Gõ tên người nhận, không cần dấu…" autocomplete="off">`;
   else if (kieu === 'nguoi_ct') o = `<input type="hidden" data-k="${k}" value="${esc(v)}"><input class="o" data-gynv="${k}" value="${esc(nhanNV(v))}" placeholder="Gõ tên người nhận, không cần dấu…" autocomplete="off">`;
   else if (kieu === 'pb?') o = `<select class="o" data-k="${k}"><option value="">—</option>${((DS_CHON && DS_CHON.phong_ban) || S.pb || []).map((b) => `<option ${b.ten === v ? 'selected' : ''}>${esc(b.ten)}</option>`).join('')}</select>`;
   else if (kieu === 'tep?') o = `<div><label class="btn nho">📎 Chọn file<input type="file" data-tep hidden></label> <span class="mut" data-tepn>Ảnh, PDF, Excel… tối đa 8 MB</span></div>`;
@@ -505,12 +507,17 @@ function ganGoiYNV(root) {
     const bo = document.createElement('div'); bo.className = 'nvg'; inp.parentNode.insertBefore(bo, inp); bo.appendChild(inp);
     const gy = document.createElement('div'); gy.className = 'nvgy'; gy.hidden = true; bo.appendChild(gy);
     let kq = [];
-    const chon = (x) => { an.value = x.g; inp.value = nhanNV(x.g); gy.hidden = true;
+    const nhieu = !!inp.dataset.nhieu, daChon = () => an.value.split('|').filter(Boolean);
+    const veChon = () => { const o = root.querySelector(`[data-chon="${inp.dataset.gynv}"]`); if (!o) return;
+      o.innerHTML = daChon().map((g) => `<button type="button" class="btn nho p" data-bo="${esc(g)}">${esc(g)} ✕</button>`).join('');
+      o.querySelectorAll('[data-bo]').forEach((b) => (b.onclick = () => { an.value = daChon().filter((g) => g !== b.dataset.bo).join('|'); veChon(); })); };
+    if (nhieu) veChon();
+    const chon = (x) => { if (nhieu) { an.value = [...new Set([...daChon(), x.g])].join('|'); inp.value = ''; veChon(); } else { an.value = x.g; inp.value = nhanNV(x.g); } gy.hidden = true;
       const pb = root.querySelector('[data-k="bo_phan"]'), kh = root.querySelector('[data-k="khoi"]');
       if (pb && x.pb.length) pb.value = tenPB(x.pb[0]);
       if (kh && x.khoi && [...kh.options].some((o) => o.value === x.khoi)) kh.value = x.khoi; };
-    const goiY = () => { const tu = boDauJ(inp.value).split(/\s+/).filter(Boolean); an.value = '';
-      kq = ds.filter((x) => { const t = boDauJ(x.ten + ' ' + x.g + ' ' + x.cv).split(/\s+/); return tu.every((w) => t.some((y) => y.startsWith(w))); }).slice(0, 40);
+    const goiY = () => { const tu = boDauJ(inp.value).split(/\s+/).filter(Boolean); if (!nhieu) an.value = '';
+      kq = ds.filter((x) => !(nhieu && daChon().includes(x.g))).filter((x) => { const t = boDauJ(x.ten + ' ' + x.g + ' ' + x.cv).split(/\s+/); return tu.every((w) => t.some((y) => y.startsWith(w))); }).slice(0, 40);
       gy.innerHTML = kq.map((x) => `<button type="button">${esc(nhanNV(x.g))} <span class="mut">· ${esc(x.pb.map(tenPB).join(', '))}</span></button>`).join('') || '<p class="mut">Không thấy người này.</p>';
       gy.querySelectorAll('button').forEach((b, i) => (b.onmousedown = (e) => { e.preventDefault(); chon(kq[i]); }));
       gy.hidden = false; };
@@ -562,18 +569,35 @@ async function moFormGhi(bangGhi, gt, loi, xong) {
   if (f.dongSP) $('#themsp').onclick = () => $('#dsps').insertAdjacentHTML('beforeend', dongSPHtml(f));
   $('#hok').onclick = async () => {
     const dong = layForm();
-    if ([...document.querySelectorAll('#hop input[data-gynv]')].some((x) => x.value.trim() && !dong[x.dataset.gynv])) return ($('#hl').textContent = 'Gõ tên rồi chọn người trong danh sách gợi ý.');
+    if ([...document.querySelectorAll('#hop input[data-gynv]')].some((x) => x.value.trim() && (x.dataset.nhieu || !dong[x.dataset.gynv]))) return ($('#hl').textContent = 'Gõ tên rồi chọn người trong danh sách gợi ý.');
     let tep = null; const fi = $('#hop input[data-tep]');
     if (fi && fi.dataset.batbuoc != null && !fi.files[0] && !tepGiu) return ($('#hl').textContent = 'Chụp ảnh trước rồi mới lưu.');
     if (fi && fi.files[0]) { $('#hok').disabled = true; try { tep = await docTep(fi.files[0]); } catch (x) { $('#hok').disabled = false; return ($('#hl').textContent = x.message || 'Không đọc được file'); } }
     else tep = tepGiu;
+    const nhieuNguoi = bangGhi === 'viec_one' ? String(dong.nguoi_nhan || '').split('|').filter(Boolean) : [];
+    if (bangGhi === 'viec_one' && !nhieuNguoi.length) { $('#hok').disabled = false; return ($('#hl').textContent = 'Chọn người nhận.'); }
     dongHop(); bao(tep ? 'Đang lưu (kèm file)…' : 'Đang lưu…'); // đóng ngay, lưu ngầm; lỗi thì mở lại form kèm dữ liệu
+    if (nhieuNguoi.length) return giaoNhieu(dong, nhieuNguoi, msk, tep, gt, xong);
     const r = await api('ghi', Object.assign({ bang: bangGhi, dong, ma_su_kien: msk }, tep ? { tep } : {}));
     if (!r.ok) { const an = gt && gt._an; return moFormGhi(bangGhi, Object.assign({}, dong, an ? { _an: an } : {}, { _msk: r.da_luu ? '' : msk, _tep: tep }), r.loi, xong); }
     bao('Đã lưu ' + r.ma + (r.so_dong > 1 ? ` (${r.so_dong} dòng)` : '') + (r.tong_tien ? ` · ${soVN(r.tong_tien)} đ` : '') + (r.thieu_gia && r.thieu_gia.length ? ` · CHƯA có giá: ${r.thieu_gia.join(', ')}` : '') + (r.day_len_don ? ` · ${r.day_len_don}` : '') + (r.cu_tt ? ` · Sheet cũ: ${r.cu_tt}${r.cu_tt === 'Đã lên Sheet cũ' ? ' ✅' : /^Lỗi/.test(r.cu_tt) ? '' : ' (máy tự gửi trong ~1 phút)'}` : '') + (r.cu_canh_bao ? ` · ⚠️ ${r.cu_canh_bao}` : ''));
     if (bangGhi === 'don_dat_one') guiDonKho(r.ma);
     if (xong) xong(r);
   };
+}
+/* Một việc giao nhiều người (anh 22/12): mỗi người một dòng riêng, tự nhận / báo xong. Mã sự kiện theo người → bấm lại không ghi đôi. */
+async function giaoNhieu(dong, ds, msk, tep, gt, xong) {
+  const hong = []; let loi = '';
+  for (const g of ds) {
+    const x = nvCT(g), d = Object.assign({}, dong, { nguoi_nhan: g });
+    // nhiều người khác phòng: mỗi dòng mang phòng / khối của người đó
+    if (ds.length > 1 && x) { if (x.pb.length) d.bo_phan = tenPB(x.pb[0]); if (x.khoi && FORM.viec_one.them.some((f) => f[0] === 'khoi' && f[2].includes(x.khoi))) d.khoi = x.khoi; }
+    const r = await api('ghi', Object.assign({ bang: 'viec_one', dong: d, ma_su_kien: `${msk}-${g}` }, tep ? { tep } : {}));
+    if (!r.ok) { hong.push(g); loi = r.loi; }
+  }
+  if (hong.length) return moFormGhi('viec_one', Object.assign({}, gt, dong, { nguoi_nhan: hong.join('|'), _msk: msk, _tep: tep }), `Chưa giao được cho ${hong.join(', ')}: ${loi}`, xong);
+  bao(ds.length > 1 ? `Đã giao việc cho ${ds.length} người: ${ds.join(', ')}` : `Đã giao việc cho ${ds[0]}`);
+  if (xong) xong({ ok: true });
 }
 /* Đơn đặt → về kho (app cũ), rồi dựng lại đơn hôm nay ngầm. */
 async function guiDonKho(ma) {
