@@ -74,7 +74,7 @@ function ccGuiCu_(ma) {
   if (!d) { p.deleteProperty(k); return { ok: true }; }
   var nv = docBang_('NT1', 'nhan_vien').filter(function (x) { return x.id === d.nv_id; })[0];
   var anh = docBangSheet_('NT6', 'cham_cong_anh_one').filter(function (r) { return r.ma === ma; })[0];
-  var td = String(d.toa_do || '').split(','), bam = Utilities.parseDate(String(d.luc), ONE_TZ_(), 'yyyy-MM-dd HH:mm:ss').getTime();
+  var td = String(d.toa_do || '').split(','), bam = Utilities.parseDate(String(d.luc).replace('T', ' '), ONE_TZ_(), 'yyyy-MM-dd HH:mm:ss').getTime();
   var kq = hdcPost_({ loai: 'cham_cong', kieu: d.kieu === 'Vao ca' ? 'vao' : 'ra', nv: nv ? vcTen_(nv) : d.nv, maMay: 'one-' + d.nv_id, maSuKien: 'ONE-' + ma,
     gioBam: bam, gioGui: Date.now(), lat: td[0] || '', lng: td[1] || '', saiSo: d.sai_so_m || '', anh: anh ? anh.anh : '', thietBi: 'NemThanh One' });
   if (!kq.ok) return { ok: false, loi: kq.msg || 'chưa ghi được sang app cũ' };

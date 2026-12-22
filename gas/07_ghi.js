@@ -63,7 +63,7 @@ var GHI = {
     mac_dinh: { trang_thai: 'Chờ duyệt' } },
 
   // ===== KINH DOANH =====
-  don_dat_one: { so: 'NT2', tab: 'don_dat_one', pb: ['kinh-doanh'], vai: ['chu', 'ql', 'nv'], tienTo: 'DD',
+  don_dat_one: { so: 'NT2', tab: 'don_dat_one', pb: ['kinh-doanh', 'giao-van'], vai: ['chu', 'ql', 'nv'], tienTo: 'DD',
     cot: ['ma', 'tao_luc', 'nguoi_tao', 'ngay_giao', 'cua_hang', 'san_pham', 'so_luong', 'ghi_chu', 'trang_thai', 'sua_luc', 'sua_boi', 'mo_moi'],
     nhap: { ngay_giao: 'ngay', cua_hang: 'ch', ghi_chu: 'chu?' }, dongSP: { so_luong: 'so', mo_moi: 'chu?' },
     sua: { trang_thai: ['Mới', 'Đã giao', 'Hủy'], ghi_chu: 'chu?' }, suaPb: ['kinh-doanh', 'giao-van'], mac_dinh: { trang_thai: 'Mới' } },
