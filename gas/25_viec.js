@@ -14,8 +14,16 @@ function viecKiemSua_(nv, cu, moi) {
   if (!khopNguoi_(cu.nguoi_nhan, nv)) return 'Chỉ người giao việc hoặc Giám đốc được sửa việc này.';
   if (Object.keys(moi).some(function (k) { return k !== 'trang_thai' && k !== 'ghi_chu'; })) return 'Người nhận chỉ đổi được trạng thái — đổi hạn / người nhận do người giao việc làm.';
   if (/hoan thanh|huy/.test(bo_dau_(cu.trang_thai))) return 'Việc đã đóng — chỉ người giao việc mở lại được.';
+  if (moi.trang_thai === 'Chờ duyệt' && !coKetQua_(nv, cu)) return 'Cần nộp báo cáo kết quả (chữ / ảnh / file) rồi mới báo xong. Tải lại app nếu không thấy bảng báo cáo.';
   if (moi.trang_thai != null && VIEC_NHAN_DUOC.indexOf(moi.trang_thai) < 0) return 'Người nhận không tự tích Hoàn thành / Hủy được — bấm "Báo xong" để người giao xác nhận.';
   return '';
+}
+
+/* Báo xong phải kèm kết quả (anh 22/12): có dòng "✅ Kết quả" của người báo, gửi sau lần sửa việc gần nhất (bị "Làm lại" thì nộp mới). */
+var KQ_DAU = '✅ Kết quả';
+function coKetQua_(nv, cu) {
+  var chuan = function (t) { return String(t || '').replace('T', ' '); }, moc = chuan(cu.sua_luc);
+  return docBangSheet_('NT7', 'tien_do_viec_one').some(function (x) { return x.ma_viec === cu.ma && x.nv_id === nv.id && String(x.noi_dung).indexOf(KQ_DAU) === 0 && chuan(x.luc) >= moc; });
 }
 
 function viecTrang_(nv) {
@@ -198,8 +206,10 @@ function tdGon_(x) { return { luc: String(x.luc).replace('T', ' ').slice(0, 16),
 /** {ma_viec, noi_dung, phan_tram?, tep?} — người nhận (hoặc người giao / Chủ) cập nhật tiến độ. */
 function tdGui_(nv, p) {
   var ma = String(p.ma_viec || ''), nd = String(p.noi_dung || '').trim().slice(0, 3000);
-  if (!nd) return { ok: false, loi: 'Nhập nội dung đã làm.' };
-  var pt = String(p.phan_tram == null ? '' : p.phan_tram).trim();
+  var kq = !!p.ket_qua; // báo cáo kết quả khi Báo xong: chữ hoặc file, mỗi file 1 lần gửi
+  if (!nd && !(kq && p.tep && p.tep.b64)) return { ok: false, loi: 'Nhập nội dung đã làm.' };
+  if (kq) nd = KQ_DAU + (nd ? ': ' + nd : ' (file đính kèm)');
+  var pt = kq ? '100' : String(p.phan_tram == null ? '' : p.phan_tram).trim();
   if (pt && !(/^\d{1,3}$/.test(pt) && Number(pt) <= 100)) return { ok: false, loi: '% hoàn thành là số 0–100.' };
   var nguon = 'One', r = docBang_('NT7', 'viec_one').filter(function (x) { return x.ma === ma; })[0];
   if (!r) { r = docBang_('NT7', 'viec').filter(function (x) { return x.ma === ma; })[0]; nguon = 'hệ cũ'; }
@@ -217,6 +227,6 @@ function tdGui_(nv, p) {
       tep_ten: tep ? tep.ten : '', tep_id: tep ? tep.id : '', tep_mime: tep ? tep.mime : '' };
     sh.getRange(sh.getLastRow() + 1, 1, 1, TD.COT.length).setNumberFormat('@').setValues([TD.COT.map(function (k) { return String(o[k]); })]);
   } finally { lock.releaseLock(); }
-  viecBao_(nv, r, '📈 {ai} cập nhật tiến độ' + (pt ? ' ' + pt + '%' : ''), nd + (tep ? ' (📎 ' + tep.ten + ')' : ''));
+  if (!kq) viecBao_(nv, r, '📈 {ai} cập nhật tiến độ' + (pt ? ' ' + pt + '%' : ''), nd + (tep ? ' (📎 ' + tep.ten + ')' : ''));
   return { ok: true, ma: o.ma, dong: tdGon_(o) };
 }

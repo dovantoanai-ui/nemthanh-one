@@ -52,7 +52,7 @@ async function api(loai, d = {}) {
   const lanToiDa = DOC_LAI_DUOC.has(loai) ? 3 : 1;
   for (let lan = 1; lan <= lanToiDa && !r; lan++) {
     try {
-      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), loai === 'don_len' ? 400000 : ['ghi', 'hd_anh', 'gt_gui', 'ch_moi_gui', 'don_gui'].includes(loai) ? 90000 : 30000); // không chờ mãi khi mạng / máy chủ treo
+      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), loai === 'don_len' ? 400000 : ['ghi', 'hd_anh', 'gt_gui', 'ch_moi_gui', 'don_gui', 'td_gui'].includes(loai) ? 90000 : 30000); // không chờ mãi khi mạng / máy chủ treo
       try { const res = await fetch(API_URL, { method: 'POST', redirect: 'follow', signal: ac.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ loai, token: S.tok, ...d }) });
         r = await res.json(); } finally { clearTimeout(hen); }
     } catch (e) { if (lan < lanToiDa) await new Promise((ok) => setTimeout(ok, 500 * lan)); }
@@ -1044,7 +1044,7 @@ function ganTheViec(ds, r, body) {
     const d = r.dong.find((x) => x.ma === bt.dataset.m); if (!d) return;
     const a = bt.dataset.act, hoi = (t) => { const x = prompt(t); return x && x.trim(); };
     if (a === 'nhan') return sua(d.ma, { trang_thai: 'Đang làm' }, bt);
-    if (a === 'baoxong') return confirm('Báo đã xong việc này? Người giao sẽ xác nhận hoàn thành.') && sua(d.ma, { trang_thai: 'Chờ duyệt' }, bt);
+    if (a === 'baoxong') return formKetQua(d.ma, d.viec, () => sua(d.ma, { trang_thai: 'Chờ duyệt' }, bt));
     if (a === 'giahan') { const t = hoi('Xin gia hạn tới ngày nào, vì sao?'); return t && sua(d.ma, { trang_thai: 'Xin gia hạn', ghi_chu: noiGhiChu(d.ghi_chu, 'Xin gia hạn: ' + t) }, bt); }
     if (a === 'xong') return confirm('Xác nhận hoàn thành: ' + d.viec + '?') && sua(d.ma, { trang_thai: 'Hoàn thành' }, bt);
     if (a === 'lamlai') { const t = hoi('Lý do làm lại (người nhận sẽ thấy):'); return t && sua(d.ma, { trang_thai: 'Đang làm', ghi_chu: noiGhiChu(d.ghi_chu, 'Làm lại: ' + t) }, bt); }
@@ -1132,7 +1132,7 @@ function tdHtml(d) {
     : `<p class="mut">⚠️ ${k.kieu === 'ngay' ? 'Hôm nay' : 'Tuần này'} chưa báo tiến độ — hạn 21:00${k.kieu === 'ngay' ? '' : ' thứ Bảy'}</p>`;
   else if (k && k.da_bao) canh = `<p class="mut">✅ Đã báo tiến độ ${k.kieu === 'ngay' ? 'hôm nay' : 'tuần này'}</p>`;
   const dong = l.map((x) => `<div style="padding:4px 0;border-top:1px solid #eee"><span class="mut">${esc(ddmmJ(x.luc.slice(0, 10)))} ${esc(x.luc.slice(11, 16))} · ${esc(x.nguoi)}${x.pt !== '' && x.pt != null ? ' · <b>' + esc(x.pt) + '%</b>' : ''}</span><br><span style="white-space:pre-line">${esc(x.nd)}</span>${x.tep_id ? ` <a href="#" data-tepv="${esc(x.tep_id)}">📎 ${esc(x.tep_ten || 'File')}</a>` : ''}</div>`).join('');
-  return canh + (l.length ? `<details><summary>Tiến độ (${d.td_so || l.length} lần)${l[0].pt !== '' && l[0].pt != null ? ' · mới nhất ' + esc(l[0].pt) + '%' : ''}</summary>${dong}</details>` : '');
+  return canh + (l.length ? `<details ${/Chờ duyệt/.test(d.trang_thai) ? 'open' : ''}><summary>Tiến độ &amp; kết quả (${d.td_so || l.length} lần)${l[0].pt !== '' && l[0].pt != null ? ' · mới nhất ' + esc(l[0].pt) + '%' : ''}</summary>${dong}</details>` : '');
 }
 function capNhatTienDo(d, body) {
   hop(`<h3>Cập nhật tiến độ</h3><p class="mut">${esc(d.viec)} · báo ${esc((d.bao_cao || '').toLowerCase())}</p>
@@ -1149,6 +1149,33 @@ function capNhatTienDo(d, body) {
     const k = await api('td_gui', { ma_viec: d.ma, noi_dung: nd, phan_tram: pt, tep });
     if (!k.ok) { bt.disabled = false; return bao(k.loi); }
     dongHop(); bao('Đã gửi tiến độ'); S.viecMoi = null; localStorage.removeItem('one_dem|' + S.toi.id + '|viec_trang|{}'); manViecToi(body);
+  };
+}
+
+/* Báo xong phải nộp kết quả (anh 22/12): chữ / ảnh / file, ít nhất một. Gửi xong mới đổi trạng thái; gửi lỗi thì giữ lại phần chưa gửi. */
+function formKetQua(ma, ten, xong) {
+  const teps = []; let daGuiChu = false;
+  hop(`<h3>Báo cáo kết quả</h3><p class="mut">${esc(ten)}</p>
+    <label>Đã làm được gì</label><textarea class="o" id="kqnd" rows="4" maxlength="2500"></textarea>
+    <div class="hang" style="justify-content:flex-start"><label class="btn nho">📷 Chụp ảnh<input type="file" accept="image/*" capture="environment" data-kqf hidden></label><label class="btn nho">📎 Chọn ảnh / file<input type="file" multiple data-kqf hidden></label><span class="mut">tối đa 5</span></div>
+    <div class="loc" id="kqds"></div><p class="mut" id="kqloi" style="color:#c0392b"></p>
+    <div class="hang"><button class="btn" onclick="dongHop()">Để sau</button><button class="btn p" id="kqok">Gửi báo cáo</button></div>`);
+  const ve = () => { $('#kqds').innerHTML = teps.map((f, i) => `<button type="button" class="btn nho" data-kqx="${i}">${esc(f.name)} ✕</button>`).join('');
+    $('#kqds').querySelectorAll('[data-kqx]').forEach((b) => (b.onclick = () => { teps.splice(Number(b.dataset.kqx), 1); ve(); })); };
+  document.querySelectorAll('#hop [data-kqf]').forEach((fi) => (fi.onchange = () => { teps.push(...fi.files); $('#kqloi').textContent = teps.length > 5 ? 'Chỉ giữ 5 file đầu.' : ''; teps.splice(5); fi.value = ''; ve(); }));
+  $('#kqok').onclick = async () => {
+    const bt = $('#kqok'), o = $('#kqnd'), loi = (t) => { bt.disabled = false; bt.textContent = 'Gửi báo cáo'; $('#kqloi').textContent = t; };
+    const nd = daGuiChu ? '' : o.value.trim();
+    if (!daGuiChu && !nd && !teps.length) return loi('Cần ít nhất chữ, ảnh hoặc file.');
+    bt.disabled = true; bt.textContent = 'Đang gửi…'; $('#kqloi').textContent = '';
+    while (nd && !daGuiChu || teps.length) {
+      let tep = null;
+      if (teps.length) { try { tep = await docTep(teps[0]); } catch (e) { return loi(`${teps[0].name}: ${e.message || 'không đọc được file'}`); } }
+      const k = await api('td_gui', { ma_viec: ma, ket_qua: 1, noi_dung: daGuiChu ? '' : nd, tep });
+      if (!k.ok) return loi(k.loi);
+      daGuiChu = true; o.disabled = true; if (tep) { teps.shift(); ve(); }
+    }
+    dongHop(); xong();
   };
 }
 
@@ -1976,7 +2003,13 @@ function veBC(body, r, cu) {
   if ($('#bcgap')) $('#bcgap').onclick = () => moGap(veLai);
   body.querySelectorAll('[data-tep]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); moTep(a.dataset.tep); }));
   body.querySelectorAll('[data-phk]').forEach((b) => (b.onclick = () => { const o = [...body.querySelectorAll('.bco')].find((x) => x.dataset.o.startsWith(b.dataset.phk + '|')); if (o) { o.scrollIntoView({ block: 'center' }); o.querySelector('input.o').focus(); } }));
-  body.querySelectorAll('[data-v]').forEach((b) => (b.onclick = async () => { b.disabled = true; const k = await api('sua', { bang: 'viec_one', ma: b.dataset.v, moi: { trang_thai: b.dataset.tt } }); if (!k.ok) { b.disabled = false; return bao(k.loi); } bao('Đã cập nhật'); veLai(); }));
+  body.querySelectorAll('[data-v]').forEach((b) => (b.onclick = async () => {
+    const doi = async () => { b.disabled = true; const k = await api('sua', { bang: 'viec_one', ma: b.dataset.v, moi: { trang_thai: b.dataset.tt } }); if (!k.ok) { b.disabled = false; return bao(k.loi); } bao('Đã cập nhật'); veLai(); };
+    const v = r.viec.find((x) => x.ma === b.dataset.v);
+    // Báo xong phải kèm kết quả — trừ việc tự giao cho mình
+    if (b.dataset.tt === 'Chờ duyệt' && !(v && v.giao_boi === S.toi.ten_goi) && S.toi.vai !== 'chu') return formKetQua(b.dataset.v, v ? v.ten : '', doi);
+    return doi();
+  }));
   body.querySelectorAll('[data-sn]').forEach((x) => (x.onchange = async () => { const k = await api('sua', { bang: 'so_ngay_one', ma: x.dataset.sn, moi: { xong: x.checked ? '1' : '', xong_luc: x.checked ? new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 19) : '' } }); if (!k.ok) { x.checked = !x.checked; return bao(k.loi); } veLai(); }));
   ganBCO(body, veLai);
   if ($('#bcnop')) {
