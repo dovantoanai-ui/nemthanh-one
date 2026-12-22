@@ -71,9 +71,8 @@ function ghimToaDo_(nv, p) {
   var ch = docBang_('NT1', 'cua_hang').filter(function (r) { return r.id === p.cua_hang_id; })[0]; if (!ch) return { ok: false, loi: 'Không thấy cửa hàng.' };
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
   try {
-    var sh = tabMoi_('NT1', 'toa_do_ch_one'); if (sh.getLastRow() === 0) { sh.appendRow(['cua_hang_id', 'cua_hang', 'toa_do', 'sai_so_m', 'nguoi_ghim', 'luc']); sh.getRange(1, 1, sh.getMaxRows(), 6).setNumberFormat('@'); }
-    sh.appendRow([ch.id, ch.sieu_thi, lat.toFixed(6) + ',' + lng.toFixed(6), ss, nv.ten_goi || nv.ten, bayGio_()]);
-    demMoi_('NT1.toa_do_ch_one');
+    if (toaDoDangDung_()[ch.id]) return { ok: false, da_ghim: true, loi: 'Cửa hàng đã có vị trí. Nếu sai chỗ, bấm "Báo ghim sai".' };
+    toaDoThem_(ch, lat.toFixed(6) + ',' + lng.toFixed(6), ss, nv.ten_goi || nv.ten);
   } finally { lock.releaseLock(); }
   var td = lat.toFixed(6) + ',' + lng.toFixed(6);
   return { ok: true, toa_do: td, loi_cu: vcGhimCu_(nv, ch.sieu_thi, td, p.link ? 'dan_link' : 'gps', ss) };

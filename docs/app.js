@@ -52,7 +52,7 @@ async function api(loai, d = {}) {
   const lanToiDa = DOC_LAI_DUOC.has(loai) ? 3 : 1;
   for (let lan = 1; lan <= lanToiDa && !r; lan++) {
     try {
-      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), loai === 'don_len' ? 400000 : ['ghi', 'hd_anh', 'gt_gui', 'ch_moi_gui', 'don_gui', 'td_gui', 'vd_hoan'].includes(loai) ? 90000 : 30000); // không chờ mãi khi mạng / máy chủ treo
+      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), loai === 'don_len' ? 400000 : ['ghi', 'hd_anh', 'gt_gui', 'ch_moi_gui', 'don_gui', 'td_gui', 'vd_hoan', 'ghim_toa_do', 'ghim_sai', 'ghim_sai_duyet'].includes(loai) ? 90000 : 30000); // không chờ mãi khi mạng / máy chủ treo
       try { const res = await fetch(API_URL, { method: 'POST', redirect: 'follow', signal: ac.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ loai, token: S.tok, ...d }) });
         r = await res.json(); } finally { clearTimeout(hen); }
     } catch (e) { if (lan < lanToiDa) await new Promise((ok) => setTimeout(ok, 500 * lan)); }
@@ -328,7 +328,13 @@ function nutNhanh() {
   const ql = S.toi.vai === 'chu' || S.toi.vai === 'ql', ban = S.toi.vai === 'chu' || (S.toi.phong_ban || []).some((x) => x === 'kinh-doanh' || x === 'giao-van');
   if (!ql && !ban) return '';
   // 2 nút riêng luôn hiện (anh 22/12: "tách 2 nút riêng, không cho vào chung")
-  return `<div class="fab" id="fab">${ql ? `<button type="button" onclick="moFormGhi('viec_one')">📝 Giao việc</button>` : ''}${ban ? `<button type="button" onclick="vaoHoaDon()">🧾 Hóa đơn<b id="fabta" class="fabso" hidden></b></button><button type="button" onclick="moFormGhi('kiem_ton_one')">📦 Kiểm tồn</button>` : ''}</div>`;
+  return `<div class="fab" id="fab">${ql ? `<button type="button" onclick="moFormGhi('viec_one')">📝 Giao việc</button>` : ''}${ban ? `<button type="button" onclick="vaoLenDon()">🛒 Lên đơn</button><button type="button" onclick="vaoHoaDon()">🧾 Hóa đơn<b id="fabta" class="fabso" hidden></b></button><button type="button" onclick="moFormGhi('kiem_ton_one')">📦 Kiểm tồn</button>` : ''}</div>`;
+}
+/* Nút nổi Lên đơn (anh 22/12): đang ở phòng không có mục này thì sang Kinh doanh / Giao vận */
+function vaoLenDon() {
+  const vt = () => ((S.menuDang || {}).menu || []).findIndex((m) => m[1] === 'len_don');
+  if (vt() < 0) moPB(S.toi.vai === 'chu' ? 'kinh-doanh' : S.toi.phong_ban.find((x) => x === 'kinh-doanh' || x === 'giao-van'));
+  if (vt() >= 0) chonMan(S.menuDang.menu, vt());
 }
 /* Vào chức năng hóa đơn: còn phiếu thiếu ảnh thì nhắc trước rồi mới tới form (V-261222-04). */
 async function vaoHoaDon() {
@@ -371,7 +377,8 @@ function chonMan(menu, i) {
   const th = document.querySelector('.tabs .them'); if (th) { th.classList.toggle('on', i >= S.nChinh); th.textContent = 'Thêm ▾'; }
   const tx = document.querySelector('.tabsx'); if (tx) tx.hidden = true;
   const sx = document.querySelector('.side .sx'); if (sx && i >= S.nChinh) { sx.hidden = false; }
-  const m = menu[i]; const body = $('#body');
+  // Khung mới mỗi lần đổi mục: màn trước tải chậm không ghi đè lên màn vừa mở
+  const m = menu[i], cu = $('#body'), body = cu.cloneNode(false); cu.replaceWith(body);
   body.innerHTML = '<div class="tai">Đang tải…</div>';
   if (m[1] === 'hom_nay') return manHomNay(body);
   if (m[1] === 'danh_muc') return manDanhMuc(body);
@@ -1905,7 +1912,7 @@ function manChMoi(body) {
 }
 
 /* ---------- BẢN ĐỒ CỬA HÀNG ---------- */
-const BD_S = { cuaToi: true };
+const BD_S = { cuaToi: true, tim: '' };
 function napLeaflet() {
   if (window.L) return Promise.resolve();
   return new Promise((ok, loi) => {
@@ -1937,7 +1944,8 @@ async function manVanDon(body, moi) {
         <div class="mut">${esc([quanLy && VD_S.tatCa ? x.nv : '', x.quan, x.dia_chi].filter(Boolean).join(' · '))}</div>
         ${x.ghi_chu_ch ? `<div class="mut">📌 ${esc(x.ghi_chu_ch)}</div>` : ''}
         <div>${x.sp.map((s) => `${esc(s.sp)} × <b>${esc(s.sl)}</b>${s.don ? ' <span class="st s2">đơn đặt</span>' : ''}${s.ghi_chu ? ` <span class="mut">(${esc(s.ghi_chu)})</span>` : ''}`).join('<br>')}</div>
-        <div class="loc">${x.map ? `<a class="btn nho" href="${esc(x.map)}" target="_blank" rel="noopener">Chỉ đường</a>` : ''}<button class="btn nho" data-hd>🧾 Nhập hóa đơn</button><span class="sp"></span>
+        <div class="loc">${x.toa_do || x.map ? `<a class="btn nho" href="${esc(x.toa_do ? 'https://www.google.com/maps/dir/?api=1&destination=' + x.toa_do.replace(/\s/g, '') : x.map)}" target="_blank" rel="noopener">Chỉ đường</a>` : ''}<button class="btn nho" data-hd>🧾 Nhập hóa đơn</button><span class="sp"></span>
+          ${x.ch_id && !x.toa_do ? '<button class="btn nho" data-gm>📍 Ghim vị trí</button>' : x.toa_do ? '<button class="btn nho" data-gs>Báo ghim sai</button>' : ''}
           ${x.tt === 'Chua giao' ? '<button class="btn nho" data-hoan>⏸ Hoãn</button><button class="btn nho" data-tt="Khong giao">Không giao</button><button class="btn nho p" data-tt="Da giao">✓ Đã giao</button>' : x.tt === 'Hoan' ? `<span class="mut">Quay lại ${esc(ddmmJ(x.hoan.quay_lai))} · còn ${esc(x.hoan.sl_ton)}</span><button class="btn nho" data-bohoan>Bỏ hoãn</button>` : '<button class="btn nho" data-tt="Chua giao">Bỏ đánh dấu</button>'}</div></div>`).join('') || '<div class="panel mut">Không có cửa hàng nào ở mục này.</div>'}`;
     body.querySelectorAll('[data-loc]').forEach((b) => (b.onclick = () => { VD_S.loc = b.dataset.loc; ve(); }));
     body.querySelectorAll('[data-ai]').forEach((b) => (b.onclick = () => { VD_S.tatCa = b.dataset.ai === '1'; manVanDon(body); }));
@@ -1952,6 +1960,9 @@ async function manVanDon(body, moi) {
       const bh = o.querySelector('[data-hoan]'), bb = o.querySelector('[data-bohoan]');
       if (bh) bh.onclick = () => formHoan(x, () => manVanDon(body));
       if (bb) bb.onclick = async () => { bb.disabled = true; const k = await api('vd_hoan_xong', { ma: x.hoan.ma }); if (!k.ok) { bb.disabled = false; return bao(k.loi); } hoan.splice(hoan.indexOf(x.hoan), 1); x.tt = 'Chua giao'; x.hoan = null; ve(); };
+      const gm = o.querySelector('[data-gm]'), gs = o.querySelector('[data-gs]'), chG = { id: x.ch_id, ten: x.cua_hang, td: x.toa_do };
+      if (gm) gm.onclick = () => formGhim(chG, false, (k) => { x.toa_do = k.toa_do; if ($('#body') === body) ve(); });
+      if (gs) gs.onclick = () => formGhim(chG, true, (k) => { if (k.toa_do) x.toa_do = k.toa_do; });
       o.querySelector('[data-hd]').onclick = () => (docNhap() || dsThieu().length ? vaoHoaDon() : moFormHD({ cua_hang: x.cua_hang, chi_tiet: x.sp.filter((s) => s.sl > 0).map((s) => ({ san_pham: s.sp, so_luong: s.sl })) }));
       o.querySelectorAll('[data-tt]').forEach((b) => (b.onclick = async () => {
         const tt = b.dataset.tt, chu = b.textContent; b.disabled = true; b.textContent = 'Đang ghi…';
@@ -2002,6 +2013,41 @@ async function veViecDay(o, khiTrong) {
   }));
 }
 
+/* Ghim vị trí cửa hàng / báo ghim sai (anh 22/12) — dùng chung thẻ vận đơn + bản đồ. x = { id, ten, td } */
+function formGhim(x, sai, xong) {
+  hop(`<h3>${sai ? '⚠️ Báo ghim sai' : '📍 Ghim vị trí'}</h3><p><b>${esc(x.ten)}</b></p>
+    ${sai ? `<p class="mut"><a href="https://www.google.com/maps?q=${esc(x.td)}" target="_blank" rel="noopener">Xem chỗ đang ghim</a>. ${['chu', 'ql'].includes(S.toi.vai) ? 'Quản lý gửi là sửa luôn.' : 'Vị trí cũ giữ nguyên tới khi quản lý duyệt.'}</p><label>Ghim cũ sai thế nào? *</label><input class="o" id="gmly" maxlength="300" placeholder="VD: ghim nhầm sang cửa hàng bên cạnh">` : ''}
+    <button class="btn p" id="gmgps" style="width:100%;padding:14px">📍 Lấy vị trí tôi đang đứng</button><p class="mut">Chỉ bấm khi đang đứng tại cửa hàng.</p>
+    <label>Hoặc dán link Google Maps / dãy số toạ độ</label><input class="o" id="gmlink" autocomplete="off"><p id="gmloi" style="color:#c0392b"></p>
+    <div class="hang"><button class="btn" onclick="dongHop()">Đóng</button><button class="btn" id="gmgui">Gửi link</button></div>`);
+  const nut = [$('#gmgps'), $('#gmgui')], bam = nut[0], con = () => bam.isConnected, loi = (t) => { if (!con()) return bao(t); nut.forEach((b) => (b.disabled = false)); bam.textContent = '📍 Lấy vị trí tôi đang đứng'; $('#gmloi').textContent = t; };
+  const lyDo = () => (sai ? $('#gmly').value.trim() : ''), thieu = () => (sai && lyDo().length < 5 ? (loi('Ghi rõ ghim cũ sai thế nào (ít nhất 5 chữ).'), true) : false);
+  const gui = async (d) => {
+    $('#gmloi').textContent = 'Đang gửi…';
+    const k = await api(sai ? 'ghim_sai' : 'ghim_toa_do', Object.assign({ cua_hang_id: x.id, ly_do: lyDo() }, d));
+    if (!k.ok) return loi(k.loi);
+    if (con()) dongHop();
+    bao((k.cho_duyet ? 'Đã gửi quản lý duyệt.' : (sai ? 'Đã sửa vị trí ' : 'Đã ghim ') + x.ten) + (k.loi_cu ? ' — app cũ: ' + k.loi_cu : '')); xong(k);
+  };
+  nut[0].onclick = async () => {
+    if (thieu()) return; nut.forEach((b) => (b.disabled = true)); bam.textContent = 'Đang lấy GPS…'; $('#gmloi').textContent = '';
+    const g = await layGPS((ss) => (bam.textContent = `GPS ±${soVN(ss)} m…`));
+    if (!con()) return; if (g.loi) return loi(g.loi);
+    gui({ lat: g.lat, lng: g.lng, sai_so: g.sai_so });
+  };
+  nut[1].onclick = () => { const s = $('#gmlink').value.trim(); if (!s) return loi('Dán link hoặc toạ độ trước.'); if (thieu()) return; nut.forEach((b) => (b.disabled = true)); gui({ link: s }); };
+}
+async function veGhimSai(body) {
+  if (!['chu', 'ql'].includes(S.toi.vai)) return;
+  const r = await api('ghim_sai_ds'), o = $('#bdsai'); if ($('#body') !== body || !o || !r.ok) return;
+  const lk = (t, chu) => `<a href="https://www.google.com/maps?q=${esc(t)}" target="_blank" rel="noopener">${chu}</a>`;
+  o.innerHTML = r.ds.length ? `<div class="panel" style="border-color:#d68a10"><h3>⚠️ Báo ghim sai chờ duyệt (${r.ds.length})</h3>${r.ds.map((x) => `<div style="margin:8px 0"><b>${esc(x.cua_hang)}</b><div class="mut">${esc(x.nv)} · ${esc(x.luc)} · lệch ${soVN(x.lech)} m · ${esc(x.ly_do)}</div>${lk(x.cu, 'Chỗ cũ')} · ${lk(x.moi, 'Chỗ mới')} <button class="btn nho" data-gd="Từ chối" data-ma="${esc(x.ma)}">Từ chối</button> <button class="btn nho p" data-gd="Duyệt" data-ma="${esc(x.ma)}">Duyệt</button></div>`).join('')}</div>` : '';
+  o.querySelectorAll('[data-gd]').forEach((b) => (b.onclick = async () => {
+    b.disabled = true; const k = await api('ghim_sai_duyet', { ma: b.dataset.ma, trang_thai: b.dataset.gd });
+    if (!k.ok) { b.disabled = false; return bao(k.loi); }
+    bao((b.dataset.gd === 'Duyệt' ? 'Đã duyệt, vị trí mới đã dùng' : 'Đã từ chối') + (k.loi_cu ? ' — app cũ: ' + k.loi_cu : '')); if ($('#body') === body) manBanDo(body);
+  }));
+}
 async function manBanDo(body) {
   body.innerHTML = '<h2 class="t">Bản đồ cửa hàng</h2><div class="panel"><div class="tai">Đang tải bản đồ…</div></div>';
   const [r] = await Promise.all([api('ban_do_ch'), napLeaflet().catch(() => null)]);
@@ -2014,7 +2060,8 @@ async function manBanDo(body) {
   body.innerHTML = `<div class="loc" style="margin-top:0"><h2 class="t" style="margin:0">Bản đồ cửa hàng</h2><span class="sp"></span>
       <button class="btn nho ${BD_S.cuaToi ? 'p' : ''}" id="bdtoi">Cửa hàng của tôi</button><button class="btn nho ${BD_S.cuaToi ? '' : 'p'}" id="bdhet">Tất cả</button><button class="btn nho" id="bdvt">📍 Tôi đang ở đâu</button></div>
     <p class="mut"><span style="color:#1e9e5a">●</span> giao ≤ 7 ngày · <span style="color:#f0a020">●</span> 8–14 ngày · <span style="color:#d64545">●</span> > 14 ngày / chưa giao · <span style="color:#9aa5a0">●</span> dừng bán. <span id="bddem"></span></p>
-    <div id="bdmap" style="height:62vh;border-radius:10px;overflow:hidden"></div><div id="bdthieu"></div>`;
+    <div id="bdsai"></div><div id="bdthieu"></div><div id="bdmap" style="height:62vh;border-radius:10px;overflow:hidden;position:relative;z-index:0"></div>`;
+  veGhimSai(body);
   const map = L.map('bdmap').setView([21.028, 105.834], 12);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
   const lop = L.layerGroup().addTo(map);
@@ -2024,12 +2071,14 @@ async function manBanDo(body) {
     co.forEach((x) => {
       const m = L.circleMarker([x.lat, x.lng], { radius: 7, color: '#fff', weight: 1.5, fillColor: mau(x), fillOpacity: 0.95 }).addTo(lop); diem.push([x.lat, x.lng]);
       m.bindPopup(`<b>${esc(x.ten)}</b><br>${esc([x.quan, x.dia_chi].filter(Boolean).join(' · '))}<br>${esc(x.tt || '')}<br>Giao cuối: ${x.giao_cuoi ? esc(ddmmJ(x.giao_cuoi)) + ` (${soNgay(x.giao_cuoi)} ngày)` : 'chưa có (62 ngày)'} · Ghé cuối: ${x.ghe_cuoi ? esc(ddmmJ(x.ghe_cuoi)) : '—'}<br>Sale: ${esc(x.ql || '—')} · Giao: ${esc(x.giao || '—')}<br>
-        <a href="https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}" target="_blank" rel="noopener">Chỉ đường</a> · <a href="#" data-lendon="${esc(x.ten)}">Lên đơn</a>`);
+        <a href="https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}" target="_blank" rel="noopener">Chỉ đường</a> · <a href="#" data-lendon="${esc(x.ten)}">Lên đơn</a> · <a href="#" data-gsai="${esc(x.id)}">Báo ghim sai</a>`);
     });
     if (diem.length) map.fitBounds(diem, { padding: [20, 20], maxZoom: 15 });
     const thieu = ds.filter((x) => !x.lat && !/dung|ngung|dong/.test(boDauJ(x.tt)));
     $('#bddem').textContent = `${co.length} cửa hàng trên bản đồ · ${thieu.length} cửa hàng đang bán chưa có tọa độ.`;
-    $('#bdthieu').innerHTML = thieu.length ? `<div class="panel"><h3>Chưa có tọa độ (${thieu.length}) — đứng tại cửa hàng bấm "Ghim tại đây"</h3><div class="cuon" style="max-height:40vh"><table><tbody>${thieu.slice(0, 300).map((x) => `<tr><td><b>${esc(x.ten)}</b><br><span class="mut">${esc([x.quan, x.dia_chi].filter(Boolean).join(' · '))}</span></td><td class="mut">${esc(x.ql || '')}</td><td><button class="btn nho" data-ghim="${esc(x.id)}">Ghim tại đây</button> <button class="btn nho" data-link="${esc(x.id)}">Dán link</button></td></tr>`).join('')}</tbody></table></div></div>` : '';
+    $('#bdthieu').innerHTML = thieu.length ? `<div class="panel"><h3>Chưa có tọa độ (${thieu.length}) — đứng tại cửa hàng bấm "Ghim tại đây"</h3><input class="o" id="bdtim" placeholder="Tìm tên cửa hàng, quận…" value="${esc(BD_S.tim)}"><div class="cuon" style="max-height:30vh"><table><tbody>${thieu.map((x) => `<tr data-tk="${esc(boDauJ(x.ten + ' ' + (x.quan || '') + ' ' + (x.dia_chi || '')))}"><td><b>${esc(x.ten)}</b><br><span class="mut">${esc([x.quan, x.dia_chi].filter(Boolean).join(' · '))}</span></td><td class="mut">${esc(x.ql || '')}</td><td><button class="btn nho" data-ghim="${esc(x.id)}">Ghim tại đây</button> <button class="btn nho" data-link="${esc(x.id)}">Dán link</button></td></tr>`).join('')}</tbody></table></div></div>` : '';
+    const oT = $('#bdtim'), locT = () => $('#bdthieu').querySelectorAll('[data-tk]').forEach((d) => (d.hidden = !d.dataset.tk.includes(boDauJ(BD_S.tim.trim()))));
+    if (oT) { oT.oninput = () => { BD_S.tim = oT.value; locT(); }; locT(); }
     $('#bdthieu').querySelectorAll('[data-ghim]').forEach((b) => (b.onclick = async () => {
       const x = r.ds.find((y) => y.id === b.dataset.ghim); if (!confirm(`Ghim vị trí hiện tại của anh/chị làm tọa độ "${x.ten}"?\nChỉ bấm khi đang đứng tại cửa hàng.`)) return;
       b.disabled = true; b.textContent = 'Đang lấy GPS…'; const g = await layGPS((ss) => (b.textContent = `GPS ±${soVN(ss)} m…`));
@@ -2046,6 +2095,7 @@ async function manBanDo(body) {
       [x.lat, x.lng] = k.toa_do.split(',').map(Number); bao('Đã ghim ' + x.ten + (k.loi_cu ? ' — app cũ: ' + k.loi_cu : '')); ve();
     }));
   };
+  map.on('popupopen', (e) => { const g = e.popup.getElement().querySelector('[data-gsai]'); if (g) g.onclick = (ev) => { ev.preventDefault(); const x = r.ds.find((y) => y.id === g.dataset.gsai); formGhim({ id: x.id, ten: x.ten, td: x.lat + ',' + x.lng }, true, (k) => { if (k.toa_do && $('#body') === body) { [x.lat, x.lng] = k.toa_do.split(',').map(Number); ve(); } }); }; });
   map.on('popupopen', (e) => { const a = e.popup.getElement().querySelector('[data-lendon]'); if (a) a.onclick = (ev) => { ev.preventDefault(); manLenDon(body, a.dataset.lendon); }; });
   $('#bdtoi').onclick = () => { BD_S.cuaToi = true; manBanDo(body); }; $('#bdhet').onclick = () => { BD_S.cuaToi = false; manBanDo(body); };
   $('#bdvt').onclick = async () => { const g = await layGPS(); if (g.loi) return bao(g.loi); L.circleMarker([g.lat, g.lng], { radius: 9, color: '#1f6feb', fillColor: '#1f6feb', fillOpacity: 0.6 }).addTo(map).bindPopup('Anh/chị đang ở đây').openPopup(); map.setView([g.lat, g.lng], 15); };

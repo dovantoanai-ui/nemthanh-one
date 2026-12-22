@@ -26,13 +26,15 @@ function vdHomNay_(nv, p) {
   var tatCa = !!p.tat_ca && (nv.vai === 'chu' || nv.vai === 'ql');
   var k = vcGet_('loai=don_giao&nv=' + encodeURIComponent(tatCa ? 'all' : vcTen_(nv)) + (p.moi ? '&refresh=1' : ''));
   if (!k.ok) return { ok: false, loi: k.msg || 'App cũ báo lỗi.' };
-  var tt = vcTrangThai_(homNay_()), ds = [], viTri = {};
+  var tt = vcTrangThai_(homNay_()), ds = [], viTri = {}, td = toaDoDangDung_(), chTheoTen = {};
+  docBang_('NT1', 'cua_hang').forEach(function (r) { if (r.sieu_thi) chTheoTen[bo_dau_(r.sieu_thi)] = r.id; });
   (k.rows || []).forEach(function (r) {
     var khoa = bo_dau_(r.nvGiao) + '|' + bo_dau_(r.tenCH), x = viTri[khoa];
     if (x === undefined) {
       x = viTri[khoa] = ds.length;
+      var chId = chTheoTen[bo_dau_(r.tenCH)] || '';
       ds.push({ cua_hang: r.tenCH, nv: r.nvGiao, quan: r.quan || '', dia_chi: r.diaChi || '', ghi_chu_ch: r.ghiChuCH || '', map: r.mapUrl || '',
-        gap: r.loaiGiao === 'gap', tt: tt[khoa] || 'Chua giao', sp: [] });
+        ch_id: chId, toa_do: td[chId] || '', gap: r.loaiGiao === 'gap', tt: tt[khoa] || 'Chua giao', sp: [] });
     }
     ds[x].gap = ds[x].gap || r.loaiGiao === 'gap';
     ds[x].sp.push({ sp: r.sanPham, sl: r.soLuong, ghi_chu: r.ghiChuSP || '', don: r.lyDo === 'order' });
