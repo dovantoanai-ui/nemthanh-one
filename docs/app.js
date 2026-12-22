@@ -1687,9 +1687,10 @@ function veCCHomNay(body, h) {
     <div>${luot.length ? luot.map((x) => `<span class="st ${x.ok ? 's1' : 's3'}" style="margin:2px">${x.kieu === 'vao' ? 'Vào' : 'Ra'} ${esc(x.gio)}${x.noi ? ' · ' + esc(x.noi) : ''}${x.ok ? '' : ' · từ chối'}</span>`).join('') : '<span class="mut">Chưa chấm lần nào.</span>'}</div>
     <div style="display:flex;gap:10px;margin-top:12px"><button class="btn p" id="ccv" style="flex:1;padding:14px">Vào ca</button><button class="btn" id="ccr" style="flex:1;padding:14px">Kết ca</button></div>
     <input type="file" accept="image/*" capture="user" id="ccf" hidden><p class="mut" id="ccm" style="margin-top:8px">Chỉ chấm được trong ${h.ban_kinh} m quanh ${h.diem.map((d) => esc(d[0])).join(' / ')}. Bấm nút → cho phép vị trí → chụp ảnh mặt.</p></div>`;
-  let kieu = '', gps = null;
+  let kieu = '', gps = null, msk = '', dangGui = false;
   const bat = async (k) => {
-    _ccDang = true; kieu = k; $('#ccm').textContent = 'Đang lấy vị trí…';
+    if (dangGui) return;
+    _ccDang = true; kieu = k; msk = 'E' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); $('#ccm').textContent = 'Đang lấy vị trí…';
     const hoiAnh = k === 'ra' && (S.toi.phong_ban || []).some((x) => x === 'giao-van' || x === 'kinh-doanh') ? api('hd_thieu_anh') : null;
     gps = await layGPS((ss) => { const o = $('#ccm'); if (o) o.textContent = `Đang lấy vị trí… sai số ±${soVN(ss)} m`; });
     if (gps.loi) {
@@ -1704,18 +1705,21 @@ function veCCHomNay(body, h) {
       $('#ccm').textContent = 'Chụp bổ sung ảnh rồi bấm Kết ca lại.';
       hop(`<h3>📷 Phiếu thiếu ảnh</h3>${htmlThieuAnh(t.ds)}<div class="hang"><button class="btn" onclick="dongHop()">Đóng</button></div>`); ganThieuAnh($('#hop'), dongHop); return;
     }
-    $('#ccm').innerHTML = `Đang ở ${esc(g[0])} (cách ${g[1]} m). Chụp ảnh mặt…<br><button class="btn nho" id="cckhonganh">Camera lỗi? Chấm không ảnh</button>`;
+    $('#ccm').innerHTML = `Đang ở ${esc(g[0])} (cách ${g[1]} m). Còn 1 bước:<br><button class="btn p" id="ccchup" style="width:100%;padding:16px;margin:8px 0">📷 Chụp ảnh mặt để ${k === 'vao' ? 'vào ca' : 'kết ca'}</button><br><button class="btn nho" id="cckhonganh">Camera lỗi? Chấm không ảnh</button>`;
+    // iPhone chặn mở camera tự động sau khi chờ GPS (hết "lượt bấm") → phải có nút để người dùng bấm thẳng
+    $('#ccchup').onclick = () => { $('#ccf').value = ''; $('#ccf').click(); };
     $('#cckhonganh').onclick = () => { const ly = (prompt('Camera lỗi thế nào?') || '').trim(); if (ly.length < 5) return bao('Ghi rõ lý do (ít nhất 5 chữ).'); guiCham('', ly); };
     $('#ccf').value = ''; $('#ccf').click();
   };
   $('#ccv').onclick = () => bat('vao'); $('#ccr').onclick = () => bat('ra');
   $('#ccf').onchange = async () => {
-    const f = $('#ccf').files[0]; if (!f) { $('#ccm').textContent = 'Chưa chụp ảnh — bấm lại.'; return; }
+    const f = $('#ccf').files[0]; if (!f || dangGui) return; // chưa chụp: giữ nguyên nút để bấm lại
     $('#ccm').textContent = 'Đang gửi…'; guiCham(await nhoAnh(f), '');
   };
   async function guiCham(anh, lyDoAnh) {
-    $('#ccm').textContent = 'Đang gửi…';
-    const r = await api('cc_cham', { ly_do_anh: lyDoAnh, kieu, ma_may: maMay(), lat: gps.lat, lng: gps.lng, sai_so: gps.sai_so, anh, gio_may: new Date().toISOString(), ma_su_kien: 'E' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) });
+    if (dangGui) return; dangGui = true; $('#ccm').textContent = 'Đang gửi…';
+    const r = await api('cc_cham', { ly_do_anh: lyDoAnh, kieu, ma_may: maMay(), lat: gps.lat, lng: gps.lng, sai_so: gps.sai_so, anh, gio_may: new Date().toISOString(), ma_su_kien: msk });
+    dangGui = false;
     if (!r.ok) { $('#ccm').innerHTML = `<span class="bad">${esc(r.loi || 'Lỗi')}</span>`; return; }
     bao(`Đã chấm ${kieu === 'vao' ? 'vào ca' : 'kết ca'} lúc ${String(r.dong.luc).slice(11, 16)}${r.canh_bao ? ' · ' + r.canh_bao : ''}`); manChamCong(body);
     if (r.ok && r.dong.ma) api('cc_gui_cu', { ma: r.dong.ma }).then((k) => { if (!k.ok) bao('Chấm công chưa sang app cũ, máy sẽ tự gửi lại.'); });

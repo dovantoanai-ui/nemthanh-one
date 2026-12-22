@@ -105,7 +105,8 @@ function ccLuot_(nv, tu, den, sanCo) {
 }
 function ccNguon_() {
   var cu = docBangSheet_('NT6', 'cham_cong'), co = {};
-  var laOne = function (r) { return String(r.ma_su_kien || '').indexOf('ONE-') === 0; }; // dòng One gửi sang app cũ: đã đếm ở cham_cong_one cu.forEach(function (r) { co[r._dong] = 1; });
+  var laOne = function (r) { return String(r.ma_su_kien || '').indexOf('ONE-') === 0; }; // dòng One gửi sang app cũ: đã đếm ở cham_cong_one
+  cu.forEach(function (r) { co[r._dong] = 1; });
   docBangSheet_('NT6', 'cham_cong_gan_day').forEach(function (r) { if (!co[r._dong]) cu.push(r); });
   var ldCu = docBangSheet_('NT6', 'cham_cong_ly_do'), ldMoi = docBangSheet_('NT6', 'ly_do_cc_one');
   cu = cu.filter(function (r) { return !laOne(r); });
