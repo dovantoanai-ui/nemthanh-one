@@ -475,7 +475,7 @@ function oNhap(f, gt) {
   let o;
   if (Array.isArray(kieu)) o = `<select class="o" data-k="${k}">${kieu.map((x) => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
   else if (kieu === 'sp' || kieu === 'nguoi' || kieu === 'nguoi?') { const ds = kieu === 'sp' ? DS_CHON.san_pham : DS_CHON.nguoi; o = `<select class="o" data-k="${k}">${kieu === 'nguoi?' ? '<option value="">—</option>' : '<option value="">— chọn —</option>'}${ds.map((x) => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`; }
-  else if (kieu === 'nguoi_nhieu') o = `<input type="hidden" data-k="${k}" value="${esc(v)}"><div class="loc" data-chon="${k}"></div><input class="o" data-gynv="${k}" data-nhieu="1" placeholder="Gõ tên người nhận, không cần dấu…" autocomplete="off">`;
+  else if (kieu === 'nguoi_nhieu') o = `<input type="hidden" data-k="${k}" value="${esc(v)}"><div class="loc" data-phong="${k}"></div><div class="loc" data-chon="${k}"></div><input class="o" data-gynv="${k}" data-nhieu="1" placeholder="Gõ tên người nhận, không cần dấu…" autocomplete="off">`;
   else if (kieu === 'nguoi_ct') o = `<input type="hidden" data-k="${k}" value="${esc(v)}"><input class="o" data-gynv="${k}" value="${esc(nhanNV(v))}" placeholder="Gõ tên người nhận, không cần dấu…" autocomplete="off">`;
   else if (kieu === 'pb?') o = `<select class="o" data-k="${k}"><option value="">—</option>${((DS_CHON && DS_CHON.phong_ban) || S.pb || []).map((b) => `<option ${b.ten === v ? 'selected' : ''}>${esc(b.ten)}</option>`).join('')}</select>`;
   else if (kieu === 'tep?') o = `<div><label class="btn nho">📎 Chọn file<input type="file" data-tep hidden></label> <span class="mut" data-tepn>Ảnh, PDF, Excel… tối đa 8 MB</span></div>`;
@@ -512,6 +512,14 @@ function ganGoiYNV(root) {
       o.innerHTML = daChon().map((g) => `<button type="button" class="btn nho p" data-bo="${esc(g)}">${esc(g)} ✕</button>`).join('');
       o.querySelectorAll('[data-bo]').forEach((b) => (b.onclick = () => { an.value = daChon().filter((g) => g !== b.dataset.bo).join('|'); veChon(); })); };
     if (nhieu) veChon();
+    // Cả phòng (anh 22/12): thêm mọi người của phòng, trừ Giám đốc và người đang giao; bỏ ai thì bấm ✕
+    const oPhong = nhieu && root.querySelector(`[data-phong="${inp.dataset.gynv}"]`);
+    if (oPhong) {
+      const trong = (id) => ds.filter((x) => x.pb.includes(id) && x.cv !== 'Giám đốc' && x.g !== (S.toi || {}).ten_goi).map((x) => x.g);
+      const phong = ((DS_CHON && DS_CHON.phong_ban) || S.pb || []).filter((b) => trong(b.id).length);
+      oPhong.innerHTML = phong.length ? '<span class="mut">Cả phòng:</span>' + phong.map((b) => `<button type="button" class="btn nho" data-pb="${esc(b.id)}">${esc(b.ten)} (${trong(b.id).length})</button>`).join('') : '';
+      oPhong.querySelectorAll('[data-pb]').forEach((b) => (b.onclick = () => { an.value = [...new Set([...daChon(), ...trong(b.dataset.pb)])].join('|'); veChon(); }));
+    }
     const chon = (x) => { if (nhieu) { an.value = [...new Set([...daChon(), x.g])].join('|'); inp.value = ''; veChon(); } else { an.value = x.g; inp.value = nhanNV(x.g); } gy.hidden = true;
       const pb = root.querySelector('[data-k="bo_phan"]'), kh = root.querySelector('[data-k="khoi"]');
       if (pb && x.pb.length) pb.value = tenPB(x.pb[0]);
@@ -576,6 +584,7 @@ async function moFormGhi(bangGhi, gt, loi, xong) {
     else tep = tepGiu;
     const nhieuNguoi = bangGhi === 'viec_one' ? String(dong.nguoi_nhan || '').split('|').filter(Boolean) : [];
     if (bangGhi === 'viec_one' && !nhieuNguoi.length) { $('#hok').disabled = false; return ($('#hl').textContent = 'Chọn người nhận.'); }
+    if (nhieuNguoi.length > 1 && !confirm(`Giao việc này cho ${nhieuNguoi.length} người: ${nhieuNguoi.join(', ')}?`)) { $('#hok').disabled = false; return; }
     dongHop(); bao(tep ? 'Đang lưu (kèm file)…' : 'Đang lưu…'); // đóng ngay, lưu ngầm; lỗi thì mở lại form kèm dữ liệu
     if (nhieuNguoi.length) return giaoNhieu(dong, nhieuNguoi, msk, tep, gt, xong);
     const r = await api('ghi', Object.assign({ bang: bangGhi, dong, ma_su_kien: msk }, tep ? { tep } : {}));
