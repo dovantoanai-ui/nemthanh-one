@@ -63,3 +63,41 @@ function vcGhimCu_(nv, tenCH, toaDo, cach, saiSo) {
   var kq = hdcPost_({ loai: 'toa_do', tenCH: tenCH, toaDo: toaDo, nv: vcTen_(nv), nvLog: vcTen_(nv), cach: cach, saiSo: saiSo });
   return kq.ok ? '' : String(kq.msg || 'chưa ghi được sang app cũ').slice(0, 250);
 }
+
+/* ---------- CHẤM CÔNG → tab ChamCong cũ ---------- */
+// Chấm trên One được duyệt (OK) thì gửi sang app cũ. Mã máy cố định theo người ('one-<id>') nên không vướng khóa máy bên cũ.
+// Mã sự kiện 'ONE-<mã lượt>' để bên cũ chống ghi đôi, và để bảng công One bỏ dòng này khi đọc lại (14_cham_cong.js).
+function ccGuiCu_(ma) {
+  var p = PropertiesService.getScriptProperties(), k = 'ONE_CC_GUI|' + ma;
+  if (!p.getProperty(k)) return { ok: true };
+  var d = docBangSheet_('NT6', 'cham_cong_one').filter(function (r) { return r.ma === ma; })[0];
+  if (!d) { p.deleteProperty(k); return { ok: true }; }
+  var nv = docBang_('NT1', 'nhan_vien').filter(function (x) { return x.id === d.nv_id; })[0];
+  var anh = docBangSheet_('NT6', 'cham_cong_anh_one').filter(function (r) { return r.ma === ma; })[0];
+  var td = String(d.toa_do || '').split(','), bam = Utilities.parseDate(String(d.luc), ONE_TZ_(), 'yyyy-MM-dd HH:mm:ss').getTime();
+  var kq = hdcPost_({ loai: 'cham_cong', kieu: d.kieu === 'Vao ca' ? 'vao' : 'ra', nv: nv ? vcTen_(nv) : d.nv, maMay: 'one-' + d.nv_id, maSuKien: 'ONE-' + ma,
+    gioBam: bam, gioGui: Date.now(), lat: td[0] || '', lng: td[1] || '', saiSo: d.sai_so_m || '', anh: anh ? anh.anh : '', thietBi: 'NemThanh One' });
+  if (!kq.ok) return { ok: false, loi: kq.msg || 'chưa ghi được sang app cũ' };
+  p.deleteProperty(k);
+  return { ok: true, kq_cu: kq.kq ? kq.kq.ketQua : '' };
+}
+function ccGuiCuQuet_() {
+  var p = PropertiesService.getScriptProperties();
+  p.getKeys().filter(function (k) { return k.indexOf('ONE_CC_GUI|') === 0; }).slice(0, 10).forEach(function (k) {
+    if (Date.now() - Number(p.getProperty(k)) > 3 * 86400000) p.deleteProperty(k); // bên cũ không nhận giờ quá 3 ngày
+    else ccGuiCu_(k.slice(11));
+  });
+}
+
+/* ---------- VIỆC & ĐƠN ĐƯỢC ĐẨY (Telegram) của app giao hàng cũ ---------- */
+function nvCu_(nv) {
+  if (!coQuyenPB_(nv, 'giao-van') && !coQuyenPB_(nv, 'kinh-doanh')) return { ok: false, loi: 'Không có quyền.' };
+  var k = vcGet_('loai=nhiem_vu&nv=' + encodeURIComponent(vcTen_(nv)));
+  return k.ok ? { ok: true, viec: k.viec || [], don: k.don || [] } : { ok: false, loi: k.msg || 'App cũ báo lỗi.' };
+}
+function nvCuBam_(nv, p) {
+  if (!coQuyenPB_(nv, 'giao-van') && !coQuyenPB_(nv, 'kinh-doanh')) return { ok: false, loi: 'Không có quyền.' };
+  var lam = p.lam === 'xong' ? 'xong' : 'nhan';
+  var k = vcGet_('loai=nhiem_vu_bam&ma=' + encodeURIComponent(String(p.ma || '')) + '&nv=' + encodeURIComponent(vcTen_(nv)) + '&lam=' + lam);
+  return k.ok ? { ok: true, trang_thai: k.trangThai } : { ok: false, loi: k.msg || 'App cũ báo lỗi.' };
+}

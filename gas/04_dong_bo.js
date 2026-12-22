@@ -12,6 +12,7 @@ function chayDongBo(epTatCa) {
   p.setProperty('ONE_DB_DANG_CHAY', String(Date.now()));
   try { damBaoLichDoiChieu_(); } catch (e) {}
   try { damBaoLichTinhSan_(); } catch (e) {}
+  try { ccGuiCuQuet_(); } catch (e) {} // chấm công One chưa sang app cũ → gửi lại
   try { hdcQuet_(); } catch (e) {} // hóa đơn One chưa lên Sheet cũ → gửi lại (V-261221-03)
   var ketQua = [];
   var log = tabMoi_('NT8', 'log_dong_bo');

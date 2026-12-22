@@ -46,7 +46,7 @@ const S = { tok: localStorage.getItem(K.tok) || '', toi: JSON.parse(localStorage
 
 /* Apps Script MỚI "NemThanh-One-API" (URL công khai; quyền kiểm bằng phiên PIN). text/plain để trình duyệt không chặn CORS. */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzFxzRhl-Iw9CXEjLWrj80L5tDj1VVOfVZjJb11BA-E39fwcrph4JVk_SWYmuJuAhBabQ/exec';
-const DOC_LAI_DUOC = new Set(['ping', 'ds_dang_nhap', 'toi', 'bang', 'hom_nay', 'dm_doc', 'luong_cua_toi', 'vd_hom_nay']);
+const DOC_LAI_DUOC = new Set(['ping', 'ds_dang_nhap', 'toi', 'bang', 'hom_nay', 'dm_doc', 'luong_cua_toi', 'vd_hom_nay', 'nv_cu']);
 async function api(loai, d = {}) {
   let r = null;
   const lanToiDa = DOC_LAI_DUOC.has(loai) ? 3 : 1;
@@ -1591,6 +1591,7 @@ function veCCHomNay(body, h) {
     const r = await api('cc_cham', { kieu, ma_may: maMay(), lat: gps.lat, lng: gps.lng, sai_so: gps.sai_so, anh, gio_may: new Date().toISOString(), ma_su_kien: 'E' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) });
     if (!r.ok) { $('#ccm').innerHTML = `<span class="bad">${esc(r.loi || 'Lỗi')}</span>`; return; }
     bao(`Đã chấm ${kieu === 'vao' ? 'vào ca' : 'kết ca'} lúc ${String(r.dong.luc).slice(11, 16)}${r.canh_bao ? ' · ' + r.canh_bao : ''}`); manChamCong(body);
+    if (r.ok && r.dong.ma) api('cc_gui_cu', { ma: r.dong.ma }).then((k) => { if (!k.ok) bao('Chấm công chưa sang app cũ, máy sẽ tự gửi lại.'); });
   };
 }
 async function veBangCong() {
@@ -1676,6 +1677,7 @@ async function manVanDon(body, moi) {
     body.innerHTML = `<div class="loc" style="margin-top:0"><h2 class="t" style="margin:0">Vận đơn hôm nay</h2><span class="sp"></span>
       ${quanLy ? `<button class="btn nho ${VD_S.tatCa ? '' : 'p'}" data-ai="0">Của tôi</button><button class="btn nho ${VD_S.tatCa ? 'p' : ''}" data-ai="1">Tất cả</button>` : ''}<button class="btn nho" id="vdmoi">↻ Làm mới</button></div>
       <div class="loc">${Object.keys(VD_TEN).map((t) => `<button class="btn nho ${VD_S.loc === t ? 'p' : ''}" data-loc="${t}">${VD_TEN[t]} (${dem(t)})</button>`).join('')}</div>
+      <div id="vdday"></div>
       <input class="o" id="vdtim" placeholder="Tìm cửa hàng, quận, đường…" value="${esc(VD_S.tim)}">
       ${ds.map((x) => `<div class="panel" data-i="${r.ds.indexOf(x)}"><b>${esc(x.cua_hang)}</b> ${x.gap ? '<span class="st s3">Gấp</span>' : ''}
         <div class="mut">${esc([quanLy && VD_S.tatCa ? x.nv : '', x.quan, x.dia_chi].filter(Boolean).join(' · '))}</div>
@@ -1686,6 +1688,7 @@ async function manVanDon(body, moi) {
     body.querySelectorAll('[data-loc]').forEach((b) => (b.onclick = () => { VD_S.loc = b.dataset.loc; ve(); }));
     body.querySelectorAll('[data-ai]').forEach((b) => (b.onclick = () => { VD_S.tatCa = b.dataset.ai === '1'; manVanDon(body); }));
     $('#vdmoi').onclick = () => manVanDon(body, true);
+    veViecDay($('#vdday'));
     const locTim = () => body.querySelectorAll('[data-i]').forEach((o) => { const x = r.ds[+o.dataset.i]; o.style.display = boDauJ(`${x.cua_hang} ${x.quan} ${x.dia_chi}`).includes(boDauJ(VD_S.tim.trim())) ? '' : 'none'; });
     $('#vdtim').oninput = (e) => { VD_S.tim = e.target.value; locTim(); }; locTim();
     body.querySelectorAll('[data-i]').forEach((o) => {
@@ -1700,6 +1703,25 @@ async function manVanDon(body, moi) {
     });
   };
   ve();
+}
+/* Việc và đơn đẩy từ Telegram (tab "Nhiệm vụ" của app giao hàng cũ). Bấm Nhận / Xong ghi về đúng sổ của bot. */
+async function veViecDay(o) {
+  if (!o) return;
+  const r = await api('nv_cu');
+  if (!o.isConnected) return;
+  if (!r.ok) { o.innerHTML = `<p class="mut">Chưa đọc được việc được đẩy: ${esc(r.loi)}</p>`; return; }
+  const viec = r.viec.filter((v) => !/xong/i.test(boDauJ(v.trangThai)));
+  if (!viec.length && !r.don.length) { o.innerHTML = ''; return; }
+  o.innerHTML = `<div class="panel"><h3>Được đẩy cho bạn (${viec.length + r.don.length})</h3>
+    ${viec.map((v) => `<div style="margin:8px 0"><b>${esc(v.viec)}</b><div class="mut">${esc([v.nguoiGiao && 'từ ' + v.nguoiGiao, v.han && 'hạn ' + v.han, v.trangThai].filter(Boolean).join(' · '))}</div>
+      <button class="btn nho" data-ma="${esc(v.ma)}" data-lam="nhan">Nhận</button> <button class="btn nho p" data-ma="${esc(v.ma)}" data-lam="xong">✓ Xong</button></div>`).join('')}
+    ${r.don.map((d) => `<div style="margin:8px 0"><b>Đơn đặt: ${esc(d.doiTac || '')}</b> ${d.choXacNhan ? '<span class="st s2">chờ xác nhận</span>' : ''}<div class="mut">${esc([d.ngayGiao && 'giao ' + d.ngayGiao, d.sdt, d.diaChi].filter(Boolean).join(' · '))}</div>
+      <div>${(d.dong || []).map((x) => `${esc(x.sp)} × <b>${esc(x.sl)}</b> ${esc(x.dvt || '')}`).join('<br>')}</div>${d.ghiChu ? `<div class="mut">${esc(d.ghiChu)}</div>` : ''}</div>`).join('')}</div>`;
+  o.querySelectorAll('[data-ma]').forEach((b) => (b.onclick = async () => {
+    b.disabled = true; const k = await api('nv_cu_bam', { ma: b.dataset.ma, lam: b.dataset.lam });
+    if (!k.ok) { bao(k.loi); b.disabled = false; return; }
+    bao(b.dataset.lam === 'xong' ? 'Đã báo xong' : 'Đã nhận việc'); veViecDay(o);
+  }));
 }
 
 async function manBanDo(body) {

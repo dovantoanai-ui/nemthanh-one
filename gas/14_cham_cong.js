@@ -79,6 +79,7 @@ function ccCham_(nv, p) {
     sh.appendRow(dong);
     if (coAnh) ccBang_('cham_cong_anh_one', ['ma', 'anh']).appendRow([ma, anh]);
     demMoi_('NT6.cham_cong_one');
+    if (kq === 'OK') PropertiesService.getScriptProperties().setProperty('ONE_CC_GUI|' + ma, String(Date.now())); // chờ gửi sang app cũ
     var o = {}; CC.COT.forEach(function (c, i) { o[c] = dong[i]; });
     return { ok: kq === 'OK', ket_qua: kq, loi: kq === 'OK' ? '' : 'Bị từ chối: ' + canh.join('; '), canh_bao: canh.join('; '), dong: o };
   } finally { lock.releaseLock(); }
@@ -103,9 +104,11 @@ function ccLuot_(nv, tu, den, sanCo) {
   return ra;
 }
 function ccNguon_() {
-  var cu = docBangSheet_('NT6', 'cham_cong'), co = {}; cu.forEach(function (r) { co[r._dong] = 1; });
+  var cu = docBangSheet_('NT6', 'cham_cong'), co = {};
+  var laOne = function (r) { return String(r.ma_su_kien || '').indexOf('ONE-') === 0; }; // dòng One gửi sang app cũ: đã đếm ở cham_cong_one cu.forEach(function (r) { co[r._dong] = 1; });
   docBangSheet_('NT6', 'cham_cong_gan_day').forEach(function (r) { if (!co[r._dong]) cu.push(r); });
   var ldCu = docBangSheet_('NT6', 'cham_cong_ly_do'), ldMoi = docBangSheet_('NT6', 'ly_do_cc_one');
+  cu = cu.filter(function (r) { return !laOne(r); });
   return { cu: cu, moi: docBangSheet_('NT6', 'cham_cong_one'), ld_cu: ldCu, ld_moi: ldMoi };
 }
 
