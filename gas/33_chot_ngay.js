@@ -46,9 +46,9 @@ function cnTinh_(ngay, nay, H, kho, S) {
   var ch = S.ch, tien = 0, dong = 0, giaLech = [], giaThieu = [], phieu = {}, nguoi = {}, giao = 0, doi = 0, thu = 0, boQua = 0;
   H.forEach(function (r) {
     var tt = bo_dau_(r.tinh_trang).replace(/\s+/g, ''), q = soTien_(r.so_luong), ten = r.nguoi_giao || '(trống)';
-    var ph = phieu[r.inv_id || r.row_id] = phieu[r.inv_id || r.row_id] || { hd: r.inv_id, nv: ten, ch: r.cua_hang, tt: '', tien: 0, cuoi: null, giao: 0, anh: 0 };
+    var ph = phieu[r.inv_id || r.row_id] = phieu[r.inv_id || r.row_id] || { hd: r.inv_id, nv: ten, ch: r.cua_hang, tt: '', tien: 0, cuoi: null, giao: 0, anh: '' };
     if (r.thanh_tien_2 !== '' && r.thanh_tien_2 != null) ph.cuoi = (ph.cuoi || 0) + soTien_(r.thanh_tien_2); // tổng CẢ PHIẾU sau chiết khấu, VAT: app cũ ghi ở dòng đầu
-    if (r.link_anh) ph.anh = 1; if (!ph.tt && r.thanh_toan) ph.tt = r.thanh_toan;
+    if (!ph.anh && r.link_anh) ph.anh = String(r.link_anh).slice(0, 700); if (!ph.tt && r.thanh_toan) ph.tt = r.thanh_toan;
     var n = nguoi[ten] = nguoi[ten] || { giao: 0, doi: 0 };
     if (tt === 'doi') { doi += q; n.doi += q; return; }
     if (tt !== 'giao' && tt !== 'thuhoi') return;
@@ -62,21 +62,22 @@ function cnTinh_(ngay, nay, H, kho, S) {
   });
   var ds = Object.keys(phieu).map(function (k) { return phieu[k]; }), saiThu = [];
   ds.forEach(function (x) { if (x.cuoi !== null) x.tien = x.cuoi; tien += x.tien; }); // phiếu trống tổng cuối → tiền hàng
+  giaLech.concat(giaThieu).forEach(function (x) { x.anh = (phieu[x.hd || x.id] || {}).anh || ''; });
   ds.forEach(function (x) {
     if (!x.giao) return;
     var khai = ch[bo_dau_(x.ch)] || '', loai = khai.indexOf('cong no') >= 0 ? 'Công nợ' : khai.indexOf('luon') >= 0 ? 'Thu luôn' : '', ghi = bo_dau_(x.tt);
     var da = ghi.indexOf('da thanh') === 0, phan = ghi.indexOf('mot phan') === 0;
     var ly = !loai ? 'chưa khai công nợ hay thu luôn' : loai === 'Thu luôn' && !da ? 'thu luôn, phiếu ghi ' + (phan ? 'thu một phần' : 'chưa thu') : loai === 'Công nợ' && (da || phan) ? 'công nợ, phiếu ghi ' + (phan ? 'thu một phần' : 'đã thu') : '';
     if (ly && S.sua.bo['thu|' + x.hd]) boQua++;
-    else if (ly) saiThu.push({ hd: x.hd, sang: loai === 'Thu luôn' ? 'da' : loai ? 'chua' : '', nv: x.nv, ch: x.ch, ly: ly, tien: Math.round(x.tien) });
+    else if (ly) saiThu.push({ hd: x.hd, anh: x.anh, sang: loai === 'Thu luôn' ? 'da' : loai ? 'chua' : '', nv: x.nv, ch: x.ch, ly: ly, tien: Math.round(x.tien) });
   });
   // hàng: dòng quản lý đã đóng "Không phải lỗi" thì không tính lệch nữa
   var hang = null;
   if (kho) {
     var bo = {}, gt = {}; S.kl.forEach(function (x) { if (x.ngay === ngay) { if (x.tt === 'Không phải lỗi') bo[x.khoa] = 1; if (x.giai_trinh) gt[x.khoa] = x.giai_trinh; } });
     var con = kho.ds.filter(function (x) { return !bo[x.khoa]; }).map(function (x) {
-      var m = {}; H.forEach(function (r) { if (x.loai !== 'Kho lệch' && bo_dau_(r.tinh_trang).replace(/\s+/g, '') === (x.loai === 'Đổi khác kho' ? 'doi' : 'thuhoi') && bo_dau_(r.nguoi_giao) === bo_dau_(x.nv) && bo_dau_(r.san_pham) === bo_dau_(x.sp)) cong_(m, r.cua_hang, soTien_(r.so_luong)); });
-      return { loai: x.loai, nv: x.nv, sp: x.sp, vd: x.vd, kho: x.kho, chenh: x.chenh, gc: x.ghi_chu, gt: gt[x.khoa] || '', ch: sapGiam_(m) };
+      var m = {}, an = {}; H.forEach(function (r) { if (x.loai !== 'Kho lệch' && bo_dau_(r.tinh_trang).replace(/\s+/g, '') === (x.loai === 'Đổi khác kho' ? 'doi' : 'thuhoi') && bo_dau_(r.nguoi_giao) === bo_dau_(x.nv) && bo_dau_(r.san_pham) === bo_dau_(x.sp)) { cong_(m, r.cua_hang, soTien_(r.so_luong)); if (!an[r.cua_hang]) an[r.cua_hang] = (phieu[r.inv_id || r.row_id] || {}).anh; } });
+      return { loai: x.loai, nv: x.nv, sp: x.sp, vd: x.vd, kho: x.kho, chenh: x.chenh, gc: x.ghi_chu, gt: gt[x.khoa] || '', ch: sapGiam_(m).map(function (c) { return [c[0], c[1], an[c[0]] || '']; }) };
     });
     hang = { co_so: kho.co_so, thieu: kho.thieu, ds: con, bo_qua: kho.ds.length - con.length };
   }

@@ -532,12 +532,19 @@ function veChotThang(o, r, cu, thang) {
   const N = {}; r.ds.forEach((x) => { N[x.ngay] = { ...x.r, sua: r.sua }; });
   o.querySelectorAll('button.ctd').forEach((b) => { b.onclick = (ev) => { const x = N[b.dataset.ngay], p = ev.target.closest('[data-p]'); if (x) cnHop(x, p && p.dataset.p); else bao('Đang cập nhật, bấm lại sau vài giây.'); }; });
 }
+/** Link ảnh của phiếu: cột Link ảnh trên HoaDon có thể gồm nhiều link, hoặc lý do không chụp. */
+function anhPhieu(s, ngan) {
+  if (s === undefined) return ''; // số cũ lưu trên máy, chưa có link
+  const l = String(s || '').match(/https:\/\/\S+/g) || [], a = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
+  if (ngan) return l.length ? ' ' + l.map((u, i) => a(u, l.length > 1 ? 'ảnh ' + (i + 1) : 'ảnh')).join(' ') : '';
+  return `<div class="anhp">${l.length ? '📷 ' + l.map((u, i) => a(u, l.length > 1 ? 'Ảnh phiếu ' + (i + 1) : 'Xem ảnh phiếu')).join(' · ') : s ? esc(s) : 'Phiếu chưa có ảnh'}</div>`;
+}
 /** Các ô của 1 ngày. mo: mở sẵn danh sách (hộp bấm từ bảng tháng); phan: 'giao' | 'doi' chỉ hiện đúng phần hàng đó. */
 function cnO(r, mo, phan) {
   const b = r.ban, h = r.hang, d = r.doi, chay = r.dang_chay, pt = (x) => (x.giao ? (Math.round((x.doi / x.giao) * 1000) / 10).toLocaleString('vi-VN') + '%' : '—');
   const the = (ok, t) => `<span class="st ${ok === null ? 's4' : ok === 'canh' ? 's2' : ok ? 's1' : 's3'}">${esc(t)}</span>`;
   const bang = (dong) => dong.map(([ten, so, phu, nut]) => `<div class="cni"><div><b>${ten}</b><span>${so}</span></div>${phu ? `<small>${phu}</small>` : ''}${nut || ''}</div>`).join(''); // danh sách, không dùng bảng: điện thoại khỏi kéo ngang
-  const nut = (ds, i, x, a) => (r.sua && (x.id || (ds === 'sai_thu' && x.hd)) ? `<div class="slnut">${a.map(([v, t]) => `<button class="btn nho" data-sl="${v}" data-ds="${ds}" data-i="${i}">${t}</button>`).join('')}</div>` : ''), BQ = ['bo_qua', 'Không phải lỗi'];
+  const nut = (ds, i, x, a) => anhPhieu(x.anh) + (r.sua && (x.id || (ds === 'sai_thu' && x.hd)) ? `<div class="slnut">${a.map(([v, t]) => `<button class="btn nho" data-sl="${v}" data-ds="${ds}" data-i="${i}">${t}</button>`).join('')}</div>` : ''), BQ = ['bo_qua', 'Không phải lỗi'];
   const nhom = (t, n, trong) => (n ? `<details class="cnd"${mo ? ' open' : ''}><summary>${t}</summary>${trong()}</details>` : '');
   const muc = (ten, nhan, tom, ct) => `<div class="cnm"><div class="cnh"><b>${ten}</b>${nhan}</div><div class="cnt">${tom}</div>${ct}</div>`;
   const lechG = b.gia_lech.reduce((a, x) => a + x.lech, 0), banLoi = b.gia_lech.length + b.gia_thieu.length + b.sai_thu.length, dau = (n) => (n > 0 ? '+' : '') + soVN(n);
@@ -552,7 +559,7 @@ function cnO(r, mo, phan) {
     : !h.co_so ? muc('Hàng', the(false, 'kho chưa nhập'), `Kho Hà Nội <b>chưa nhập sổ</b> ngày ${ddmmJ(r.ngay)}${h.thieu.length ? ': thiếu ' + esc(h.thieu.join(', ')) : ''}. Kho nhập xong mới so được.`, '')
     : muc('Hàng', the(!nl && !h.thieu.length ? true : nl ? false : 'canh', nl ? nl + ' dòng lệch' : h.thieu.length ? 'kho nhập thiếu' : 'khớp'),
       LO.map(([l, t]) => { const n = h.ds.filter((x) => x.loai === l).length; return `${t}: ${n ? `<b class="bad">lệch ${n}</b>` : 'khớp'}`; }).join(' · ') + (h.thieu.length ? `<br><b class="bad">Kho chưa nhập sổ của ${esc(h.thieu.join(', '))}</b>` : '') + (h.bo_qua ? `<br>${h.bo_qua} dòng quản lý đã đóng "Không phải lỗi"` : ''),
-      LO.map(([l, t]) => { const ds = h.ds.filter((x) => x.loai === l); return nhom(`${t} lệch ở đâu, do ai`, ds.length, () => bang(ds.map((x) => [`${esc(x.nv)} · ${esc(x.sp)}`, dau(x.chenh) + ' gói', `Kho ${soVN(x.kho)}, vận đơn ${soVN(x.vd)}.${x.gt ? ' Giải trình: ' + esc(x.gt) : ''}${x.ch.length ? ' Cửa hàng để dò: ' + esc(x.ch.map((c) => c[0] + ' (' + soVN(c[1]) + ')').join(', ')) : x.gc ? ' ' + esc(x.gc[0].toUpperCase() + x.gc.slice(1)) : ''}`]))); }).join(''));
+      LO.map(([l, t]) => { const ds = h.ds.filter((x) => x.loai === l); return nhom(`${t} lệch ở đâu, do ai`, ds.length, () => bang(ds.map((x) => [`${esc(x.nv)} · ${esc(x.sp)}`, dau(x.chenh) + ' gói', `Kho ${soVN(x.kho)}, vận đơn ${soVN(x.vd)}.${x.gt ? ' Giải trình: ' + esc(x.gt) : ''}${x.ch.length ? ' Cửa hàng để dò: ' + x.ch.map((c) => esc(c[0]) + ' (' + soVN(c[1]) + anhPhieu(c[2], 1) + ')').join(', ') : x.gc ? ' ' + esc(x.gc[0].toUpperCase() + x.gc.slice(1)) : ''}`]))); }).join(''));
   const m3 = muc('Đổi trả', `<b class="cnp">${pt(d)}</b>`, `Đổi ${soVN(d.doi)} / giao ${soVN(d.giao)} gói · thu hồi ${soVN(d.thu)} gói`, nhom('Theo từng người', d.nv.length, () => bang(d.nv.map((x) => [esc(x.nv), pt(x), `Đổi ${soVN(x.doi)} / giao ${soVN(x.giao)} gói`]))));
   const thieu = r.du.muc.filter((x) => !x.ok);
   const m4 = muc('Trọn vẹn số liệu', the(chay || r.cho_kho ? null : r.du.ok, chay ? 'đang trong ngày' : r.cho_kho ? 'đang xem' : r.du.ok ? 'đủ' : 'chưa đủ'), chay ? 'Hết ngày mới chốt được.' : r.cho_kho ? 'Chờ sổ kho để chốt.' : thieu.length ? thieu.map((x) => `✕ ${esc(x.n)}${x.ct ? ': ' + esc(x.ct) : ''}`).join('<br>') : 'Đủ sổ kho, ảnh, hóa đơn và đã cập nhật xong.', '');
@@ -581,7 +588,7 @@ const slO = (o) => o.map((y) => `<div class="slo"><span>${esc(y.ten)}</span><spa
 /** Bước 1 nhập số mới (nếu là giá) → bước 2 xem đúng các ô sẽ đổi, ghi lý do, bấm sửa. */
 function slHop(r, viec, x, ds, lui, xong) {
   const laGia = viec === 'gia' || viec === 'bang_gia', ten = { gia: 'Sửa đơn giá trên phiếu', bang_gia: x.chuan ? 'Sửa bảng giá cửa hàng' : 'Thêm giá vào bảng giá', thu: 'Đổi kiểu thu tiền', bo_qua: 'Không phải lỗi' }[viec];
-  const dau = `<h3>${ten}</h3><p class="mut">${esc(x.ch)}${x.sp ? ' · ' + esc(x.sp) : ''}<br>Phiếu ngày ${ddmmJ(r.ngay)} của ${esc(x.nv)}</p>`;
+  const dau = `<h3>${ten}</h3><p class="mut">${esc(x.ch)}${x.sp ? ' · ' + esc(x.sp) : ''}<br>Phiếu ngày ${ddmmJ(r.ngay)} của ${esc(x.nv)}</p>${anhPhieu(x.anh)}`;
   const p = { viec, inv_id: x.hd, row_id: x.id, cua_hang: x.ch, san_pham: x.sp, thu: x.sang, khoa: ds === 'sai_thu' ? 'thu|' + x.hd : 'gia|' + x.id };
   const loi = (k, nut, t) => { if (k.can_pin) return slPin(lui); $('#slL').textContent = k.loi || ''; nut.disabled = false; nut.textContent = t; };
   const b1 = () => {
