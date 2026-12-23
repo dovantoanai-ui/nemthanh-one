@@ -1,7 +1,7 @@
 /**
  * ĐƠN LẺ HÀ NỘI (anh OK code 23/12/2026, V-261223-13): nhập đơn bán lẻ kho Hà Nội trên One → THÊM dòng loại DonLe vào tab KhoHaNoi như app kho cũ.
  * Bản đầy đủ (người nhập, người chịu nợ, người thu, giảm giá, lý do thiếu SĐT) ở NT4.don_le_hn_one; sổ cũ không có cột cho các ý này nên ghi vào Ghi chú.
- * Người nhập = tài khoản đăng nhập. Công nợ ghi cho nhân viên được chọn, không tự lấy người nhập. Số lượng và giá ghi như sổ cũ: loại 10 cái / gói tính theo cái, loại khác theo gói.
+ * Người nhập = tài khoản đăng nhập. Công nợ ghi cho nhân viên được chọn, không tự lấy người nhập. Số lượng và giá ghi như sổ cũ: loại có nhiều cái / gói (nem chua, nem vuông, nem nướng…) tính theo cái.
  * Không xóa dòng: hủy đơn = số lượng, tiền về 0 + ghi chú. Chỉ đụng dòng do One thêm (mã bắt đầu ONE-).
  */
 var DL = { TAB: 'don_le_hn_one', COT: ['ma', 'msk', 'tao_luc', 'nv_id', 'nguoi_tao', 'ngay', 'loai_mua', 'nhan_vien', 'ten_khach', 'sdt', 'ly_do_sdt', 'dia_chi', 'chi_tiet', 'tien_hang', 'giam', 'ly_do_giam', 'ship', 'ship_ai', 'tong', 'thanh_toan', 'no_ai', 'thu_ai', 'thu_luc', 'thu_boi', 'trang_thai', 'huy_boi', 'huy_luc'],
@@ -31,11 +31,10 @@ function dlDs_(nv, p) {
   ds.sort(function (a, b) { var x = ngayISO_(a.ngay) + a.tao_luc, y = ngayISO_(b.ngay) + b.tao_luc; return x < y ? 1 : x > y ? -1 : 0; });
   return { ok: true, thang: th, het: q === 'het', cpt: JSON.parse(PropertiesService.getScriptProperties().getProperty('ONE_DL_CPT') || '{}'), ds: ds.map(function (r) { return dlGon_(nv, r); }) };
 }
-/** Số cái / gói của từng sản phẩm: lấy từ kết quả đối soát của hệ cũ, không ghi cứng ở đây. Chỉ để hiện "= 10 gói".
- *  Bỏ loại 2 cái / gói (nem nướng): đơn lẻ cũ ghi giá 25.000–35.000, tức bán theo gói. */
+/** Số cái / gói của từng sản phẩm: lấy từ kết quả đối soát của hệ cũ, không ghi cứng ở đây. Chỉ để hiện "= 10 gói". Nem nướng cũng nhập theo cái (anh chốt 23/12). */
 function dlCpt_(ton) {
-  var P = PropertiesService.getScriptProperties(), cu = P.getProperty('ONE_DL_CPT') || '{}', m = JSON.parse(cu); Object.keys(m).forEach(function (k) { if (m[k] <= 2) delete m[k]; });
-  (ton || []).forEach(function (r) { if (r.sanPham && Number(r.caiPerTui) > 2) m[bo_dau_(r.sanPham)] = Number(r.caiPerTui); });
+  var P = PropertiesService.getScriptProperties(), cu = P.getProperty('ONE_DL_CPT') || '{}', m = JSON.parse(cu); Object.keys(m).forEach(function (k) { if (m[k] <= 1) delete m[k]; });
+  (ton || []).forEach(function (r) { if (r.sanPham && Number(r.caiPerTui) > 1) m[bo_dau_(r.sanPham)] = Number(r.caiPerTui); });
   var s = JSON.stringify(m); if (s !== cu && s.length < 8000) P.setProperty('ONE_DL_CPT', s);
 }
 

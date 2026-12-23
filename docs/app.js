@@ -2388,7 +2388,7 @@ function veKhoLech(body) {
   body.querySelectorAll('[data-kx]').forEach((b) => (b.onclick = async () => { const x = tim(b); if (!confirm(`Đóng dòng này là "${b.dataset.kx}"? Sheet LoiDoiChieu cũng đổi theo.`)) return;
     b.disabled = true; if (await ghi(x, 'dong', b.dataset.kx)) { x.tt = b.dataset.kx; x.dong_nguoi = S.toi.ten_goi; r.mo = r.mo.filter((y) => y !== x); r.dong.unshift(x); bao('Đã đóng dòng'); if ($('#body') === body) ve(); } else b.disabled = false; }));
 }
-/* ---------- ĐƠN LẺ HÀ NỘI (V-261223-13): nhập đơn lẻ kho HN, thêm dòng vào sổ kho cũ. Loại 10 cái / gói nhập theo cái như sổ cũ. ---------- */
+/* ---------- ĐƠN LẺ HÀ NỘI (V-261223-13): nhập đơn lẻ kho HN, thêm dòng vào sổ kho cũ. Loại nhiều cái / gói nhập theo cái như sổ cũ. ---------- */
 const DL_S = { thang: '', loc: '', r: null };
 const dlTien = (n) => (n < 0 ? '−' : '') + soVN(Math.abs(n)) + ' đ';
 const dlSoN = (v) => Number(String(v || '').replace(/[.\s]/g, '').replace(',', '.')) || 0;
