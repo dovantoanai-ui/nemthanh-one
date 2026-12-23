@@ -19,7 +19,7 @@ var CC = {
   LOAI_LD: ['Công tác', 'Quên chấm', 'Máy / camera / GPS lỗi', 'Nghỉ phép', 'Khác']
 };
 
-function phaiCham_(x) { return x && x.vai === 'nv' && x.trang_thai !== 'nghi' && x.chuc_vu !== 'Nghỉ việc'; }
+function phaiCham_(x) { return x && x.vai === 'nv' && x.trang_thai !== 'nghi' && x.chuc_vu !== 'Nghỉ việc' && !sgRieng_(x); }
 function xemHetCong_(nv) { return nv.vai === 'chu' || nv.vai === 'ql' || dsPB_(nv).indexOf('ke-toan') >= 0; }
 function ccKhoang_(a1, o1, a2, o2) {
   var R = 6371000, r = Math.PI / 180, da = (a2 - a1) * r, dO = (o2 - o1) * r;

@@ -9,6 +9,8 @@ function docPB_() {
     ds = PHONG_BAN_MAC_DINH.map(function (x) { return { id: x[0], ten: x[1], mo_ta: x[2], thu_tu: x[3], trang_thai: 'mo' }; });
     ghiObj_('NT1', 'phong_ban', COT_PB, ds);
   }
+  // Phòng thêm sau trong code (Sài Gòn, V-261223-27) mà bảng chưa có: hiện luôn, lần sửa phòng ban tới sẽ ghi vào bảng
+  PHONG_BAN_MAC_DINH.forEach(function (x) { if (x[0] === SG.PB && !ds.some(function (p) { return p.id === x[0]; })) ds = ds.concat([{ id: x[0], ten: x[1], mo_ta: x[2], thu_tu: x[3], trang_thai: 'mo' }]); });
   return ds.sort(function (a, b) { return Number(a.thu_tu) - Number(b.thu_tu); });
 }
 function timNV_(id) { return docBang_('NT1', 'nhan_vien').filter(function (x) { return x.id === id; })[0] || null; }
@@ -20,7 +22,7 @@ function khoCua_(nv) {
 }
 function hoSo_(nv) {
   return { id: nv.id, ten: nv.ten, ten_goi: nv.ten_goi || nv.ten, chuc_vu: nv.chuc_vu, vai: nv.vai || 'nv',
-           phong_ban: nv.vai === 'chu' ? docPB_().map(function (p) { return p.id; }) : dsPB_(nv), menu: menuDoc_(nv.id), kho_lech: klXem_(nv), kho: khoCua_(nv), don_le: !!dlQuyen_(nv), sl_luong: !!sllQuyen_(nv), nop_tien: ntQuyen_(nv), quy_tm: qtDuoc_(nv) };
+           phong_ban: nv.vai === 'chu' ? docPB_().map(function (p) { return p.id; }) : dsPB_(nv), menu: menuDoc_(nv.id), kho_lech: klXem_(nv), kho: khoCua_(nv), don_le: !!dlQuyen_(nv), sl_luong: !!sllQuyen_(nv), nop_tien: ntQuyen_(nv), quy_tm: qtDuoc_(nv), sg: sgQ_(nv), sg_rieng: sgRieng_(nv) };
 }
 /** Thứ tự menu mỗi người tự xếp (anh duyệt 15/12): { <phòng ban>: { o: [nhãn theo thứ tự], n: số mục trên thanh } }.
  *  Chỉ đổi thứ tự hiển thị — quyền xem từng mục vẫn do app + máy chủ chặn như cũ. Lưu Script Properties (nhỏ, không cần bảng). */

@@ -170,11 +170,11 @@ function giaCH_(p) {
 }
 /** Danh sách cho ô chọn (SP từ MasterData, người từ nhân viên). */
 function dsChon_() {
-  var kd = 'ds_chon2|' + demBan_('NT1.san_pham') + '|' + demBan_('NT1.nhan_vien') + '|' + demBan_('NT1.cua_hang'), dem = demLay_(kd); if (dem) return dem;
+  var kd = 'ds_chon3|' + demBan_('NT1.san_pham') + '|' + demBan_('NT1.nhan_vien') + '|' + demBan_('NT1.cua_hang'), dem = demLay_(kd); if (dem) return dem;
   var kq = { ok: true, san_pham: dsSanPham_(), cua_hang: dsCuaHang_(),
-    nguoi: docBang_('NT1', 'nhan_vien').filter(function (x) { return x.trang_thai !== 'nghi'; }).map(function (x) { return x.ten_goi || x.ten; }).sort(),
+    nguoi: docBang_('NT1', 'nhan_vien').filter(function (x) { return x.trang_thai !== 'nghi' && !sgRieng_(x); }).map(function (x) { return x.ten_goi || x.ten; }).sort(),
     // Giao việc (V-261216-13): họ tên + chức vụ + khối + phòng ban để chọn người nhận và tự điền phòng
-    nguoi_ct: docBang_('NT1', 'nhan_vien').filter(function (x) { return x.trang_thai !== 'nghi' && x.chuc_vu !== 'Nghỉ việc'; })
+    nguoi_ct: docBang_('NT1', 'nhan_vien').filter(function (x) { return x.trang_thai !== 'nghi' && x.chuc_vu !== 'Nghỉ việc' && !sgRieng_(x); })
       .map(function (x) { return { g: x.ten_goi || x.ten, ten: x.ten || x.ten_goi, cv: x.chuc_vu || '', khoi: x.khoi || '', pb: String(x.phong_ban || '').split(/[,;]\s*/).filter(String) }; }),
     phong_ban: docPB_().map(function (b) { return { id: b.id, ten: b.ten }; }) };
   demGhi_(kd, kq, 21600);

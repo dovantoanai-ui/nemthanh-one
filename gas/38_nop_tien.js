@@ -15,7 +15,7 @@ function ntQuyen_(nv) {
   return ['giao-van', 'kinh-doanh', 'kho'].some(function (b) { return coQuyenPB_(nv, b); }) ? 'minh' : '';
 }
 function ntNhanDuoc_(nv, id) { return nv.vai === 'chu' || (NOP.MO && coQuyenPB_(nv, 'ke-toan') && nv.id !== id); }
-function ntNV_() { return docBang_('NT1', 'nhan_vien').filter(function (n) { return n.vai !== 'chu' && n.trang_thai !== 'nghi' && n.chuc_vu !== 'Nghỉ việc'; }); }
+function ntNV_() { return docBang_('NT1', 'nhan_vien').filter(function (n) { return n.vai !== 'chu' && n.trang_thai !== 'nghi' && n.chuc_vu !== 'Nghỉ việc' && !sgRieng_(n); }); }
 function ntKhoa_(ngay, id) { return ngay + '|' + id; }
 
 /** Đơn trả ngay + đơn lẻ đã thu của 1 ngày, theo người: { nv_id hoặc 'ten:…': {id, ten, hd, dl, phan} } */

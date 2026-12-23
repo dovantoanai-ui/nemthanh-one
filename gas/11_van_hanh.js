@@ -25,7 +25,7 @@ function vanHanh_(nv, p) {
   var k = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, khoa)), dem = demLay_(k); if (dem) return dem;
 
   var ngays = []; for (var d = tu; d <= den; d = ngayCong_(d, 1)) ngays.push(d);
-  var nguoi = docBang_('NT1', 'nhan_vien').filter(function (x) { return x.trang_thai !== 'nghi' && x.vai !== 'chu' && x.vai !== 'ql' && VH.CHUC_VU.indexOf(x.chuc_vu) >= 0 && (!khoi || x.khoi === khoi); })
+  var nguoi = docBang_('NT1', 'nhan_vien').filter(function (x) { return x.trang_thai !== 'nghi' && x.vai !== 'chu' && x.vai !== 'ql' && VH.CHUC_VU.indexOf(x.chuc_vu) >= 0 && !sgRieng_(x) && (!khoi || x.khoi === khoi); })
     .map(function (x) { return { ten: x.ten_goi || x.ten, ten_day: x.ten, chuc_vu: x.chuc_vu, khoi: x.khoi || 'Khác', kieu: kieuNV_(x.chuc_vu), o: {} }; });
   var tim = function (ten) { var a = bo_dau_(ten); if (!a) return null; return nguoi.filter(function (n) { var t = bo_dau_(n.ten), t2 = bo_dau_(n.ten_day); return a === t || a === t2 || (' ' + a + ' ').indexOf(' ' + t + ' ') >= 0; })[0] || null; };
   var o = function (n, d) { return n.o[d] || (n.o[d] = { vao: '', ra: '', ch: {}, tien: 0, sl: 0 }); };

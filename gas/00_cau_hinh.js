@@ -3,8 +3,8 @@
  * NGUYÊN TẮC: Sheet CŨ chỉ ĐỌC (openById + getValues). Mọi ghi chỉ vào 8 sổ NT mới.
  */
 var ONE = {
-  PHIEN_BAN: '0.59.0',
-  SO: {            // 8 sổ mới (Drive "NemThanh One — Dữ liệu")
+  PHIEN_BAN: '0.60.0',
+  SO: {            // 9 sổ mới (Drive "NemThanh One — Dữ liệu")
     NT1: '1zBmuqX3sWTAXopc05IHxMz05I9FfrqkA4jz56U7ptWU', // danh mục
     NT2: '1x3_FNwkOJ27bvIqPsbesrHYrug1sS-SeJpupPySkWSQ', // bán hàng
     NT3: '1Lgd-CBmkGnmZQ2wvfmXDoj-QQqCmFtmYFG7gfhZ1km0', // giao vận
@@ -12,7 +12,8 @@ var ONE = {
     NT5: '1xjhTlL3I4wLR5D-LfJtPdfI70AT7oBdMxV_2xdD-lTw', // kế toán 🔒
     NT6: '12T6yGkbrmfLp7uBXFf3Eu13MwL0e5fob0tXeZp-WadI', // nhân sự 🔒
     NT7: '1iELLon_aI_cCrngLoWhIpmt-8YCaLFpQOHxoQZEWGVE', // điều hành
-    NT8: '19aZy70E3-pOQy6H6LJa6Xzih3SzsAvPsJPTY8-k6LZ8'  // hệ thống
+    NT8: '19aZy70E3-pOQy6H6LJa6Xzih3SzsAvPsJPTY8-k6LZ8', // hệ thống
+    NT9: '1k8qcFGVhXmRlY6zRU5wrbLaatgL6nT8A5KeYoVMIp7E'  // chi nhánh Sài Gòn (V-261223-27)
   },
   // Bảng "Tổng quan bộ máy" (agent-ceo, họp đêm D3 ghi lại mỗi ngày) — One CHỈ ĐỌC, chỉ Chủ xem (V-261215-02)
   BO_MAY: { id: '1LM66xVspQ-_NfLwOlwpOYpZeG4eMt53ZbQBgpo1OfAw', tab_id: 815000001, tab: 'Tổng quan bộ máy' },
@@ -53,7 +54,8 @@ var PHONG_BAN_MAC_DINH = [
   ['kho',        'Kho & Sản xuất', 'Nhập – gửi – bán lẻ, sản lượng', 4],
   ['ke-toan',    'Kế toán',        'Công nợ, sổ quỹ, đối chiếu', 5],
   ['cskh',       'CSKH',           'Phản hồi khách, nhật ký cửa hàng', 6],
-  ['crm',        'CRM khách lẻ',   'Khách lẻ, đơn lẻ, chăm sóc, hạng', 7]
+  ['crm',        'CRM khách lẻ',   'Khách lẻ, đơn lẻ, chăm sóc, hạng', 7],
+  ['sai-gon',    'Sài Gòn',        'Nhập hàng, bán, thu tiền, kho', 8]
 ];
 
 /**

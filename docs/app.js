@@ -14,6 +14,7 @@ const ICO = {
   'ke-toan': 'M4 3h16v18H4zM8 7h8M8 11h2M14 11h2M8 15h2M14 15h2',
   'cskh': 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
   'crm': 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-.01M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
+  'sai-gon': 'M12 22s7-7 7-13a7 7 0 1 0-14 0c0 6 7 13 7 13zM12 11.5a2.5 2.5 0 1 0 0-.01',
   mac_dinh: 'M4 4h16v16H4z'
 };
 const svg = (k) => `<svg viewBox="0 0 24 24" class="sv"><path d="${ICO[k] || ICO.mac_dinh}"/></svg>`;
@@ -43,10 +44,11 @@ MENU.kho.splice(MENU.kho.findIndex((m) => m[2] === 'phieu_kho_one') + 1, 0, ['Đ
 ['giao-van', 'kinh-doanh'].forEach((k) => MENU[k].splice(MENU[k].findIndex((m) => m[1] === 'luong') + 1, 0, ['Sản lượng lương', 'sl_luong'])); ['dieu-hanh', 'ke-toan'].forEach((k) => MENU[k].push(['Sản lượng lương', 'sl_luong'])); // V-261223-15
 MENU['dieu-hanh'].push(['Tổng quan kho', 'tong_quan_kho', null]); // quản lý + anh: hai kho, có nút chuyển (V-261223-05)
 const BANG_KHO = { kho_ha_noi: 'HN', kho_thanh_hoa: 'TH', san_luong: 'TH', ban_le_th: 'TH' }; // NV kho chỉ thấy bảng kho mình
-const xemMuc = (m) => (m[1] === 'nop_tien' ? !!S.toi.nop_tien : m[1] === 'sl_luong' ? !!S.toi.sl_luong : m[1] === 'don_le_hn' ? !!S.toi.don_le : m[1] === 'bang' && S.toi.kho && BANG_KHO[m[2]] ? BANG_KHO[m[2]] === S.toi.kho : !['kho_lech', 'tong_quan_kho'].includes(m[1]) || ['chu', 'ql'].includes(S.toi.vai) || (m[1] === 'kho_lech' && !!S.toi.kho_lech));
+const xemMuc = (m) => (SG_MUC[m[1]] ? sgDuoc(m[1]) : m[1] === 'nop_tien' ? !!S.toi.nop_tien : m[1] === 'sl_luong' ? !!S.toi.sl_luong : m[1] === 'don_le_hn' ? !!S.toi.don_le : m[1] === 'bang' && S.toi.kho && BANG_KHO[m[2]] ? BANG_KHO[m[2]] === S.toi.kho : !['kho_lech', 'tong_quan_kho'].includes(m[1]) || ['chu', 'ql'].includes(S.toi.vai) || (m[1] === 'kho_lech' && !!S.toi.kho_lech));
 ['dieu-hanh', 'giao-van', 'kinh-doanh', 'kho', 'ke-toan'].forEach((k) => MENU[k].splice(1, 0, ['Quỹ tiền mặt', 'nop_tien'])); // V-261223-19, -21: gồm Thu chi + Nộp tiền
 Object.keys(MENU).forEach((k) => MENU[k].splice(MENU[k].findIndex((m) => m[1] === (k === 'giao-van' || k === 'kinh-doanh' ? 'sl_luong' : 'luong')) + 1, 0, ['Thưởng / trừ', 'thuong_tru'])); // V-261223-16
 Object.keys(MENU).forEach((k) => MENU[k].push(['Kỷ luật việc giao', 'ky_luat'])); /* anh chốt 15/12 (V-261215-06) */
+MENU['sai-gon'] = Object.keys(SG_MUC).map((k) => [SG_MUC[k], k]); // chi nhánh riêng (docs/saigon.js, V-261223-27): khai báo SAU các vòng lặp trên để không dính mục của Hà Nội
 const NHAN_COT = { cu_tt: 'Lên Sheet cũ', ma: 'Mã', nguoi_tao: 'Người nhập', tong_cuoi: 'Thành tiền (đ)', thanh_toan: 'Thanh toán', hinh_thuc: 'Hình thức', anh: 'Ảnh', ngay: 'Ngày', cua_hang: 'Cửa hàng', nguoi_giao: 'Người giao', san_pham: 'Sản phẩm', so_luong: 'SL', thanh_tien: 'Thành tiền',
   tinh_trang: 'Tình trạng', trang_thai: 'Trạng thái', ghi_chu: 'Ghi chú', nhan_vien: 'Nhân viên', nv: 'NV', sale: 'Sale', noi_dung: 'Nội dung' };
 
@@ -54,13 +56,13 @@ const S = { tok: localStorage.getItem(K.tok) || '', toi: JSON.parse(localStorage
 
 /* Apps Script MỚI "NemThanh-One-API" (URL công khai; quyền kiểm bằng phiên PIN). text/plain để trình duyệt không chặn CORS. */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzFxzRhl-Iw9CXEjLWrj80L5tDj1VVOfVZjJb11BA-E39fwcrph4JVk_SWYmuJuAhBabQ/exec';
-const DOC_LAI_DUOC = new Set(['ping', 'dl_ds', 'nt_xem', 'nt_anh', 'qt_xem', 'qt_anh', 'tt_xem', 'sll_thang', 'sll_ngay', 'ds_dang_nhap', 'toi', 'bang', 'hom_nay', 'chot_ngay', 'chot_thang', 'dm_doc', 'luong_cua_toi', 'vd_hom_nay', 'nv_cu', 'ch_note_doc', 'ho_so_cu']);
+const DOC_LAI_DUOC = new Set(['ping', 'sg_xem', 'sg_tep', 'dl_ds', 'nt_xem', 'nt_anh', 'qt_xem', 'qt_anh', 'tt_xem', 'sll_thang', 'sll_ngay', 'ds_dang_nhap', 'toi', 'bang', 'hom_nay', 'chot_ngay', 'chot_thang', 'dm_doc', 'luong_cua_toi', 'vd_hom_nay', 'nv_cu', 'ch_note_doc', 'ho_so_cu']);
 async function api(loai, d = {}) {
   let r = null;
   const lanToiDa = DOC_LAI_DUOC.has(loai) ? 3 : 1;
   for (let lan = 1; lan <= lanToiDa && !r; lan++) {
     try {
-      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), loai === 'don_len' ? 400000 : ['ghi', 'hd_anh', 'gt_gui', 'ch_moi_gui', 'don_gui', 'td_gui', 'vd_hoan', 'ghim_toa_do', 'ghim_sai', 'ghim_sai_duyet', 'sl_sua', 'dl_ghi', 'dl_sua', 'sll_bao', 'sll_xl', 'tt_xl', 'tt_ph', 'tt_them', 'nt_nop', 'nt_nhan', 'nt_huy', 'qt_ghi', 'qt_dem', 'qt_huy'].includes(loai) ? 90000 : 30000); // không chờ mãi khi mạng / máy chủ treo
+      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), loai === 'don_len' ? 400000 : ['ghi', 'hd_anh', 'gt_gui', 'ch_moi_gui', 'don_gui', 'td_gui', 'vd_hoan', 'ghim_toa_do', 'ghim_sai', 'ghim_sai_duyet', 'sl_sua', 'dl_ghi', 'dl_sua', 'sll_bao', 'sll_xl', 'tt_xl', 'tt_ph', 'tt_them', 'nt_nop', 'nt_nhan', 'nt_huy', 'qt_ghi', 'qt_dem', 'qt_huy'].includes(loai) || /^sg_(?!xem)/.test(loai) ? 90000 : 30000); // không chờ mãi khi mạng / máy chủ treo
       try { const res = await fetch(API_URL, { method: 'POST', redirect: 'follow', signal: ac.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ loai, token: S.tok, ...d }) });
         r = await res.json(); } finally { clearTimeout(hen); }
     } catch (e) { if (lan < lanToiDa) await new Promise((ok) => setTimeout(ok, 500 * lan)); }
@@ -241,7 +243,7 @@ setTimeout(() => { if (/Đang mở NemThanh One/.test(($('#app') || {}).textCont
 function veCong() {
   const cua = S.pb.filter((p) => p.trang_thai !== 'dong' && S.toi.phong_ban.includes(p.id));
   taiNgam(cua);
-  api('viec_moi').then((r) => { if (!r.ok) return; S.viecMoi = r.so; document.querySelectorAll('.vmoi').forEach((x) => { x.textContent = r.so || ''; x.hidden = !r.so; }); document.querySelectorAll('.vmoi-p').forEach((x) => (x.hidden = !r.so)); });
+  if (!S.toi.sg_rieng) api('viec_moi').then((r) => { if (!r.ok) return; S.viecMoi = r.so; document.querySelectorAll('.vmoi').forEach((x) => { x.textContent = r.so || ''; x.hidden = !r.so; }); document.querySelectorAll('.vmoi-p').forEach((x) => (x.hidden = !r.so)); });
   const nho = S.daMo ? null : docNhoMan(cua); S.daMo = true;
   if (cua.length === 1 && S.toi.vai !== 'chu') moPB(cua[0].id, nho && nho.nhan);
   else if (nho) moPB(nho.pb, nho.nhan);
@@ -351,7 +353,7 @@ function moPB(id, nhan) {
     const theo = []; xep.o.forEach((t) => { const m = goc.find((x) => x[0] === t && !theo.includes(x)); if (m) theo.push(m); });
     menu = theo.concat(goc.filter((m) => !theo.includes(m))); chinh = menu.slice(0, Math.min(xep.n || 5, theo.length) || 1);
   } else {
-    ['tong_quan', 'hom_nay', 'bc', 'cham_cong', 'kpi', 'luong'].forEach((k) => { const m = goc.find((x) => x[1] === k && !chinh.includes(x)); if (m) chinh.push(m); });
+    if (id === 'sai-gon') chinh = goc.slice(0, 6); else ['tong_quan', 'hom_nay', 'bc', 'cham_cong', 'kpi', 'luong'].forEach((k) => { const m = goc.find((x) => x[1] === k && !chinh.includes(x)); if (m) chinh.push(m); });
     menu = chinh.concat(goc.filter((m) => !chinh.includes(m)));
   }
   S.nChinh = chinh.length; S.menuDang = { id, ten: p.ten, menu, n: chinh.length };
@@ -372,7 +374,7 @@ function moPB(id, nhan) {
 /* Nút nổi góc phải (anh 22/12, V-261222-01): nhập Hóa đơn + Kiểm tồn từ màn nào cũng được — người phòng kinh doanh / giao vận + chủ */
 function nutNhanh() {
   const ql = S.toi.vai === 'chu' || S.toi.vai === 'ql', ban = S.toi.vai === 'chu' || (S.toi.phong_ban || []).some((x) => x === 'kinh-doanh' || x === 'giao-van');
-  if (!ql && !ban) return '';
+  if ((!ql && !ban) || S.dang === 'sai-gon') return '';
   // 2 nút riêng luôn hiện (anh 22/12: "tách 2 nút riêng, không cho vào chung")
   return `<div class="fab" id="fab">${ql ? `<button type="button" onclick="moFormGhi('viec_one')">📝 Giao việc</button>` : ''}${ban ? `<button type="button" onclick="diMan('len_don')">🛒 Lên đơn</button><button type="button" onclick="vaoHoaDon()">🧾 Hóa đơn<b id="fabta" class="fabso" hidden></b></button><button type="button" onclick="moFormGhi('kiem_ton_one')">📦 Kiểm tồn</button>` : ''}</div>`;
 }
@@ -421,6 +423,7 @@ function chonMan(menu, i) {
   // Khung mới mỗi lần đổi mục: màn trước tải chậm không ghi đè lên màn vừa mở
   const m = menu[i], cu = $('#body'), body = cu.cloneNode(false); cu.replaceWith(body);
   body.innerHTML = '<div class="tai">Đang tải…</div>';
+  if (SG_MUC[m[1]]) return manSaiGon(body, m[1]);
   if (m[1] === 'hom_nay') return manHomNay(body);
   if (m[1] === 'danh_muc') return manDanhMuc(body);
   if (m[1] === 'tong_quan') return S.dang === 'kho' ? manTQKho(body) : manTongQuan(body, S.dang);
@@ -861,8 +864,8 @@ function ganGoiYNV(root) {
   root.querySelectorAll('input[data-tep]').forEach((fi) => (fi.onchange = () => { const n = root.querySelector('[data-tepn]'); if (n) n.textContent = fi.files[0] ? fi.files[0].name : ''; }));
 }
 /* Ô cửa hàng: gợi ý gõ không dấu, khớp mọi chữ đã gõ (thay datalist — trước phải gõ đúng dấu; Lên đơn còn gắn sai mã nên không ra gì). V-261215-13 */
-function ganGoiYCH(root) {
-  const ds = (DS_CHON && DS_CHON.cua_hang) || [];
+function ganGoiYCH(root, dsRieng) {
+  const ds = dsRieng || (DS_CHON && DS_CHON.cua_hang) || [];
   root.querySelectorAll('input[data-gych]').forEach((inp) => {
     const bo = document.createElement('div'); bo.className = 'nvg'; inp.parentNode.insertBefore(bo, inp); bo.appendChild(inp);
     const gy = document.createElement('div'); gy.className = 'nvgy'; gy.hidden = true; bo.appendChild(gy);

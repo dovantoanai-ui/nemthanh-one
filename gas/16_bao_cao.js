@@ -10,7 +10,7 @@ var BC = {
   TEP_TOI_DA: 8 * 1024 * 1024
 };
 function bcLaQL_(nv) { return nv.vai === 'chu' || nv.vai === 'ql'; }
-function bcPhaiBC_(x) { return x && x.vai !== 'chu' && x.trang_thai !== 'nghi' && x.chuc_vu !== 'Nghỉ việc'; }
+function bcPhaiBC_(x) { return x && x.vai !== 'chu' && x.trang_thai !== 'nghi' && x.chuc_vu !== 'Nghỉ việc' && !sgRieng_(x); }
 function bcNguoi_(nv, id) {
   if (!id || id === nv.id) return { ok: true, ng: nv };
   if (!bcLaQL_(nv)) return { ok: false, loi: 'Chỉ quản lý xem được báo cáo người khác.' };
@@ -161,7 +161,7 @@ function bcTab_() {
 }
 /** Danh sách người nhận hỗ trợ gấp: Giám đốc (chu) + quản lý (ql). */
 function bcNguoiNhanGap_() {
-  return docBang_('NT1', 'nhan_vien').filter(function (x) { return (x.vai === 'chu' || x.vai === 'ql') && x.trang_thai !== 'nghi'; })
+  return docBang_('NT1', 'nhan_vien').filter(function (x) { return (x.vai === 'chu' || x.vai === 'ql') && x.trang_thai !== 'nghi' && !sgRieng_(x); })
     .map(function (x) { return { id: x.id, ten: x.ten || x.ten_goi, chuc_vu: x.chuc_vu, vai: x.vai }; });
 }
 /** Hỗ trợ / phản hồi gấp: ghi vào báo cáo của người gửi + bấm chuông người nhận. */

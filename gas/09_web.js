@@ -21,17 +21,20 @@ function xuLy_(p) {
   var nv = kiemToken_(p.token);
   if (!nv) return { ok: false, can_dang_nhap: true, loi: 'Phiên hết hạn, đăng nhập lại.' };
   // Chủ xem thay nhân viên (anh giao 15/12): chỉ XEM — chặn mọi thao tác ghi để không ghi nhầm dưới tên người khác
-  if (nv._xem_thay && /^(qt_ghi|qt_dem|qt_huy|nt_nop|nt_nhan|nt_huy|tt_xl|tt_ph|tt_them|sll_bao|sll_xl|doi_pin|cc_cham|cc_ly_do|cc_duyet|tb_gui|tb_doc|tb_xn|bc_gui|bc_ky_gui|bc_gap|ghim_toa_do|ghim_sai|ghim_sai_duyet|vd_trang_thai|vd_hoan|vd_hoan_xong|cc_gui_cu|nv_cu_bam|don_gui|don_len|gt_gui|ch_moi_gui|ch_note_ghi|hd_anh|ghi|sua|xem_thay|dong_bo_ngay|menu_luu|viec_cu_sua|td_gui|viec_sua_nhieu|kl_ghi|sl_sua|dl_ghi|dl_sua)$|^dm_/.test(p.loai))
+  if (nv._xem_thay && /^(qt_ghi|qt_dem|qt_huy|nt_nop|nt_nhan|nt_huy|tt_xl|tt_ph|tt_them|sll_bao|sll_xl|doi_pin|cc_cham|cc_ly_do|cc_duyet|tb_gui|tb_doc|tb_xn|bc_gui|bc_ky_gui|bc_gap|ghim_toa_do|ghim_sai|ghim_sai_duyet|vd_trang_thai|vd_hoan|vd_hoan_xong|cc_gui_cu|nv_cu_bam|don_gui|don_len|gt_gui|ch_moi_gui|ch_note_ghi|hd_anh|ghi|sua|xem_thay|dong_bo_ngay|menu_luu|viec_cu_sua|td_gui|viec_sua_nhieu|kl_ghi|sl_sua|dl_ghi|dl_sua)$|^dm_|^sg_(?!xem$|tep$)/.test(p.loai))
     return { ok: false, loi: 'Đang xem thay nhân viên — chỉ xem, không ghi được. Bấm "Về tài khoản của tôi" để thao tác.' };
+  // Chi nhánh Sài Gòn (V-261223-27): người chỉ thuộc Sài Gòn không gọi được lệnh nào khác
+  if (sgRieng_(nv) && SG.RIENG.indexOf(p.loai) < 0 && !/^sg_/.test(p.loai)) return { ok: false, loi: 'Tài khoản Sài Gòn chỉ dùng phần Sài Gòn.' };
+  if (/^sg_/.test(p.loai)) return sgDinhTuyen_(nv, p);
   if (p.loai === 'xem_thay') {
     if (nv.vai !== 'chu') return { ok: false, loi: 'Chỉ Chủ được xem thay nhân viên.' };
     var ng = timNV_(p.nv_id); if (!ng || ng.trang_thai === 'nghi') return { ok: false, loi: 'Không thấy nhân viên.' };
     nhatKy_(nv.id, 'xem_thay', 'nhan_vien', ng.id);
     var hs = hoSo_(ng); hs.xem_thay = true;
-    return { ok: true, token: taoToken_(ng, nv.id), toi: hs, phong_ban: docPB_() };
+    return { ok: true, token: taoToken_(ng, nv.id), toi: hs, phong_ban: pbCua_(ng) };
   }
   switch (p.loai) {
-    case 'toi': var hs0 = hoSo_(nv); if (nv._xem_thay) hs0.xem_thay = true; return { ok: true, toi: hs0, phong_ban: docPB_(), token: nv._xem_thay ? undefined : taoToken_(nv) }; // mở app = gia hạn phiên 30 ngày (V-261215-12)
+    case 'toi': var hs0 = hoSo_(nv); if (nv._xem_thay) hs0.xem_thay = true; return { ok: true, toi: hs0, phong_ban: pbCua_(nv), token: nv._xem_thay ? undefined : taoToken_(nv) }; // mở app = gia hạn phiên 30 ngày (V-261215-12)
     case 'doi_pin':
       var nd = docND_().filter(function (x) { return x.nv_id === nv.id; })[0];
       if (!nd || bamPin_(String(p.pin_cu || ''), nd.muoi) !== nd.pin_bam) return { ok: false, loi: 'PIN cũ không đúng.' };
@@ -153,5 +156,7 @@ function xuLy_(p) {
   return { ok: false, loi: 'loai không hỗ trợ: ' + p.loai };
 }
 
+/** Danh sách phòng ban gửi về app: người Sài Gòn chỉ thấy phòng mình. */
+function pbCua_(nv) { var ds = docPB_(); return sgRieng_(nv) ? ds.filter(function (p) { return p.id === SG.PB; }) : ds; }
 function coQuyenPB_(nv, pb) { return nv.vai === 'chu' || dsPB_(nv).indexOf(pb) >= 0; }
 function coChu_() { return docBang_('NT1', 'nhan_vien').some(function (x) { return x.vai === 'chu'; }); }

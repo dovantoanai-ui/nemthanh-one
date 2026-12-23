@@ -9,7 +9,7 @@ var TT = { TAB: 'thuong_tru_one', TU: '2026-12-01', QUYET: ['2026-12'], NGAY_TIE
   TAY: ['anh_sai', 'qua_date', 'khac'], MAT_TRON: ['muon', 'gia', 'thieu_anh', 'tien', 'anh_sai'],
   COT: ['khoa', 'thang', 'nv_id', 'ten', 'ngay', 'loai', 'noi_dung', 'tien', 'nguon', 'tao_boi', 'tao_luc', 'phan_hoi', 'phan_hoi_luc', 'trang_thai', 'ly_do', 'xu_ly_boi', 'xu_ly_luc'] };
 
-function ttNV_() { return docBang_('NT1', 'nhan_vien').filter(function (n) { return n.trang_thai !== 'nghi' && n.chuc_vu !== 'Nghỉ việc' && n.vai !== 'chu'; }); }
+function ttNV_() { return docBang_('NT1', 'nhan_vien').filter(function (n) { return n.trang_thai !== 'nghi' && n.chuc_vu !== 'Nghỉ việc' && n.vai !== 'chu' && !sgRieng_(n); }); }
 function ttXemHet_(nv) { return nv.vai === 'chu' || coQuyenPB_(nv, 'ke-toan'); }
 function ttThay_(nv, n) { return n.id === nv.id || ttXemHet_(nv) || (nv.vai === 'ql' && n.vai === 'nv' && bo_dau_(n.khoi) === bo_dau_(nv.khoi)); }
 function ttDuyetDuoc_(nv, n, loai) { return nv.vai === 'chu' || (loai !== 'viec' && nv.vai === 'ql' && n.vai === 'nv' && n.id !== nv.id && bo_dau_(n.khoi) === bo_dau_(nv.khoi)); }
