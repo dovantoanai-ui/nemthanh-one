@@ -138,7 +138,7 @@ function cnChayHen() {
   try { cnLuu_(kq); } catch (e) { loi = String(e && e.message || e); }
   tabMoi_('NT8', 'log_dong_bo').appendRow([bayGio_(), 'chot_thang', 'van-don-sale', 'NT4.chot_ngay_one', n, Math.round((Date.now() - bd) / 1000), loi, 'đọc ' + n + '/' + ds.length + ' ngày']);
 }
-/** Bảng từng ngày trong tháng (tháng này hoặc tháng trước). */
+/** Bảng từng ngày trong tháng (tháng này hoặc tháng trước). ds[].r = chi tiết đủ của ngày đó, app bấm vào mở hộp ngay khỏi tải lại. */
 function chotThang_(p) {
   var nay = homNay_(), t0 = nay.slice(0, 7), t1 = cnThangTruoc_(), thang = String(p.thang || t0);
   if (thang !== t0 && thang !== t1) return { ok: false, loi: 'Chỉ xem được tháng này và tháng trước.' };
@@ -151,7 +151,8 @@ function chotThang_(p) {
     var d = thang + '-' + ('0' + i).slice(-2); if (d > nay || new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) !== d) break;
     var x = kho[d] || null, r = cnTinh_(d, nay, G[d] || [], d < nay ? x : null, S), h = r.hang, dem1 = function (l) { return h ? h.ds.filter(function (y) { return y.loai === l; }).length : 0; };
     T.tien += r.ban.tien; T.giao += r.doi.giao; T.doi += r.doi.doi;
-    ds.push({ ngay: d, phieu: r.so_phieu, tien: r.ban.tien, ban: r.ban.gia_lech.length + r.ban.gia_thieu.length + r.ban.sai_thu.length,
+    if (d < nay && !h) r.cho_kho = true;
+    ds.push({ r: r, ngay: d, phieu: r.so_phieu, tien: r.ban.tien, ban: r.ban.gia_lech.length + r.ban.gia_thieu.length + r.ban.sai_thu.length,
       kho: d === nay ? 'dang' : !h ? 'cho' : !h.co_so && r.so_phieu ? 'chua' : h.thieu.length ? 'thieu' : 'du', thieu: h ? h.thieu : [],
       l_giao: dem1('Kho lệch'), l_doi: dem1('Đổi khác kho'), l_thu: dem1('Thu hồi khác kho'), giao: r.doi.giao, doi: r.doi.doi, du: r.du.ok,
       ly: r.du.muc.map(function (m, j) { return m.ok || !j ? '' : ['', 'thiếu ảnh', 'giao chưa có hóa đơn', 'phiếu chưa lên Sheet', 'chờ cập nhật'][j]; }).filter(String) });
