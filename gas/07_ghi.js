@@ -210,6 +210,7 @@ function ghiMoi0_(nv, p) {
   try { Object.keys(g.nhap).forEach(function (k) { o[k] = kiemGT_(k, g.nhap[k], d[k]); }); }
   catch (e) { return { ok: false, loi: e.message }; }
   Object.keys(g.mac_dinh || {}).forEach(function (k) { if (o[k] === '' || o[k] == null) o[k] = g.mac_dinh[k]; });
+  if (p.bang === 'phieu_kho_one' && khoCua_(nv)) o.kho = khoCua_(nv) === 'HN' ? 'Hà Nội' : 'Thanh Hóa'; // NV kho chỉ nhập phiếu kho mình (V-261223-05)
   var cacDong = [{}];
   if (g.dongSP) {
     var ct = Array.isArray(d.chi_tiet) ? d.chi_tiet : [];

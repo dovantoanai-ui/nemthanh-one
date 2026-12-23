@@ -37,7 +37,7 @@ function xuLy_(p) {
       if (!nd || bamPin_(String(p.pin_cu || ''), nd.muoi) !== nd.pin_bam) return { ok: false, loi: 'PIN cũ không đúng.' };
       var kq = datPin_(nv.id, p.pin_moi, false, nv.id); if (kq.ok) kq.token = taoToken_(nv); return kq; // token mới (token cũ mất hiệu lực khi đổi PIN)
     case 'bang': return docMan_(nv, p);
-    case 'tong_quan': return tongQuan_(nv, p.pb);
+    case 'tong_quan': return tongQuan_(nv, p.pb, p.kho);
     case 'ds_chon': return dsChon_();
     case 'gia_ch': return giaCH_(p);
     case 'hd_gui': return hdcGuiTay_(nv, p);

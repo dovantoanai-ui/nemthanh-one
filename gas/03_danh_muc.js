@@ -13,9 +13,14 @@ function docPB_() {
 }
 function timNV_(id) { return docBang_('NT1', 'nhan_vien').filter(function (x) { return x.id === id; })[0] || null; }
 function dsPB_(nv) { return String(nv.phong_ban || '').split(',').map(function (s) { return s.trim(); }).filter(String); }
+/** Kho của NV (V-261223-05): 'HN' = khối Vận hành, 'TH' = khối Sản xuất. '' = xem cả hai (chủ, quản lý, phòng khác, NV kho chưa ghi khối). */
+function khoCua_(nv) {
+  var pb = dsPB_(nv); if (nv.vai === 'chu' || nv.vai === 'ql' || pb.indexOf('kho') < 0 || pb.indexOf('dieu-hanh') >= 0 || pb.indexOf('ke-toan') >= 0) return '';
+  return { 'van hanh': 'HN', 'san xuat': 'TH' }[bo_dau_(nv.khoi)] || '';
+}
 function hoSo_(nv) {
   return { id: nv.id, ten: nv.ten, ten_goi: nv.ten_goi || nv.ten, chuc_vu: nv.chuc_vu, vai: nv.vai || 'nv',
-           phong_ban: nv.vai === 'chu' ? docPB_().map(function (p) { return p.id; }) : dsPB_(nv), menu: menuDoc_(nv.id), kho_lech: klXem_(nv) };
+           phong_ban: nv.vai === 'chu' ? docPB_().map(function (p) { return p.id; }) : dsPB_(nv), menu: menuDoc_(nv.id), kho_lech: klXem_(nv), kho: khoCua_(nv) };
 }
 /** Thứ tự menu mỗi người tự xếp (anh duyệt 15/12): { <phòng ban>: { o: [nhãn theo thứ tự], n: số mục trên thanh } }.
  *  Chỉ đổi thứ tự hiển thị — quyền xem từng mục vẫn do app + máy chủ chặn như cũ. Lưu Script Properties (nhỏ, không cần bảng). */

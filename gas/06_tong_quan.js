@@ -12,9 +12,10 @@ var TQ_NGUON = {
   'crm':        ['NT2.crm_khach', 'NT2.crm_don', 'NT2.crm_don_cu', 'NT2.crm_cham_soc', 'NT2.crm_viec', 'NT2.crm_hang_cho_mess', 'NT2.khach_one', 'NT2.don_le_one', 'NT2.cham_soc_one']
 };
 
-function tongQuan_(nv, pb) {
+function tongQuan_(nv, pb, kho) {
   if (!TQ_NGUON[pb]) return { ok: false, loi: 'Phòng chưa có tổng quan.' };
-  if (!coQuyenPB_(nv, pb)) return { ok: false, loi: 'Không có quyền.' };
+  if (!coQuyenPB_(nv, pb) && !(pb === 'kho' && nv.vai === 'ql')) return { ok: false, loi: 'Không có quyền.' };
+  if (pb === 'kho') { var k = khoCua_(nv) || (kho === 'HN' || kho === 'TH' ? kho : ''); return tongQuanDem_(pb, k ? { id: k } : null); } // V-261223-05
   // Nhân viên Kinh doanh / Giao vận: số tính RIÊNG khu vực của mình (cửa hàng mình quản lý / hóa đơn mình giao) — anh chốt 15/12
   if (nv.vai === 'nv' && (pb === 'kinh-doanh' || pb === 'giao-van')) { var r = tongQuanDem_(pb, nv); r.chi_cua_toi = true; return r; }
   return tongQuanDem_(pb);
@@ -30,7 +31,7 @@ function tongQuanDem_(pb, chiNV) {
 }
 /** Tính sẵn mọi phòng + tổng quan RIÊNG từng NV kinh doanh / giao vận + KPI + báo cáo tuần (đệm theo phiên bản dữ liệu). */
 function tinhSanTongQuan_(batDau) {
-  Object.keys(TQ_NGUON).forEach(function (pb) { try { tongQuanDem_(pb); } catch (e) {} }); try { kiemSoat_({ vai: 'chu' }); } catch (e) {}
+  Object.keys(TQ_NGUON).forEach(function (pb) { try { if (pb === 'kho') { tongQuanDem_(pb, { id: 'HN' }); tongQuanDem_(pb, { id: 'TH' }); } else tongQuanDem_(pb); } catch (e) {} }); try { kiemSoat_({ vai: 'chu' }); } catch (e) {}
   batDau = batDau || Date.now();
   var ds = docBang_('NT1', 'nhan_vien').filter(function (x) { return x.trang_thai !== 'nghi' && x.chuc_vu !== 'Nghỉ việc' && /kinh-doanh|giao-van/.test(String(x.phong_ban)); });
   for (var i = 0; i < ds.length && Date.now() - batDau < 270000; i++) {
@@ -81,7 +82,8 @@ var _memoBang = {};
 function bang_(so, tab) { var k = so + '.' + tab; if (!_memoBang[k]) _memoBang[k] = docBang_(so, tab); return _memoBang[k]; }
 
 /* ---------- KHO ---------- */
-function tqKho_() {
+/** chon = {id:'HN'|'TH'}: chỉ kho đó; trống: cả hai (app bản cũ). */
+function tqKho_(chon) {
   var d7 = bayNgay_(), tu7 = d7[0], dt = dauThang_();
   var hn = bang_('NT4', 'kho_ha_noi_gan_day'), th = bang_('NT4', 'kho_thanh_hoa_gan_day'), sl = bang_('NT4', 'san_luong');
   function loaiHN(r) {
@@ -111,29 +113,31 @@ function tqKho_() {
   sl.forEach(function (r) { var d = ngayISO_(r.ngay); if (d < dt) return; var q = so_(r.so_luong); slTong += q; cong_(slSP, r.san_pham, q); cong_(slNV, r.nhan_vien, q); });
   var homNay = homNay_(), hnN = hnNgay[homNay] || {}, thN = thNgay[homNay] || {};
   var c = function (o, k) { return o && o[k] || 0; };
+  var ma = chon ? chon.id : '', cua = function (k) { return !ma || ma === k; }, loc = function (ds) { return ds.filter(Boolean); };
   return {
-    the: [
-      { n: 'HN mang đi hôm nay', v: c(hnN, 'mang_di') }, { n: 'HN mang về hôm nay', v: c(hnN, 'mang_ve') },
-      { n: 'TH nhập kho hôm nay', v: c(thN, 'nhap') }, { n: 'TH gửi HN hôm nay', v: c(thN, 'gui_hn') },
-      { n: 'Sản lượng tháng này (SL)', v: slTong }
-    ],
-    bieu: { t: 'Kho Hà Nội — mang đi 7 ngày (SL)', nhan: d7.map(nhanNgay_), cot: d7.map(function (d) { return c(hnNgay[d], 'mang_di'); }) },
-    bang: [
-      { t: 'Kho Hà Nội 7 ngày (SL)', cot: ['Ngày', 'Nhập', 'Mang đi', 'Mang về', 'Thu hồi', 'Bán lẻ', 'Tặng', 'Hủy'],
+    the: loc([
+      cua('HN') && { n: 'HN mang đi hôm nay', v: c(hnN, 'mang_di') }, cua('HN') && { n: 'HN mang về hôm nay', v: c(hnN, 'mang_ve') },
+      cua('TH') && { n: 'TH nhập kho hôm nay', v: c(thN, 'nhap') }, { n: 'TH gửi HN hôm nay', v: c(thN, 'gui_hn') },
+      ma === 'TH' && { n: 'TH bán lẻ hôm nay', v: c(thN, 'ban_le') }, cua('TH') && { n: 'Sản lượng tháng này (SL)', v: slTong }
+    ]),
+    bieu: ma === 'TH' ? { t: 'Kho Thanh Hóa — nhập kho 7 ngày (SL)', nhan: d7.map(nhanNgay_), cot: d7.map(function (d) { return c(thNgay[d], 'nhap'); }) } : { t: 'Kho Hà Nội — mang đi 7 ngày (SL)', nhan: d7.map(nhanNgay_), cot: d7.map(function (d) { return c(hnNgay[d], 'mang_di'); }) },
+    bang: loc([
+      cua('HN') && { t: 'Kho Hà Nội 7 ngày (SL)', cot: ['Ngày', 'Nhập', 'Mang đi', 'Mang về', 'Thu hồi', 'Bán lẻ', 'Tặng', 'Hủy'],
         dong: d7.slice().reverse().map(function (d) { var o = hnNgay[d] || {}; return [nhanNgay_(d), c(o, 'nhap'), c(o, 'mang_di'), c(o, 'mang_ve'), c(o, 'thu_hoi'), c(o, 'ban'), c(o, 'tang'), c(o, 'huy')]; }) },
-      { t: 'Kho Hà Nội theo sản phẩm — tháng này (SL)', cot: ['Sản phẩm', 'Nhập', 'Mang đi', 'Mang về', 'Bán lẻ', 'Tặng', 'Hủy'],
+      cua('HN') && { t: 'Kho Hà Nội theo sản phẩm — tháng này (SL)', cot: ['Sản phẩm', 'Nhập', 'Mang đi', 'Mang về', 'Bán lẻ', 'Tặng', 'Hủy'],
         dong: sapGiam_(Object.keys(hnSP).reduce(function (a, s) { a[s] = c(hnSP[s], 'mang_di'); return a; }, {})).map(function (x) { var o = hnSP[x[0]]; return [x[0], c(o, 'nhap'), c(o, 'mang_di'), c(o, 'mang_ve'), c(o, 'ban'), c(o, 'tang'), c(o, 'huy')]; }),
         gc: 'Đây là số nhập – xuất trong tháng, KHÔNG phải tồn kho.' },
-      { t: 'Kho Thanh Hóa 7 ngày (SL)', cot: ['Ngày', 'Nhập kho', 'Gửi HN', 'Bán lẻ'],
+      cua('TH') && { t: 'Kho Thanh Hóa 7 ngày (SL)', cot: ['Ngày', 'Nhập kho', 'Gửi HN', 'Bán lẻ'],
         dong: d7.slice().reverse().map(function (d) { var o = thNgay[d] || {}; return [nhanNgay_(d), c(o, 'nhap'), c(o, 'gui_hn'), c(o, 'ban_le')]; }) },
-      { t: 'Kho Thanh Hóa theo sản phẩm — tháng này (SL)', cot: ['Sản phẩm', 'Nhập kho', 'Gửi HN', 'Bán lẻ'],
+      cua('TH') && { t: 'Kho Thanh Hóa theo sản phẩm — tháng này (SL)', cot: ['Sản phẩm', 'Nhập kho', 'Gửi HN', 'Bán lẻ'],
         dong: sapGiam_(Object.keys(thSP).reduce(function (a, s) { a[s] = c(thSP[s], 'nhap'); return a; }, {})).map(function (x) { var o = thSP[x[0]]; return [x[0], c(o, 'nhap'), c(o, 'gui_hn'), c(o, 'ban_le')]; }) },
-      { t: 'Sản lượng tháng này theo sản phẩm', cot: ['Sản phẩm', 'SL'], dong: sapGiam_(slSP) },
-      { t: 'Sản lượng tháng này theo người', cot: ['Người làm', 'SL'], dong: sapGiam_(slNV) },
+      ma === 'HN' && { t: 'Thanh Hóa gửi Hà Nội 7 ngày (SL)', cot: ['Ngày', 'Gửi HN'], dong: d7.slice().reverse().map(function (d) { return [nhanNgay_(d), c(thNgay[d], 'gui_hn')]; }) },
+      cua('TH') && { t: 'Sản lượng tháng này theo sản phẩm', cot: ['Sản phẩm', 'SL'], dong: sapGiam_(slSP) },
+      cua('TH') && { t: 'Sản lượng tháng này theo người', cot: ['Người làm', 'SL'], dong: sapGiam_(slNV) },
       { t: 'Phiếu kho nhập trên NemThanh One (20 phiếu mới nhất)', cot: ['Ngày', 'Kho', 'Loại', 'Sản phẩm', 'SL', 'Người tạo', 'Trạng thái'],
-        dong: bang_('NT4', 'phieu_kho_one').slice(-20).reverse().map(function (r) { return [r.ngay, r.kho, r.loai, r.san_pham, so_(r.so_luong), r.nguoi_tao, r.trang_thai]; }),
+        dong: bang_('NT4', 'phieu_kho_one').filter(function (r) { return !ma || r.kho === (ma === 'HN' ? 'Hà Nội' : 'Thanh Hóa'); }).slice(-20).reverse().map(function (r) { return [r.ngay, r.kho, r.loai, r.san_pham, so_(r.so_luong), r.nguoi_tao, r.trang_thai]; }),
         gc: 'Chạy song song: phiếu nhập trên One CHƯA cộng vào các bảng trên (các bảng trên lấy từ app kho cũ). Khi kho chuyển hẳn sang One, em đổi nguồn.' }
-    ]
+    ])
   };
 }
 

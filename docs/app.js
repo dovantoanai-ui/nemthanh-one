@@ -39,7 +39,9 @@ MENU['kinh-doanh'].push(['Phản hồi khách', 'nhap', 'phan_hoi_one', 'phan_ho
 Object.keys(MENU).forEach((k) => MENU[k].splice(1, 0, ['Lương', 'luong']));
 Object.keys(MENU).forEach((k) => MENU[k].splice(1, 0, ['Báo cáo', 'bc'], ['KPI của tôi', 'kpi'])); /* Báo cáo từng người (anh giao 15/12): việc + trả lời + báo cáo cuối ngày */ /* mục Lương (docs/luong.js): mọi phòng, kể cả Điều hành; đứng thứ 2 để thanh tab trên điện thoại thấy ngay */
 ['kho', 'dieu-hanh'].forEach((k) => MENU[k].push(['Kho lệch', 'kho_lech'])); /* kho Hà Nội + quản lý + anh (V-261223-01) */
-const xemMuc = (m) => m[1] !== 'kho_lech' || !!S.toi.kho_lech || ['chu', 'ql'].includes(S.toi.vai);
+MENU['dieu-hanh'].push(['Tổng quan kho', 'tong_quan_kho', null]); // quản lý + anh: hai kho, có nút chuyển (V-261223-05)
+const BANG_KHO = { kho_ha_noi: 'HN', kho_thanh_hoa: 'TH', san_luong: 'TH', ban_le_th: 'TH' }; // NV kho chỉ thấy bảng kho mình
+const xemMuc = (m) => (m[1] === 'bang' && S.toi.kho && BANG_KHO[m[2]] ? BANG_KHO[m[2]] === S.toi.kho : !['kho_lech', 'tong_quan_kho'].includes(m[1]) || ['chu', 'ql'].includes(S.toi.vai) || (m[1] === 'kho_lech' && !!S.toi.kho_lech));
 Object.keys(MENU).forEach((k) => MENU[k].push(['Kỷ luật việc giao', 'ky_luat'])); /* anh chốt 15/12 (V-261215-06) */
 const NHAN_COT = { cu_tt: 'Lên Sheet cũ', ma: 'Mã', nguoi_tao: 'Người nhập', tong_cuoi: 'Thành tiền (đ)', thanh_toan: 'Thanh toán', hinh_thuc: 'Hình thức', anh: 'Ảnh', ngay: 'Ngày', cua_hang: 'Cửa hàng', nguoi_giao: 'Người giao', san_pham: 'Sản phẩm', so_luong: 'SL', thanh_tien: 'Thành tiền',
   tinh_trang: 'Tình trạng', trang_thai: 'Trạng thái', ghi_chu: 'Ghi chú', nhan_vien: 'Nhân viên', nv: 'NV', sale: 'Sale', noi_dung: 'Nội dung' };
@@ -329,7 +331,7 @@ function veKS(el, r, cu) {
 let _taiNgamLuc = 0;
 function taiNgam(cua) {
   if (Date.now() - _taiNgamLuc < 300000) return; _taiNgamLuc = Date.now();
-  cua.forEach((p) => { if (p.id === 'dieu-hanh') apiDem('hom_nay', {}, () => {}); else if ((MENU[p.id] || []).some((m) => m[1] === 'tong_quan')) apiDem('tong_quan', { pb: p.id }, () => {}); });
+  cua.forEach((p) => { if (p.id === 'dieu-hanh') apiDem('hom_nay', {}, () => {}); else if ((MENU[p.id] || []).some((m) => m[1] === 'tong_quan')) apiDem('tong_quan', p.id === 'kho' ? { pb: 'kho', kho: S.toi.kho || KHO_XEM } : { pb: p.id }, () => {}); });
 }
 const vaiTen = (v) => ({ chu: 'Chủ', ql: 'Quản lý', nv: 'Nhân viên' }[v] || 'Nhân viên');
 
@@ -417,7 +419,8 @@ function chonMan(menu, i) {
   body.innerHTML = '<div class="tai">Đang tải…</div>';
   if (m[1] === 'hom_nay') return manHomNay(body);
   if (m[1] === 'danh_muc') return manDanhMuc(body);
-  if (m[1] === 'tong_quan') return manTongQuan(body, S.dang);
+  if (m[1] === 'tong_quan') return S.dang === 'kho' ? manTQKho(body) : manTongQuan(body, S.dang);
+  if (m[1] === 'tong_quan_kho') return manTQKho(body);
   if (m[1] === 'nhap') return manNhap(body, m[0], m[2], m[3]);
   if (m[1] === 'de_xuat') return manDeXuat(body);
   if (m[1] === 'viec_toi') return manViecToi(body);
@@ -493,6 +496,16 @@ function veHomNay(body, r, cu) {
 }
 
 /* ---------- TỔNG QUAN PHÒNG (tính sẵn ở máy chủ) ---------- */
+let KHO_XEM = 'HN';
+async function manTQKho(body) { // NV kho: chỉ kho mình; quản lý + anh: nút chuyển Hà Nội / Thanh Hóa (V-261223-05)
+  const kho = S.toi.kho || KHO_XEM;
+  await apiDem('tong_quan', { pb: 'kho', kho }, (r, cu) => {
+    if ($('#body') !== body || kho !== (S.toi.kho || KHO_XEM)) return;
+    veTongQuan(body, kho === 'HN' ? 'Kho Hà Nội' : 'Kho Thanh Hóa', r, cu); if (S.toi.kho) return;
+    body.insertAdjacentHTML('afterbegin', `<div class="seg">${[['HN', 'Hà Nội'], ['TH', 'Thanh Hóa']].map((x) => `<button data-kx2="${x[0]}" class="${x[0] === kho ? 'on' : ''}">${x[1]}</button>`).join('')}</div>`);
+    body.querySelectorAll('[data-kx2]').forEach((b) => (b.onclick = () => { if (b.dataset.kx2 === kho) return; KHO_XEM = b.dataset.kx2; body.innerHTML = '<div class="tai">Đang tải…</div>'; manTQKho(body); }));
+  });
+}
 async function manTongQuan(body, pb) {
   const ten = (S.pb.find((p) => p.id === pb) || {}).ten || pb;
   await apiDem('tong_quan', { pb }, (r, cu) => { if ($('#body') === body && S.dang === pb) veTongQuan(body, ten, r, cu); });
@@ -665,7 +678,8 @@ async function manNhap(body, ten, bangDoc, bangGhi) {
 /* Form ghi mới dùng chung (màn nhập + hồ sơ khách). gt = giá trị điền sẵn; xong = gọi sau khi lưu được. */
 async function moFormGhi(bangGhi, gt, loi, xong) {
   if (bangGhi === 'hoa_don_one') return moFormHD(gt, loi, xong);
-  const f = FORM[bangGhi];
+  let f = FORM[bangGhi];
+  if (bangGhi === 'phieu_kho_one' && S.toi.kho) f = Object.assign({}, f, { them: f.them.map((x) => (x[0] === 'kho' ? ['kho', 'Kho', [S.toi.kho === 'HN' ? 'Hà Nội' : 'Thanh Hóa']] : x[0] === 'loai' && S.toi.kho === 'HN' ? [x[0], x[1], x[2].filter((l) => l !== 'Gửi Hà Nội')] : x)) });
   await dsChon();
   const ct = (gt && gt.chi_tiet && gt.chi_tiet.length) ? gt.chi_tiet : [null, null, null];
   const msk = (gt && gt._msk) || taoMsk(); let tepGiu = (gt && gt._tep) || null; // V-261222-03: bấm lại không ghi đôi, lỗi không mất ảnh

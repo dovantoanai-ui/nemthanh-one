@@ -47,11 +47,11 @@ var BANG = {
   loi_hoa_don:   { so:'NT3', tab:'loi_hoa_don',   pb:['giao-van','ke-toan','dieu-hanh'], ngay:'ngay', nguoi:'nv', loc:['giao-van'] },
   trang_thai_giao:{ so:'NT3', tab:'trang_thai_giao', pb:['giao-van','dieu-hanh'] },
   // Kho
-  kho_ha_noi:    { so:'NT4', tab:'kho_ha_noi_gan_day', pb:['kho','ke-toan','dieu-hanh'], ngay:'ngay' },
-  kho_thanh_hoa: { so:'NT4', tab:'kho_thanh_hoa_gan_day', pb:['kho','dieu-hanh'], ngay:'ngay' },
-  san_luong:     { so:'NT4', tab:'san_luong',     pb:['kho','dieu-hanh'], ngay:'ngay' },
+  kho_ha_noi:    { kho:'HN', so:'NT4', tab:'kho_ha_noi_gan_day', pb:['kho','ke-toan','dieu-hanh'], ngay:'ngay' },
+  kho_thanh_hoa: { kho:'TH', so:'NT4', tab:'kho_thanh_hoa_gan_day', pb:['kho','dieu-hanh'], ngay:'ngay' },
+  san_luong:     { kho:'TH', so:'NT4', tab:'san_luong',     pb:['kho','dieu-hanh'], ngay:'ngay' },
   gui_ha_noi:    { so:'NT4', tab:'gui_ha_noi',    pb:['kho','dieu-hanh'], ngay:'ngay' },
-  ban_le_th:     { so:'NT4', tab:'ban_le_th',     pb:['kho','ke-toan','dieu-hanh'], ngay:'ngay' },
+  ban_le_th:     { kho:'TH', so:'NT4', tab:'ban_le_th',     pb:['kho','ke-toan','dieu-hanh'], ngay:'ngay' },
   // Kế toán 🔒
   cong_no_giao_dich:{ so:'NT5', tab:'cong_no_giao_dich', pb:['ke-toan'], ngay:'ngay_gd' },
   so_quy_hn:     { so:'NT5', tab:'so_quy_hn',     pb:['ke-toan'] },
@@ -67,6 +67,7 @@ function duocXem_(nv, cfg) {
   if (nv.vai === 'chu') return { ok: true, loc: false };
   var cua = dsPB_(nv).filter(function (p) { return cfg.pb.indexOf(p) >= 0; });
   if (!cua.length) return { ok: false };
+  if (cfg.kho && khoCua_(nv) && khoCua_(nv) !== cfg.kho) return { ok: false }; // NV kho chỉ xem kho mình (V-261223-05)
   if (cfg.xemHet) return { ok: true, loc: !dsPB_(nv).some(function (p) { return cfg.xemHet.indexOf(p) >= 0; }) }; // 🔒 ngoài phòng phụ trách: chỉ thấy dòng mình tạo
   var loc = nv.vai === 'nv' && !!cfg.nguoi && cua.every(function (p) { return (cfg.loc || []).indexOf(p) >= 0; });
   return { ok: true, loc: loc };
