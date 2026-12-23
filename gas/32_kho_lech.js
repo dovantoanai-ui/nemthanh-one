@@ -93,7 +93,7 @@ function klGhi_(nv, p) {
 
 /* ---------- SO BÙ + THÔNG BÁO ---------- */
 /** So 1 ngày từ 2 kết quả của web app van-don-sale. Giống xuat_loi.py / chuan_bi.py: KHÔNG trừ thu hồi vào "Kho lệch". */
-function klSoNgay_(ngay, ton, kho) {
+function klSoNgay_(ngay, ton, kho, nguongDoi) { // nguongDoi: màn Chốt ngày so từng gói; trống = KL.NGUONG_DOI
   var K = function (a, b) { return bo_dau_(a) + '|' + bo_dau_(b); }, tron = function (n) { return Math.round(n * 100) / 100; };
   var theo = {}, cpt = {}, rows = ton.map(function (r) {
     var o = { nv: r.nguoiGiao, sp: r.sanPham, cpt: Number(r.caiPerTui) || 1, coSo: !!(r.khoDiCai || r.khoVeCai), kho: r.khoDaGiao || 0, hd: (r.hdGiao || 0) + (r.hdTang || 0), doi: r.hdDoi || 0, thu: r.hdThu || 0, veCu: 0, khoThu: 0 };
@@ -112,7 +112,7 @@ function klSoNgay_(ngay, ton, kho) {
   rows.forEach(function (r) {
     var n = bo_dau_(r.nv);
     if (co[n] && Math.abs(r.kho - r.hd) > 0.005) them('Kho lệch', 'KHO', r, r.hd, r.kho, coDon[n] ? '' : 'người này không có vận đơn trong ngày');
-    if (co[n] && Math.abs(tron(r.veCu - r.doi)) >= KL.NGUONG_DOI) them('Đổi khác kho', 'DOIKHO', r, r.doi, r.veCu, r.veCu > r.doi ? 'hàng cũ về kho nhiều hơn số Đổi: đơn Đổi chưa nhập, hoặc kho ghi hàng mới thành hàng cũ' : 'vận đơn ghi Đổi nhiều hơn hàng cũ về kho: hàng cũ chưa về, hoặc kho ghi hàng cũ thành hàng mới');
+    if (co[n] && Math.abs(tron(r.veCu - r.doi)) >= (nguongDoi || KL.NGUONG_DOI)) them('Đổi khác kho', 'DOIKHO', r, r.doi, r.veCu, r.veCu > r.doi ? 'hàng cũ về kho nhiều hơn số Đổi: đơn Đổi chưa nhập, hoặc kho ghi hàng mới thành hàng cũ' : 'vận đơn ghi Đổi nhiều hơn hàng cũ về kho: hàng cũ chưa về, hoặc kho ghi hàng cũ thành hàng mới');
     if ((co[n] || r.khoThu) && Math.abs(tron(r.khoThu - r.thu)) > 0.005) them('Thu hồi khác kho', 'THUKHO', r, r.thu, r.khoThu, r.khoThu > r.thu ? 'kho nhận thu hồi nhiều hơn vận đơn: có thể chưa trừ tiền cho cửa hàng' : 'vận đơn có thu hồi, kho chưa ghi nhận hàng về');
   });
   return { ds: ds, thieu: Object.keys(coDon).filter(function (n) { return !co[n]; }).map(function (n) { return coDon[n]; }).sort(), co_so: Object.keys(co).length > 0 };
@@ -126,7 +126,7 @@ function klQuet_() {
     var kq; try { kq = UrlFetchApp.fetchAll(req).map(function (r) { try { return JSON.parse(r.getContentText()); } catch (e) { return {}; } }); } catch (e) { continue; }
     nhom.forEach(function (d, k) {
       var a = kq[k * 2], b = kq[k * 2 + 1]; if (!a.ok || !b.ok) return; // ngày đọc lỗi: giữ kết quả lượt trước
-      var s = klSoNgay_(d, a.tonKho || [], b.rows || []); xong[d] = 1;
+      var s = klSoNgay_(d, a.tonKho || [], b.rows || []); xong[d] = 1; cnKhoNho_(d, a.tonKho || [], b.rows || []);
       if (s.thieu.length) chua.push({ ngay: d, ca_ngay: !s.co_so, nv: s.thieu });
       if (d <= ngayLui_(KL.TU)) s.ds.forEach(function (x) { x.luc = luc; moi.push(x); }); // hôm qua kho còn đang nhập → chưa báo lệch
     });

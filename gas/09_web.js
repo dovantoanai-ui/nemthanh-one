@@ -111,6 +111,7 @@ function xuLy_(p) {
     case 'td_gui': return tdGui_(nv, p);
     case 'viec_sua_nhieu': return viecSuaNhieu_(nv, p);
     case 'hom_nay': if (!coQuyenPB_(nv, 'dieu-hanh')) return { ok: false, loi: 'Không có quyền.' }; return homNayDH_(nv);
+    case 'chot_ngay': if (!coQuyenPB_(nv, 'dieu-hanh')) return { ok: false, loi: 'Không có quyền.' }; return chotNgay_(p);
   }
   if (nv.vai !== 'chu') return { ok: false, loi: 'Chỉ Chủ được sửa Danh mục.' };
   switch (p.loai) {

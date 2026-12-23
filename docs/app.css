@@ -259,3 +259,9 @@ table.vb tr:hover td{background:#fafcfb}table.vb tr.vct>td{background:#f7f9f8;pa
 .klgt{background:#f3f7f4;border-radius:10px;padding:8px 10px;margin-top:6px}
 .klthe .hang{justify-content:flex-start}
 @media(max-width:760px){#body:has(.klthe){padding-bottom:230px}}
+/* chốt ngày (V-261223-07) */
+.cndau{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:center;margin-bottom:12px}.cndau h3{margin:0 0 4px;font-size:15px}.cndau .btn{min-width:44px;min-height:40px;font-size:18px}.cndau .btn:disabled{opacity:.3}
+.cnl{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}.cnm{border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.cnh{display:flex;justify-content:space-between;align-items:center;gap:8px}.cnt{margin:4px 0 2px;line-height:1.5}.cnp{font-size:18px}
+.cnd summary{cursor:pointer;padding:8px 0;color:var(--mute)}.cni{border-top:1px solid var(--line);padding:7px 0}.cni>div{display:flex;justify-content:space-between;gap:10px}.cni span{white-space:nowrap;font-weight:600}.cni small{display:block;color:var(--mute);line-height:1.45;margin-top:2px;font-size:12px}
+@media(max-width:760px){.cnl{grid-template-columns:1fr}}
