@@ -57,13 +57,13 @@ const S = { tok: localStorage.getItem(K.tok) || '', toi: JSON.parse(localStorage
 
 /* Apps Script MỚI "NemThanh-One-API" (URL công khai; quyền kiểm bằng phiên PIN). text/plain để trình duyệt không chặn CORS. */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzFxzRhl-Iw9CXEjLWrj80L5tDj1VVOfVZjJb11BA-E39fwcrph4JVk_SWYmuJuAhBabQ/exec';
-const DOC_LAI_DUOC = new Set(['ping', 'sg_xem', 'sg_tep', 'dl_ds', 'nt_xem', 'nt_anh', 'qt_xem', 'qt_anh', 'tt_xem', 'sll_thang', 'sll_ngay', 'ds_dang_nhap', 'toi', 'bang', 'hom_nay', 'chot_ngay', 'chot_thang', 'dm_doc', 'luong_cua_toi', 'vd_hom_nay', 'nv_cu', 'ch_note_doc', 'ho_so_cu']);
+const DOC_LAI_DUOC = new Set(['ping', 'sg_xem', 'sg_tep', 'dl_ds', 'nt_xem', 'nt_anh', 'sq_anh', 'qt_xem', 'qt_anh', 'tt_xem', 'sll_thang', 'sll_ngay', 'ds_dang_nhap', 'toi', 'bang', 'hom_nay', 'chot_ngay', 'chot_thang', 'dm_doc', 'luong_cua_toi', 'vd_hom_nay', 'nv_cu', 'ch_note_doc', 'ho_so_cu']);
 async function api(loai, d = {}) {
   let r = null;
   const lanToiDa = DOC_LAI_DUOC.has(loai) ? 3 : 1;
   for (let lan = 1; lan <= lanToiDa && !r; lan++) {
     try {
-      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), loai === 'don_len' ? 400000 : ['ghi', 'hd_anh', 'gt_gui', 'ch_moi_gui', 'don_gui', 'td_gui', 'vd_hoan', 'ghim_toa_do', 'ghim_sai', 'ghim_sai_duyet', 'sl_sua', 'dl_ghi', 'dl_sua', 'sll_bao', 'sll_xl', 'tt_xl', 'tt_ph', 'tt_them', 'nt_nop', 'nt_nhan', 'nt_huy', 'qt_ghi', 'qt_dem', 'qt_huy'].includes(loai) || /^sg_(?!xem)/.test(loai) ? 90000 : 30000); // không chờ mãi khi mạng / máy chủ treo
+      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), loai === 'don_len' ? 400000 : ['ghi', 'sq_gui', 'hd_anh', 'gt_gui', 'ch_moi_gui', 'don_gui', 'td_gui', 'vd_hoan', 'ghim_toa_do', 'ghim_sai', 'ghim_sai_duyet', 'sl_sua', 'dl_ghi', 'dl_sua', 'sll_bao', 'sll_xl', 'tt_xl', 'tt_ph', 'tt_them', 'nt_nop', 'nt_nhan', 'nt_huy', 'qt_ghi', 'qt_dem', 'qt_huy'].includes(loai) || /^sg_(?!xem)/.test(loai) ? 90000 : 30000); // không chờ mãi khi mạng / máy chủ treo
       try { const res = await fetch(API_URL, { method: 'POST', redirect: 'follow', signal: ac.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ loai, token: S.tok, ...d }) });
         r = await res.json(); } finally { clearTimeout(hen); }
     } catch (e) { if (lan < lanToiDa) await new Promise((ok) => setTimeout(ok, 500 * lan)); }
@@ -2500,9 +2500,49 @@ async function ntOTien(o, ngay) {
   if (!o || !S.toi.nop_tien || S.toi.nop_tien !== 'het') return; const c = NT_O[ngay];
   if (!c || Date.now() - c.t > 30000) NT_O[ngay] = { t: Date.now(), p: api('nt_xem', { ngay }) }; o.innerHTML = '<div class="mut">Tiền: đang cộng…</div>';
   const r = await NT_O[ngay].p; if (!r.ok) delete NT_O[ngay]; if (!o.isConnected) return; if (!r.ok) { o.innerHTML = `<div class="mut">Tiền: ${esc(r.loi)}</div>`; return; }
+  if (r.sq) return sqVeO(o, ngay, r);
   const ds = r.ds.filter((x) => x.tt !== 'khong'), du = ds.every((x) => x.tt === 'khop');
   o.innerHTML = `<div class="nti"><b>Tiền nộp về</b>${ds.length ? `<span class="st ${du ? 's1' : 's2'}">${du ? 'Khớp hết' : `${ds.filter((x) => x.tt === 'khop').length}/${ds.length} khớp`}</span>` : '<span class="mut">không có đơn trả ngay</span>'}</div>${ds.map((x) => `<button class="ntn" data-nv="${esc(x.id)}"><span>${esc(x.ten)}</span><span class="ntp"><b>${soVN(x.phai)}</b>${ntNhan(x)}</span></button>`).join('')}${r.mo ? '' : '<div class="mut">Đang chạy thử, chỉ anh thấy, chưa tính vào kết luận trọn vẹn.</div>'}`;
   o.querySelectorAll('[data-nv]').forEach((b) => (b.onclick = () => { NT_S.ngay = ngay; NT_S.nv = b.dataset.nv; QT_S.man = 'nop'; diMan('nop_tien'); }));
+}
+
+/* ---------- ẢNH SỔ QUỸ trong ô Tiền (V-261223-28): anh gửi ảnh, lịch tối đọc, so với Phải nộp. Chỉ Giám đốc ---------- */
+const SQ_TT = { cho: ['s2', 'Chờ đọc ảnh'], loi: ['s3', 'Ảnh không đọc được'], khong: ['s4', 'Sổ chưa có ngày này'], nghi: ['s2', 'Đọc chưa chắc'], khop: ['s1', 'Khớp'] };
+const SQ_ANH = { cho_doc: ['s2', 'Chờ đọc'], da_doc: ['s1', 'Đã đọc'], khong_doc_duoc: ['s3', 'Không đọc được'] };
+const sqLech = (n) => ['s3', `${n < 0 ? 'Thiếu' : 'Thừa'} ${soVN(Math.abs(n))}`];
+function sqVeO(o, ngay, r) {
+  const A = r.sq.anh, nhan = (x) => x.ban && x.ban.tt === 'da_nhan', coSo = (x) => x.sq.tien != null, khop = (x) => (coSo(x) || nhan(x)) && (!coSo(x) || x.sq.tt === 'khop') && (!nhan(x) || x.tt === 'khop');
+  const ds = r.ds.filter((x) => x.tt !== 'khong' || x.sq.tien), n = ds.filter(khop).length, bang = A.length || r.sq.co;
+  const dong = (x) => { if (!bang) return `<span>${esc(x.ten)}</span><span class="ntp"><b>${soVN(x.phai)}</b>${ntNhan(x)}</span>`;
+    const t = !x.sq.tt ? ntTT(x) : x.sq.tt === 'lech' ? sqLech(x.sq.lech) : SQ_TT[x.sq.tt], nop = x.ban ? (nhan(x) ? x.ban.ntm + x.ban.nck : x.ban.tm + x.ban.ck + x.ban.kh) : null;
+    const phu = [nop != null && nop !== x.sq.tien && `Nộp tiền ${nhan(x) ? 'đã nhận' : 'khai'} ${soVN(nop)}`, x.sq.ck && `có ${soVN(x.sq.ck)} chuyển khoản`, x.sq.gc && esc(x.sq.gc)].filter(Boolean).join(' · ');
+    return `<span>${esc(x.ten)}</span><b>${soVN(x.phai)}</b><b>${coSo(x) ? soVN(x.sq.tien) : '…'}</b><span class="sqd"><span class="mut">${phu}</span><span class="st ${t[0]}">${t[1]}</span></span>`; };
+  o.dataset.ngay = ngay; o.innerHTML = `<div class="nti"><b>Tiền nộp về</b>${ds.length ? `<span class="st ${n === ds.length ? 's1' : 's2'}">${n === ds.length ? 'Khớp hết' : `${n}/${ds.length} khớp`}</span>` : '<span class="mut">không có đơn trả ngay</span>'}</div>
+    <div class="sqn">${S.toi.xem_thay ? '' : '<button class="btn nho" type="button" id="sqg">+ Gửi ảnh sổ quỹ</button>'}${A.length ? `<button class="ttten" type="button" id="sqx">${A.length} ảnh · gửi ${A[A.length - 1].luc.slice(0, 10) === ngay ? '' : ddmmJ(A[A.length - 1].luc.slice(0, 10)) + ' '}${A[A.length - 1].luc.slice(11, 16)}</button>` : ''}</div><div class="loi" id="sql" role="status"></div>
+    ${bang && ds.length ? '<div class="sqh mut"><span>Người</span><span>Phải nộp</span><span>Sổ quỹ ghi</span></div>' : ''}${ds.map((x) => `<button class="ntn${bang ? ' sqr' : ''}" data-nv="${esc(x.id)}">${dong(x)}</button>`).join('')}${r.mo ? '' : '<div class="mut">Đang chạy thử, chỉ anh thấy, chưa tính vào kết luận trọn vẹn.</div>'}`;
+  o.querySelectorAll('[data-nv]').forEach((b) => (b.onclick = () => { NT_S.ngay = ngay; NT_S.nv = b.dataset.nv; QT_S.man = 'nop'; diMan('nop_tien'); }));
+  if ($('#sqx')) $('#sqx').onclick = () => sqXem(ngay, A); if (!$('#sqg')) return;
+  $('#sqg').onclick = () => { const f = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', multiple: true, hidden: true }); document.body.append(f); f.onchange = () => { f.remove(); sqGui(ngay, [...f.files]); }; f.oncancel = () => f.remove(); f.click(); }; // ô này tự vẽ lại khi sổ kho về, nên ô chọn ảnh nằm ngoài
+}
+const sqO = (ngay) => { const o = $('#cnTien'); return o && o.dataset.ngay === ngay ? o : null; };
+const sqLai = (ngay) => { delete NT_O[ngay]; if (sqO(ngay)) ntOTien(sqO(ngay), ngay); };
+async function sqGui(ngay, fs) {
+  if (!fs.length) return; const L = (s) => { if (!sqO(ngay)) return; if ($('#sql')) $('#sql').textContent = s; if ($('#sqg')) $('#sqg').disabled = true; }; let xong = 0; const hong = [], xau = [];
+  for (let i = 0; i < fs.length; i++) {
+    L(`Đang gửi ảnh ${i + 1}/${fs.length}, đừng tắt màn…`); let t; try { t = await docTep(fs[i], 2400); if (!/^image\/(jpeg|png|webp)$/.test(t.mime)) throw 0; } catch (e) { hong.push(`Ảnh ${i + 1} không đọc được`); continue; }
+    const x = await kiemAnh(t), d = { ngay, ma: 'SQ' + qtMsk(), tep: { mime: t.mime, b64: t.b64 } }; let g = await api('sq_gui', d); if (!g.ok && /^Không kết nối/.test(g.loi)) g = await api('sq_gui', d);
+    if (g.ok) { xong++; if (x) xau.push(`Ảnh ${i + 1}: ${NHAC_ANH[x].toLowerCase()}`); } else hong.push(`Ảnh ${i + 1}: ${g.loi}`);
+  }
+  if (xong) bao(`Đã gửi ${xong} ảnh sổ quỹ`);
+  if (hong.length || xau.length) hop(`<h3>${hong.length ? 'Có ảnh chưa gửi được' : 'Ảnh hơi khó đọc'}</h3>${hong.map((s) => `<p class="bad">${esc(s)}</p>`).join('')}${xau.map((s) => `<p>${esc(s)}, nên chụp lại rồi bỏ ảnh cũ.</p>`).join('')}<div class="hang"><button class="btn p" onclick="dongHop()">Đã hiểu</button></div>`);
+  sqLai(ngay);
+}
+async function sqXem(ngay, A) {
+  hop(`<h3>Ảnh sổ quỹ ngày ${ddmmJ(ngay)}</h3>${A.map((a, i) => `<div class="sqa" data-a="${i}"><div class="nti"><span>Ảnh ${i + 1}<span class="mut">gửi ${ddmmJ(a.luc.slice(0, 10))} ${a.luc.slice(11, 16)}${a.gc ? ' · ' + esc(a.gc) : ''}</span></span><span class="st ${(SQ_ANH[a.tt] || SQ_ANH.cho_doc)[0]}">${(SQ_ANH[a.tt] || SQ_ANH.cho_doc)[1]}</span></div><div data-h><div class="mut">Đang tải ảnh…</div></div><div class="ntnut"><button class="btn nho" type="button" data-to>Mở to</button>${S.toi.xem_thay ? '' : '<button class="btn nho" type="button" data-bo>Bỏ ảnh này</button>'}</div></div>`).join('')}<div class="loi" id="hl"></div><div class="hang"><button class="btn" onclick="dongHop()">Đóng</button></div>`);
+  $('#hop').querySelectorAll('[data-a]').forEach((d) => { const a = A[d.dataset.a], b = d.querySelector('[data-bo]');
+    d.querySelector('[data-to]').onclick = () => moTep(a.ma, 'sq_anh');
+    if (b) b.onclick = async () => { if (!b.dataset.chac) { b.dataset.chac = 1; b.textContent = 'Bấm lần nữa để bỏ'; return; } b.disabled = true; const g = await api('sq_bo', { ma: a.ma }); if (!g.ok) { b.disabled = false; if ($('#hl')) $('#hl').textContent = g.loi; return; } bao('Đã bỏ ảnh'); if (d.isConnected) { d.remove(); if (!$('#hop').querySelector('[data-a]')) dongHop(); } sqLai(ngay); };
+    api('sq_anh', { id: a.ma }).then((g) => { const h = d.querySelector('[data-h]'); if (h.isConnected) h.innerHTML = g.ok && /^image\/[a-z]+$/.test(g.mime) && /^[A-Za-z0-9+/=]+$/.test(g.b64) ? `<img src="data:${g.mime};base64,${g.b64}" alt="Ảnh sổ quỹ ${Number(d.dataset.a) + 1}" style="width:100%;border-radius:8px;margin-top:8px">` : `<p class="bad">${esc(g.loi || 'Ảnh không mở được.')}</p>`; }); });
 }
 
 /* ---------- QUỸ TIỀN MẶT (V-261223-21): thu tự vào từ Nộp tiền, ghi chi, thu khác, kiểm quỹ. Chỉ Giám đốc ---------- */
@@ -2896,11 +2936,11 @@ async function manBanDo(body) {
 /* ---------- BÁO CÁO từng người: việc + trả lời + file + báo cáo cuối ngày; quản lý xem bảng theo người ---------- */
 const BC_S = { nv: '', ngay: '', xem: 'mot', thang: '', loai: 'ngay', kyT: '', kyM: '' };
 const bcSeg = () => `<div class="seg">${[['ngay', 'Ngày'], ['tuan', 'Tuần'], ['thang', 'Tháng']].map(([k, t]) => `<button data-bcl="${k}" class="${BC_S.loai === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-function docTep(f) {
+function docTep(f, canh = 1600) {
   return new Promise((ok, loi) => {
-    if (/^image\//.test(f.type) && f.size > 1.2e6) { // ảnh lớn: thu nhỏ còn cạnh dài 1600 px
+    if (/^image\//.test(f.type) && f.size > 1.2e6) { // ảnh lớn: thu nhỏ còn cạnh dài 1600 px (sổ viết tay: 2400)
       const img = new Image(), u = URL.createObjectURL(f);
-      img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      img.onload = () => { const k = Math.min(1, canh / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok({ ten: f.name.replace(/\.\w+$/, '') + '.jpg', mime: 'image/jpeg', b64: c.toDataURL('image/jpeg', 0.82).split(',')[1] }); };
       img.onerror = loi; img.src = u; return;
     }

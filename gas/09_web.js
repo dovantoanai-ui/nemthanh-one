@@ -21,7 +21,7 @@ function xuLy_(p) {
   var nv = kiemToken_(p.token);
   if (!nv) return { ok: false, can_dang_nhap: true, loi: 'Phiên hết hạn, đăng nhập lại.' };
   // Chủ xem thay nhân viên (anh giao 15/12): chỉ XEM — chặn mọi thao tác ghi để không ghi nhầm dưới tên người khác
-  if (nv._xem_thay && /^(qt_ghi|qt_dem|qt_huy|nt_nop|nt_nhan|nt_huy|tt_xl|tt_ph|tt_them|sll_bao|sll_xl|doi_pin|cc_cham|cc_ly_do|cc_duyet|tb_gui|tb_doc|tb_xn|bc_gui|bc_ky_gui|bc_gap|ghim_toa_do|ghim_sai|ghim_sai_duyet|vd_trang_thai|vd_hoan|vd_hoan_xong|cc_gui_cu|nv_cu_bam|don_gui|don_len|gt_gui|ch_moi_gui|ch_note_ghi|hd_anh|ghi|sua|xem_thay|dong_bo_ngay|menu_luu|viec_cu_sua|td_gui|viec_sua_nhieu|kl_ghi|sl_sua|dl_ghi|dl_sua)$|^dm_|^sg_(?!xem$|tep$)/.test(p.loai))
+  if (nv._xem_thay && /^(qt_ghi|qt_dem|qt_huy|nt_nop|nt_nhan|nt_huy|sq_gui|sq_bo|tt_xl|tt_ph|tt_them|sll_bao|sll_xl|doi_pin|cc_cham|cc_ly_do|cc_duyet|tb_gui|tb_doc|tb_xn|bc_gui|bc_ky_gui|bc_gap|ghim_toa_do|ghim_sai|ghim_sai_duyet|vd_trang_thai|vd_hoan|vd_hoan_xong|cc_gui_cu|nv_cu_bam|don_gui|don_len|gt_gui|ch_moi_gui|ch_note_ghi|hd_anh|ghi|sua|xem_thay|dong_bo_ngay|menu_luu|viec_cu_sua|td_gui|viec_sua_nhieu|kl_ghi|sl_sua|dl_ghi|dl_sua)$|^dm_|^sg_(?!xem$|tep$)/.test(p.loai))
     return { ok: false, loi: 'Đang xem thay nhân viên — chỉ xem, không ghi được. Bấm "Về tài khoản của tôi" để thao tác.' };
   // Chi nhánh Sài Gòn (V-261223-27): người chỉ thuộc Sài Gòn không gọi được lệnh nào khác
   if (sgRieng_(nv) && SG.RIENG.indexOf(p.loai) < 0 && !/^sg_/.test(p.loai)) return { ok: false, loi: 'Tài khoản Sài Gòn chỉ dùng phần Sài Gòn.' };
@@ -127,6 +127,9 @@ function xuLy_(p) {
     case 'nt_nhan': return ntNhan_(nv, p);
     case 'nt_huy': return ntHuy_(nv, p);
     case 'nt_anh': return ntAnh_(nv, p);
+    case 'sq_gui': return sqGui_(nv, p);
+    case 'sq_bo': return sqBo_(nv, p);
+    case 'sq_anh': return sqAnh_(nv, p);
     case 'tt_xem': return ttXem_(nv, p);
     case 'tt_xl': return ttXuLy_(nv, p);
     case 'tt_ph': return ttPhanHoi_(nv, p);

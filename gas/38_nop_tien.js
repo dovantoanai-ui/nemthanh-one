@@ -18,11 +18,15 @@ function ntNhanDuoc_(nv, id) { return nv.vai === 'chu' || (NOP.MO && coQuyenPB_(
 function ntNV_() { return docBang_('NT1', 'nhan_vien').filter(function (n) { return n.vai !== 'chu' && n.trang_thai !== 'nghi' && n.chuc_vu !== 'Nghỉ việc' && !sgRieng_(n); }); }
 function ntKhoa_(ngay, id) { return ngay + '|' + id; }
 
+/** Tên trên chứng từ của 1 ngày → { id, ten }, đã gộp tên cũ (klTenKhac_); không khớp ai thì id 'ten:…'. */
+function ntAi_(ngay) {
+  var tim = ttTim_(ntNV_()), doi = klTenKhac_().filter(function (x) { return ngay >= x.tu && ngay <= x.den; });
+  return function (ten) { var b = bo_dau_(ten); doi.forEach(function (x) { if (x.cu === b) ten = x.moi; }); var n = tim(ten); return { id: n ? n.id : 'ten:' + (bo_dau_(ten) || '(trong)'), ten: n ? vcTen_(n) : String(ten || '(trống)') }; };
+}
 /** Đơn trả ngay + đơn lẻ đã thu của 1 ngày, theo người: { nv_id hoặc 'ten:…': {id, ten, hd, dl, phan} } */
 function ntDon_(ngay) {
-  var tim = ttTim_(ntNV_()), ra = {}, phieu = {};
-  var doi = klTenKhac_().filter(function (x) { return ngay >= x.tu && ngay <= x.den; });
-  var ai = function (ten) { var b = bo_dau_(ten); doi.forEach(function (x) { if (x.cu === b) ten = x.moi; }); var n = tim(ten), id = n ? n.id : 'ten:' + (bo_dau_(ten) || '(trong)'); return ra[id] || (ra[id] = { id: id, ten: n ? vcTen_(n) : String(ten || '(trống)'), hd: [], dl: [], phan: [] }); };
+  var nguoi = ntAi_(ngay), ra = {}, phieu = {};
+  var ai = function (ten) { var n = nguoi(ten); return ra[n.id] || (ra[n.id] = { id: n.id, ten: n.ten, hd: [], dl: [], phan: [] }); };
   slHoaDon_().forEach(function (r) {
     if (ngayISO_(r.ngay) !== ngay) return; var k = String(r.inv_id || r.row_id), tt = bo_dau_(r.tinh_trang).replace(/\s+/g, '');
     var p = phieu[k] = phieu[k] || { id: k, nv: '', ch: r.cua_hang, tt: '', tien: 0, cuoi: null, anh: '' };
@@ -63,10 +67,11 @@ function ntXem_(nv, p) {
   try { var ngay = ntNgay_(p.ngay); } catch (e) { return { ok: false, loi: e.message }; }
   var D = ntDon_(ngay), B = ntBang_(ngay), ds = [];
   Object.keys(B).forEach(function (id) { if (!D[id] && B[id].trang_thai !== 'huy') D[id] = { id: id, ten: B[id].ten, hd: [], dl: [], phan: [] }; }); // đơn đã đổi hết nhưng đã nộp tiền
+  var sq = nv.vai === 'chu' ? sqNgay_(ngay) : null; if (sq) Object.keys(sq.nguoi).forEach(function (id) { if (!D[id]) D[id] = { id: id, ten: sq.nguoi[id].ten, hd: [], dl: [], phan: [] }; }); // có trong sổ quỹ mà không có đơn trả ngay
   if (q === 'minh') { var t = D[nv.id]; D = {}; D[nv.id] = t || { id: nv.id, ten: vcTen_(nv), hd: [], dl: [], phan: [] }; }
-  Object.keys(D).forEach(function (id) { var k = ntTinh_(D[id], B[id], ngay); k.nhan = !!k.ban && ntNhanDuoc_(nv, id); k.nop = id.indexOf('ten:') !== 0 && (id === nv.id || nv.vai === 'chu'); ds.push(k); });
+  Object.keys(D).forEach(function (id) { var k = ntTinh_(D[id], B[id], ngay); k.nhan = !!k.ban && ntNhanDuoc_(nv, id); k.nop = id.indexOf('ten:') !== 0 && (id === nv.id || nv.vai === 'chu'); if (sq) k.sq = sqSo_(k, sq); ds.push(k); });
   ds.sort(function (a, b) { return a.ten < b.ten ? -1 : 1; });
-  return { ok: true, ngay: ngay, nay: homNay_(), dau: cnDau_(), het: q === 'het', mo: NOP.MO, han: NOP.HAN, ds: ds, nguoi: nv.vai === 'chu' ? ntNV_().map(function (n) { return { id: n.id, ten: vcTen_(n) }; }).sort(function (a, b) { return a.ten < b.ten ? -1 : 1; }) : [] };
+  return { ok: true, ngay: ngay, nay: homNay_(), dau: cnDau_(), het: q === 'het', mo: NOP.MO, han: NOP.HAN, ds: ds, sq: sq ? { anh: sq.anh, co: sq.co } : null, nguoi: nv.vai === 'chu' ? ntNV_().map(function (n) { return { id: n.id, ten: vcTen_(n) }; }).sort(function (a, b) { return a.ten < b.ten ? -1 : 1; }) : [] };
 }
 
 /* ---------- GHI ---------- */
