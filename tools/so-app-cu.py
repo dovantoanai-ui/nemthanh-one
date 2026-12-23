@@ -1,9 +1,10 @@
 """So số giao hàng 1 ngày: app cũ (van-don-sale ?loai=data_ngay, GET công khai, CHỈ ĐỌC) — in JSON gọn để đối chiếu
 với nhóm 3 trong bảng NT8.doi_chieu (One). Không cần mật khẩu.
 Chạy:  python tools/so-app-cu.py 2026-12-08     (bỏ ngày = hôm qua)"""
-import json, sys, urllib.request, datetime
+import json, os, re, sys, urllib.request, datetime
 sys.stdout.reconfigure(encoding='utf-8')
-VDS = 'https://script.google.com/macros/s/AKfycby__Ufl0jaNZMOMH05er2NB2TVC3rrhlHWCRh2jHF1YjjG1rPjQvQHnv4d_1Qyr3_seLQ/exec'
+# Địa chỉ web app KHÔNG để trong git (kho công khai): đọc từ file riêng trên máy gas/zz_rieng.js
+VDS = re.search(r"VDS_WEB = '([^']+)'", open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gas', 'zz_rieng.js'), encoding='utf-8').read()).group(1)
 ONE = 'https://dovantoanai-ui.github.io/nemthanh-one/'
 ngay = sys.argv[1] if len(sys.argv) > 1 else (datetime.datetime.utcnow() + datetime.timedelta(hours=7) - datetime.timedelta(days=1)).strftime('%Y-%m-%d')
 d = json.loads(urllib.request.urlopen(VDS + '?loai=data_ngay&ngay=' + ngay, timeout=180).read().decode('utf-8'))
