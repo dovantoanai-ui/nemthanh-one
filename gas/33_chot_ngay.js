@@ -31,7 +31,7 @@ function cnKho_(ngay, nhanh, lai) {
 }
 /** So từng gói + nhớ. Lượt so kho 7h / 13h / 19h (klQuet_) cũng gọi vào đây cho 8 ngày gần nhất. 2 ngày gần nhất kho còn nhập → nhớ ngắn. */
 function cnKhoNho_(ngay, ton, rows) {
-  var kq = klSoNgay_(ngay, ton, rows, 0.01);
+  var kq = klSoNgay_(ngay, ton, rows, 0.01); try { dlCpt_(ton); } catch (e) {} // số cái / gói cho màn Đơn lẻ (35_don_le.js)
   demGhi_('cnk|' + ngay + '|' + ONE.PHIEN_BAN, kq, ngay >= ngayLui_(2) ? 1500 : 21600); return kq;
 }
 /** Ngày xa nhất xem được: 55 ngày, hoặc đầu tháng trước nếu xa hơn (bảng hóa đơn gần đây giữ 62 ngày). */

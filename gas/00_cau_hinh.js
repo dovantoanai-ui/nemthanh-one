@@ -3,7 +3,7 @@
  * NGUYÊN TẮC: Sheet CŨ chỉ ĐỌC (openById + getValues). Mọi ghi chỉ vào 8 sổ NT mới.
  */
 var ONE = {
-  PHIEN_BAN: '0.53.4',
+  PHIEN_BAN: '0.54.1',
   SO: {            // 8 sổ mới (Drive "NemThanh One — Dữ liệu")
     NT1: '1zBmuqX3sWTAXopc05IHxMz05I9FfrqkA4jz56U7ptWU', // danh mục
     NT2: '1x3_FNwkOJ27bvIqPsbesrHYrug1sS-SeJpupPySkWSQ', // bán hàng
@@ -36,6 +36,7 @@ var ONE = {
   // NGOẠI LỆ 3 (anh duyệt 23/12/2026, V-261223-01): màn Kho lệch ghi cột "Tình trạng" tab LoiDoiChieu khi quản lý đóng dòng (32_kho_lech.js).
   // NGOẠI LỆ 4 (anh OK code 23/12/2026, V-261223-10 "sửa app cũng đồng nghĩa sửa trên sheet"): quản lý sửa chỗ lệch → ghi đúng ô của HoaDon,
   // DanhMucSieuThi (giá) và KhoHaNoi (số lượng, mới/cũ), có nhật ký + hoàn lại (34_sua_lech.js). Không thêm, không xóa dòng.
+  // NGOẠI LỆ 5 (anh OK code 23/12/2026, V-261223-13): Đơn lẻ Hà Nội THÊM dòng DonLe vào KhoHaNoi; thu tiền / hủy chỉ sửa ô trên dòng One đã thêm, không xóa dòng (35_don_le.js).
   // Địa chỉ web app van-don-sale KHÔNG để trong git (repo công khai): ONE.VDS_WEB gán ở gas/zz_rieng.js (đã .gitignore, clasp vẫn đẩy lên).
   PHIEN_GIO: 720,       // phiên đăng nhập 30 ngày (anh chốt 15/12); đổi PIN là phiên cũ mất hiệu lực
   XEM_THAY_GIO: 12,     // phiên Chủ xem thay NV
