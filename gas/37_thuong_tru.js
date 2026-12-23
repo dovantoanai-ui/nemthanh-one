@@ -23,10 +23,11 @@ function ttTim_(ds) {
   };
 }
 
-/** Mọi khoản máy tìm được trong tháng (nhớ 15 phút). */
-function ttMay_(thang) {
+/** Mọi khoản máy tìm được trong tháng (nhớ 15 phút). xem: vừa có dữ liệu mới mà lịch chưa tính lại thì dùng tạm bản gần nhất (tối đa 40 phút); lúc duyệt luôn tính theo số mới. */
+function ttMay_(thang, xem) {
   var k = 'tt|' + thang + '|' + ['NT3.loi_hoa_don', 'NT3.sua_lech_one', 'NT4.chot_ngay_one', 'NT1.toa_do_ch_one', 'NT7.viec_one', 'NT7.kho_lech_one', 'VDS.LoiDoiChieu', 'NT1.bang_gia', 'NT1.cua_hang'].map(demBan_).join('|');
-  return demBoc_(k, 900, function () { return ttTinh_(thang); });
+  var cu = 'ttcu|' + thang + '|' + ONE.PHIEN_BAN + '|' + homNay_(), moi = !xem, kq = demBoc_(k, 900, function () { var c = xem ? demLay_(cu) : null; if (c) { c.loi_so = 1; return c; } moi = true; return ttTinh_(thang); });
+  if (moi) demGhi_(cu, kq, 2400); return kq;
 }
 function ttTinh_(thang) {
   var nay = homNay_(), nv = ttNV_(), tim = ttTim_(nv), ra = [], cong = {}, co = {};
@@ -56,8 +57,8 @@ function ttTinh_(thang) {
 }
 
 /** Khoản máy tìm + khoản đã lưu → danh sách cuối cùng. tt: nhac (chưa áp dụng) | cho | duyet | bo */
-function ttDs_(thang) {
-  var may = ttMay_(thang), luu = {}, ds = [], nay = homNay_();
+function ttDs_(thang, xem) {
+  var may = ttMay_(thang, xem), luu = {}, ds = [], nay = homNay_();
   docBangSheet_('NT3', TT.TAB).forEach(function (r) { if (String(r.thang).slice(0, 7) === thang) luu[r.khoa] = r; });
   var gop = function (x, r) { // đã duyệt / bỏ, hoặc nhập tay: giữ số lúc ghi
     var chot = r && (r.trang_thai === 'duyet' || r.trang_thai === 'bo');
@@ -76,7 +77,7 @@ function ttThang_(t) { return sllThang_(t); }
 /** p: thang → khoản của mình; quản lý: người trong khối; Giám đốc + kế toán: mọi người. */
 function ttXem_(nv, p) {
   var thang = ttThang_(p.thang), nguoi = {}, ds; ttNV_().forEach(function (n) { if (ttThay_(nv, n)) nguoi[n.id] = n; });
-  ds = ttDs_(thang).filter(function (x) { return nguoi[x.nv]; });
+  ds = ttDs_(thang, true).filter(function (x) { return nguoi[x.nv]; });
   var tong = {}; Object.keys(nguoi).forEach(function (id) { tong[id] = { id: id, ten: vcTen_(nguoi[id]), cong: 0, tru: 0, cho: 0, nhac: 0 }; });
   ds.forEach(function (x) { var t = tong[x.nv]; if (x.tt === 'duyet') { if (x.t > 0) t.cong += x.t; else t.tru -= x.t; } else if (x.tt === 'cho') t.cho++; else if (x.tt === 'nhac') t.nhac++; x.duyet = x.tt !== 'nhac' && !x.chay && ttDuyetDuoc_(nv, nguoi[x.nv], x.l); });
   var nhieu = ttXemHet_(nv) || nv.vai === 'ql', loai = {}; Object.keys(TT.LOAI).forEach(function (l) { loai[l] = { ten: TT.LOAI[l][0], tien: TT.LOAI[l][1] }; });
