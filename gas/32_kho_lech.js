@@ -117,7 +117,7 @@ function klSoNgay_(ngay, ton, kho, nguongDoi) { // nguongDoi: màn Chốt ngày 
   });
   var co = {}, coDon = {}, ds = [];
   rows.forEach(function (r) { var n = bo_dau_(r.nv); if (r.coSo) co[n] = 1; if (r.hd || r.doi || r.thu) coDon[n] = r.nv; });
-  var them = function (loai, ma, r, vd, k, gc) { ds.push({ khoa: ngay + '|' + ma + '|' + r.nv + '|' + r.sp, ngay: ngay, loai: loai, nv: r.nv, sp: r.sp, vd: tron(vd), kho: tron(k), chenh: tron(k - vd), ghi_chu: gc }); };
+  var them = function (loai, ma, r, vd, k, gc) { ds.push({ khoa: ngay + '|' + ma + '|' + r.nv + '|' + r.sp, ngay: ngay, loai: loai, nv: r.nv, sp: r.sp, vd: tron(vd), kho: tron(k), chenh: tron(k - vd), ghi_chu: gc, cpt: r.cpt }); };
   rows.forEach(function (r) {
     var n = bo_dau_(r.nv);
     if (co[n] && Math.abs(r.kho - r.hd) > 0.005) them('Kho lệch', 'KHO', r, r.hd, r.kho, coDon[n] ? '' : 'người này không có vận đơn trong ngày');

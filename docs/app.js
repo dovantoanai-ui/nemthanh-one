@@ -545,6 +545,7 @@ function cnO(r, mo, phan) {
   const the = (ok, t) => `<span class="st ${ok === null ? 's4' : ok === 'canh' ? 's2' : ok ? 's1' : 's3'}">${esc(t)}</span>`;
   const bang = (dong) => dong.map(([ten, so, phu, nut]) => `<div class="cni"><div><b>${ten}</b><span>${so}</span></div>${phu ? `<small>${phu}</small>` : ''}${nut || ''}</div>`).join(''); // danh sách, không dùng bảng: điện thoại khỏi kéo ngang
   const nut = (ds, i, x, a) => anhPhieu(x.anh) + (r.sua && (x.id || (ds === 'sai_thu' && x.hd)) ? `<div class="slnut">${a.map(([v, t]) => `<button class="btn nho" data-sl="${v}" data-ds="${ds}" data-i="${i}">${t}</button>`).join('')}</div>` : ''), BQ = ['bo_qua', 'Không phải lỗi'];
+  const nutH = (x) => (r.sua && x.khoa ? `<div class="slnut">${[['dong', 'Tìm chỗ sửa'], BQ].map(([v, t]) => `<button class="btn nho" data-sl="${v}" data-ds="hang" data-i="${h.ds.indexOf(x)}">${t}</button>`).join('')}</div>` : '');
   const nhom = (t, n, trong) => (n ? `<details class="cnd"${mo ? ' open' : ''}><summary>${t}</summary>${trong()}</details>` : '');
   const muc = (ten, nhan, tom, ct) => `<div class="cnm"><div class="cnh"><b>${ten}</b>${nhan}</div><div class="cnt">${tom}</div>${ct}</div>`;
   const lechG = b.gia_lech.reduce((a, x) => a + x.lech, 0), banLoi = b.gia_lech.length + b.gia_thieu.length + b.sai_thu.length, dau = (n) => (n > 0 ? '+' : '') + soVN(n);
@@ -559,7 +560,7 @@ function cnO(r, mo, phan) {
     : !h.co_so ? muc('Hàng', the(false, 'kho chưa nhập'), `Kho Hà Nội <b>chưa nhập sổ</b> ngày ${ddmmJ(r.ngay)}${h.thieu.length ? ': thiếu ' + esc(h.thieu.join(', ')) : ''}. Kho nhập xong mới so được.`, '')
     : muc('Hàng', the(!nl && !h.thieu.length ? true : nl ? false : 'canh', nl ? nl + ' dòng lệch' : h.thieu.length ? 'kho nhập thiếu' : 'khớp'),
       LO.map(([l, t]) => { const n = h.ds.filter((x) => x.loai === l).length; return `${t}: ${n ? `<b class="bad">lệch ${n}</b>` : 'khớp'}`; }).join(' · ') + (h.thieu.length ? `<br><b class="bad">Kho chưa nhập sổ của ${esc(h.thieu.join(', '))}</b>` : '') + (h.bo_qua ? `<br>${h.bo_qua} dòng quản lý đã đóng "Không phải lỗi"` : ''),
-      LO.map(([l, t]) => { const ds = h.ds.filter((x) => x.loai === l); return nhom(`${t} lệch ở đâu, do ai`, ds.length, () => bang(ds.map((x) => [`${esc(x.nv)} · ${esc(x.sp)}`, dau(x.chenh) + ' gói', `Kho ${soVN(x.kho)}, vận đơn ${soVN(x.vd)}.${x.gt ? ' Giải trình: ' + esc(x.gt) : ''}${x.ch.length ? ' Cửa hàng để dò: ' + x.ch.map((c) => esc(c[0]) + ' (' + soVN(c[1]) + anhPhieu(c[2], 1) + ')').join(', ') : x.gc ? ' ' + esc(x.gc[0].toUpperCase() + x.gc.slice(1)) : ''}`]))); }).join(''));
+      LO.map(([l, t]) => { const ds = h.ds.filter((x) => x.loai === l); return nhom(`${t} lệch ở đâu, do ai`, ds.length, () => bang(ds.map((x) => [`${esc(x.nv)} · ${esc(x.sp)}`, dau(x.chenh) + ' gói', `Kho ${soVN(x.kho)}, vận đơn ${soVN(x.vd)}.${x.gt ? ' Giải trình: ' + esc(x.gt) : ''}${x.ch.length ? ' Cửa hàng để dò: ' + x.ch.map((c) => esc(c[0]) + ' (' + soVN(c[1]) + anhPhieu(c[2], 1) + ')').join(', ') : x.gc ? ' ' + esc(x.gc[0].toUpperCase() + x.gc.slice(1)) : ''}`, nutH(x)]))); }).join(''));
   const m3 = muc('Đổi trả', `<b class="cnp">${pt(d)}</b>`, `Đổi ${soVN(d.doi)} / giao ${soVN(d.giao)} gói · thu hồi ${soVN(d.thu)} gói`, nhom('Theo từng người', d.nv.length, () => bang(d.nv.map((x) => [esc(x.nv), pt(x), `Đổi ${soVN(x.doi)} / giao ${soVN(x.giao)} gói`]))));
   const thieu = r.du.muc.filter((x) => !x.ok);
   const m4 = muc('Trọn vẹn số liệu', the(chay || r.cho_kho ? null : r.du.ok, chay ? 'đang trong ngày' : r.cho_kho ? 'đang xem' : r.du.ok ? 'đủ' : 'chưa đủ'), chay ? 'Hết ngày mới chốt được.' : r.cho_kho ? 'Chờ sổ kho để chốt.' : thieu.length ? thieu.map((x) => `✕ ${esc(x.n)}${x.ct ? ': ' + esc(x.ct) : ''}`).join('<br>') : 'Đủ sổ kho, ảnh, hóa đơn và đã cập nhật xong.', '');
@@ -583,15 +584,41 @@ function cnHop(r, p) {
   slGan($('#hop'), r, () => cnHop(r, p), (moi) => cnHop(moi, p));
 }
 /* ---------- SỬA CHỖ LỆCH NGAY TRÊN APP (V-261223-10): sửa ở đây = sửa ô trên Sheet, nhật ký ghi tên người đăng nhập ---------- */
-function slGan(o, r, lui, xong) { o.querySelectorAll('[data-sl]').forEach((b) => { b.onclick = () => slHop(r, b.dataset.sl, r.ban[b.dataset.ds][b.dataset.i], b.dataset.ds, lui, xong); }); }
+function slGan(o, r, lui, xong) { o.querySelectorAll('[data-sl]').forEach((b) => { b.onclick = () => {
+  if (b.dataset.ds !== 'hang') return slHop(r, b.dataset.sl, r.ban[b.dataset.ds][b.dataset.i], b.dataset.ds, lui, xong);
+  const x = r.hang.ds[b.dataset.i]; if (b.dataset.sl === 'dong') slDong(r, x, lui, xong); else slHop(r, 'bo_qua', { ...x, ch: 'Lệch với sổ kho' }, 'hang', lui, xong);
+}; }); }
+const KHO_TT = { 'mang di': 'Mang đi', 'mang ve': 'Mang về', 'thu hoi': 'Thu hồi' }, khoTen = (k) => KHO_TT[k.tt] + (k.tt === 'mang ve' ? (k.mc === 'Cu' ? ' · hàng cũ' : ' · hàng mới') : '');
+/** Hàng lệch với kho: bày các phiếu và các dòng sổ kho của đúng người × sản phẩm đó, bấm dòng sai để sửa. */
+async function slDong(r, x, lui, xong) {
+  const dau = `<div class="cndau"><div style="text-align:left"><h3>${esc(x.nv)} · ${esc(x.sp)}</h3><span class="mut">Ngày ${ddmmJ(r.ngay)} · kho ${soVN(x.kho)}, vận đơn ${soVN(x.vd)}, chênh ${x.chenh > 0 ? '+' : ''}${soVN(x.chenh)} gói</span></div><button class="btn" id="slH" aria-label="Quay lại">✕</button></div>`;
+  hop(`${dau}<div class="tai">Đang đọc phiếu và sổ kho, khoảng 7 giây…</div>`); $('#slH').onclick = lui;
+  const h = $('#hop').firstElementChild, k = await api('sl_dong', { ngay: r.ngay, nv: x.nv, sp: x.sp, muc: x.loai }); if (!h.isConnected) return;
+  const cpt = x.cpt || 0, goi = (n) => (cpt > 1 ? `${soVN(n)} cái = ${soVN(Math.round((n / cpt) * 100) / 100)} gói` : cpt === 1 ? soVN(n) + ' gói' : soVN(n) + ' cái');
+  const ds = (a, l) => a.map((y, i) => `<div class="cni"><div><b>${l === 'p' ? esc(y.ch) + (/tang/i.test(y.tt) ? ' · hàng tặng' : '') : khoTen(y)}</b><span>${l === 'p' ? soVN(y.q) + ' gói' : goi(y.sl)}</span></div>${l === 'p' ? anhPhieu(y.anh) : ''}<div class="slnut"><button class="btn nho" data-${l}="${i}">Sửa số này</button></div></div>`).join('');
+  hop(`${dau}${!k.ok ? `<p class="bad">${esc(k.loi)}</p>` : `<h4 class="slde">Sổ kho Hà Nội</h4>${ds(k.kho, 'k') || '<p class="mut">Kho chưa ghi dòng nào. Kho nhập thêm trong app kho, ở đây chỉ sửa dòng đã có.</p>'}<h4 class="slde">${{ 'Đổi khác kho': 'Phiếu có hàng đổi', 'Thu hồi khác kho': 'Phiếu có thu hồi' }[x.loai] || 'Phiếu giao, tặng'}: ${soVN(k.phieu.reduce((a, y) => a + y.q, 0))} gói</h4>${ds(k.phieu, 'p') || '<p class="mut">Không có phiếu nào.</p>'}`}`);
+  $('#slH').onclick = lui; const ve = () => slDong(r, x, lui, xong);
+  $('#hop').querySelectorAll('[data-p]').forEach((b) => { const y = k.phieu[b.dataset.p]; b.onclick = () => slHop(r, 'sl', { ...y, nv: x.nv, sp: x.sp, so: y.q }, '', ve, xong); });
+  $('#hop').querySelectorAll('[data-k]').forEach((b) => { const y = k.kho[b.dataset.k]; b.onclick = () => slHop(r, 'kho', { id: y.id, nv: x.nv, sp: x.sp, so: y.sl, mc: y.mc, tt: y.tt, cpt, ch: 'Sổ kho · ' + khoTen(y) }, '', ve, xong); });
+}
 const slO = (o) => o.map((y) => `<div class="slo"><span>${esc(y.ten)}</span><span>${esc(y.cu)} → <b>${esc(y.moi)}</b></span></div>`).join('');
 /** Bước 1 nhập số mới (nếu là giá) → bước 2 xem đúng các ô sẽ đổi, ghi lý do, bấm sửa. */
 function slHop(r, viec, x, ds, lui, xong) {
-  const laGia = viec === 'gia' || viec === 'bang_gia', ten = { gia: 'Sửa đơn giá trên phiếu', bang_gia: x.chuan ? 'Sửa bảng giá cửa hàng' : 'Thêm giá vào bảng giá', thu: 'Đổi kiểu thu tiền', bo_qua: 'Không phải lỗi' }[viec];
-  const dau = `<h3>${ten}</h3><p class="mut">${esc(x.ch)}${x.sp ? ' · ' + esc(x.sp) : ''}<br>Phiếu ngày ${ddmmJ(r.ngay)} của ${esc(x.nv)}</p>${anhPhieu(x.anh)}`;
-  const p = { viec, inv_id: x.hd, row_id: x.id, cua_hang: x.ch, san_pham: x.sp, thu: x.sang, khoa: ds === 'sai_thu' ? 'thu|' + x.hd : 'gia|' + x.id };
+  const laSL = viec === 'sl' || viec === 'kho', laGia = laSL || viec === 'gia' || viec === 'bang_gia', ten = { sl: 'Sửa số gói trên phiếu', kho: 'Sửa sổ kho', gia: 'Sửa đơn giá trên phiếu', bang_gia: x.chuan ? 'Sửa bảng giá cửa hàng' : 'Thêm giá vào bảng giá', thu: 'Đổi kiểu thu tiền', bo_qua: 'Không phải lỗi' }[viec];
+  const dau = `<h3>${ten}</h3><p class="mut">${esc(x.ch)}${x.sp ? ' · ' + esc(x.sp) : ''}<br>${viec === 'kho' || ds === 'hang' ? 'Ngày' : 'Phiếu ngày'} ${ddmmJ(r.ngay)} của ${esc(x.nv)}</p>${anhPhieu(x.anh)}`;
+  const p = { viec, inv_id: x.hd, row_id: x.id, cua_hang: x.ch, san_pham: x.sp, thu: x.sang, khoa: ds === 'hang' ? 'hang|' + x.khoa : ds === 'sai_thu' ? 'thu|' + x.hd : 'gia|' + x.id };
   const loi = (k, nut, t) => { if (k.can_pin) return slPin(lui); $('#slL').textContent = k.loi || ''; nut.disabled = false; nut.textContent = t; };
   const b1 = () => {
+    if (laSL) {
+      const kho = viec === 'kho', cai = kho && x.cpt !== 1, veKho = kho && x.tt === 'mang ve', doc = () => { const v = $('#slG').value.trim().replace(/\./g, '').replace(',', '.'); return v === '' ? NaN : Number(v); };
+      hop(`${dau}<label>Số ${cai ? 'cái' : 'gói'} đúng</label><input class="o" id="slG" inputmode="decimal" value="${soVN(p.sl === undefined ? x.so : p.sl)}"><div class="mut" id="slQ" style="margin-top:6px"></div>
+        ${veKho ? `<label>Loại hàng mang về</label><select class="o" id="slM"><option value="Moi">Hàng mới (chưa bán)</option><option value="Cu">Hàng cũ (đổi về)</option></select>` : ''}
+        <div class="loi" id="slL"></div><div class="hang"><button class="btn" id="slH">Quay lại</button><button class="btn p" id="slT">Xem trước</button></div>`);
+      const q = () => { const n = doc(); $('#slQ').textContent = `Đang ghi ${soVN(x.so)} ${cai ? 'cái' : 'gói'}.${cai && x.cpt > 1 && n >= 0 ? ` Số mới bằng ${soVN(Math.round((n / x.cpt) * 100) / 100)} gói (1 gói ${x.cpt} cái).` : ''}`; };
+      if (veKho) $('#slM').value = p.mc || x.mc; $('#slG').oninput = q; q();
+      $('#slH').onclick = lui; $('#slT').onclick = () => { p.sl = doc(); if (!(p.sl >= 0)) { p.sl = undefined; return ($('#slL').textContent = 'Nhập số lượng.'); } if (veKho) p.mc = $('#slM').value; xem($('#slT'), 'Xem trước'); };
+      return;
+    }
     hop(`${dau}<label>${viec === 'gia' ? 'Đơn giá đúng trên phiếu (đ)' : 'Giá bán đúng của cửa hàng (đ)'}</label><input class="o" id="slG" inputmode="numeric" value="${soVN(p.gia || Math.round(viec === 'gia' && x.chuan ? x.chuan : x.gia))}">
       <div class="mut" style="margin-top:6px">Phiếu đang ghi ${soVN(Math.round(x.gia))} đ${x.chuan ? `, bảng giá ${soVN(x.chuan)} đ` : ', bảng giá chưa có'}.</div><div class="loi" id="slL"></div><div class="hang"><button class="btn" id="slH">Hủy</button><button class="btn p" id="slT">Xem trước</button></div>`);
     $('#slH').onclick = lui; $('#slT').onclick = () => { p.gia = +$('#slG').value.replace(/\D/g, ''); if (!p.gia) return ($('#slL').textContent = 'Nhập giá.'); xem($('#slT'), 'Xem trước'); };
@@ -613,15 +640,15 @@ function slHop(r, viec, x, ds, lui, xong) {
       const nut = $('#slS'), t = nut.textContent, h = $('#hop').firstElementChild; nut.disabled = $('#slH').disabled = true; nut.textContent = 'Đang ghi vào Sheet…'; $('#slL').textContent = '';
       const g = await api('sl_sua', { ...p, dau: k.dau });
       if (!g.ok) { if (!h.isConnected) return bao(g.loi || 'Chưa sửa được.'); $('#slH').disabled = false; if (g.doi) return xem(); return loi(g, nut, t); }
-      bao(viec === 'bo_qua' ? 'Đã ghi nhận' : 'Đã sửa trên Sheet'); slXong(r.ngay, h, xong);
+      bao(viec === 'bo_qua' ? 'Đã ghi nhận' : 'Đã sửa trên Sheet'); slXong(r.ngay, h, xong, g.doc_lai);
     };
   };
   if (laGia) b1(); else if (viec === 'bo_qua') b2({ o: [], canh: [], dau: '' }); else xem();
 }
 /** Sửa xong: hộp đang mở hiện số mới của ngày đó; màn phía sau tải lại, không cuộn. */
-async function slXong(ngay, h, xong) {
-  if (h.isConnected) hop('<div class="tai">Đã ghi vào Sheet. Đang tính lại ngày này…</div>');
-  const h2 = $('#hop').firstElementChild, k = ngay ? await api('chot_ngay', { ngay, nhanh: 1 }) : null;
+async function slXong(ngay, h, xong, lai) { // lai: đổi số gói / sổ kho → so lại với kho
+  if (h.isConnected) hop(`<div class="tai">Đã ghi vào Sheet. ${lai ? 'Đang so lại với sổ kho, khoảng 15 giây…' : 'Đang tính lại ngày này…'}</div>`);
+  const h2 = $('#hop').firstElementChild, k = ngay ? await api('chot_ngay', lai ? { ngay, lai: 1 } : { ngay, nhanh: 1 }) : null;
   if (h2 && h2.isConnected) { if (k && !k.ok) dongHop(); else xong(k); }
   const a = $('#cngay'), t = $('#cthang'); if (a) taiChotNgay(a, a.dataset.n); if (t) taiChotThang(t, t.dataset.t);
 }
@@ -632,7 +659,7 @@ function slPin(lui) {
 async function slNhatKy() {
   hop('<h3>Nhật ký sửa</h3><div class="tai">Đang tải…</div>'); const h = $('#hop').firstElementChild, r = await api('sl_nhat_ky'); if (!h.isConnected) return;
   if (!r.ok) { hop(`<h3>Nhật ký sửa</h3><p class="bad">${esc(r.loi)}</p>`); return; }
-  const L = { ai: '', ngay: '' }, duy = (f) => [...new Set(r.ds.map(f))], TV = { thu: 'Kiểu thu tiền', gia: 'Đơn giá phiếu', bang_gia: 'Bảng giá', bo_qua: 'Không phải lỗi', hoan: 'Hoàn lại' };
+  const L = { ai: '', ngay: '' }, duy = (f) => [...new Set(r.ds.map(f))], TV = { sl: 'Số gói phiếu', kho: 'Sổ kho', thu: 'Kiểu thu tiền', gia: 'Đơn giá phiếu', bang_gia: 'Bảng giá', bo_qua: 'Không phải lỗi', hoan: 'Hoàn lại' };
   const chon = (id, dau, ds, v, ten) => `<select class="o" id="${id}"><option value="">${dau}</option>${ds.map((d) => `<option value="${esc(d)}" ${d === v ? 'selected' : ''}>${esc(ten ? ten(d) : d)}</option>`).join('')}</select>`;
   const ve = () => {
     const ds = r.ds.filter((x) => (!L.ai || x.nguoi === L.ai) && (!L.ngay || x.luc.startsWith(L.ngay)));
@@ -654,7 +681,7 @@ async function slHoan(x, lui) {
     const nut = $('#slS'), h2 = $('#hop').firstElementChild; nut.disabled = true; nut.textContent = 'Đang ghi vào Sheet…';
     const g = await api('sl_sua', { viec: 'hoan', ma: x.ma, dau: k.dau, ly_do });
     if (!g.ok) { if (!h2.isConnected) return bao(g.loi || 'Chưa hoàn được.'); nut.disabled = false; nut.textContent = 'Hoàn lại'; $('#slL').textContent = g.loi; return; }
-    bao('Đã hoàn lại'); slXong('', h2, slNhatKy);
+    bao('Đã hoàn lại'); slXong(g.doc_lai ? g.ngay : '', h2, slNhatKy, g.doc_lai);
   };
 }
 function veHomNay(body, r, cu) {

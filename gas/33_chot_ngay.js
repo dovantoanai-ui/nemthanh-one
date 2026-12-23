@@ -10,17 +10,18 @@ function chotNgay_(p) {
   if (ngay > nay || ngay < dau) return { ok: false, loi: 'Chỉ xem được từ ' + nhanNgay_(dau) + ' tới hôm nay.' };
   var k = 'cn|' + ngay + '|' + ONE.PHIEN_BAN + '|' + nay + '|' + ['NT3.hoa_don_gan_day', 'NT3.loi_hoa_don', 'NT3.hoa_don_one', 'NT1.cua_hang', 'NT1.bang_gia', 'NT7.kho_lech_one', 'VDS.LoiDoiChieu', 'NT4.chot_ngay_one', 'NT3.sua_lech_one'].map(demBan_).join('|');
   k = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, k));
-  var dem = demLay_(k); if (dem) return dem;
-  var kho = ngay < nay ? cnKho_(ngay, p.nhanh) : null;
+  var dem = p.lai ? null : demLay_(k); if (dem) return dem; // lai: vừa sửa số gói / sổ kho
+  var kho = ngay < nay ? cnKho_(ngay, p.nhanh, p.lai) : null;
   var kq = cnTinh_(ngay, nay, slHoaDon_().filter(function (r) { return ngayISO_(r.ngay) === ngay; }), kho, cnNguon_());
   if (ngay < nay && !kho && p.nhanh) kq.cho_kho = true; // app cũ trả sổ kho ~15 giây: hiện trước phần còn lại, app gọi tiếp lượt đủ
   else if (ngay === nay || kho) demGhi_(k, kq, 1800); // sổ kho đọc lỗi thì không nhớ, lần sau đọc lại
   return kq;
 }
+function cnQuen_(ngay) { if (ngay) CacheService.getScriptCache().remove('cnk|' + ngay + '|' + ONE.PHIEN_BAN + ':n'); }
 /** Sổ kho + vận đơn 1 ngày từ app cũ (chỉ đọc); đọc lỗi → null. */
-function cnKho_(ngay, nhanh) {
-  var dem = demLay_('cnk|' + ngay + '|' + ONE.PHIEN_BAN); if (dem) return dem;
-  if (ngay < ngayLui_(2)) { dem = cnDaLuu_()[ngay]; if (dem) return dem; } // ngày cũ: dùng số đã lưu, lượt quét đêm đọc lại
+function cnKho_(ngay, nhanh, lai) {
+  var dem = lai ? null : demLay_('cnk|' + ngay + '|' + ONE.PHIEN_BAN); if (dem) return dem;
+  if (!lai && ngay < ngayLui_(2)) { dem = cnDaLuu_()[ngay]; if (dem) return dem; } // ngày cũ: dùng số đã lưu, lượt quét đêm đọc lại
   if (nhanh) return null;
   try {
     var r = UrlFetchApp.fetchAll(['doi_soat_kho', 'kho_data'].map(function (l) { return { url: ONE.VDS_WEB + '?loai=' + l + '&ngay=' + ngay, muteHttpExceptions: true }; })).map(function (x) { return JSON.parse(x.getContentText()); });
@@ -75,9 +76,9 @@ function cnTinh_(ngay, nay, H, kho, S) {
   var hang = null;
   if (kho) {
     var bo = {}, gt = {}; S.kl.forEach(function (x) { if (x.ngay === ngay) { if (x.tt === 'Không phải lỗi') bo[x.khoa] = 1; if (x.giai_trinh) gt[x.khoa] = x.giai_trinh; } });
-    var con = kho.ds.filter(function (x) { return !bo[x.khoa]; }).map(function (x) {
+    var con = kho.ds.filter(function (x) { return !bo[x.khoa] && !S.sua.bo['hang|' + x.khoa]; }).map(function (x) {
       var m = {}, an = {}; H.forEach(function (r) { if (x.loai !== 'Kho lệch' && bo_dau_(r.tinh_trang).replace(/\s+/g, '') === (x.loai === 'Đổi khác kho' ? 'doi' : 'thuhoi') && bo_dau_(r.nguoi_giao) === bo_dau_(x.nv) && bo_dau_(r.san_pham) === bo_dau_(x.sp)) { cong_(m, r.cua_hang, soTien_(r.so_luong)); if (!an[r.cua_hang]) an[r.cua_hang] = (phieu[r.inv_id || r.row_id] || {}).anh; } });
-      return { loai: x.loai, nv: x.nv, sp: x.sp, vd: x.vd, kho: x.kho, chenh: x.chenh, gc: x.ghi_chu, gt: gt[x.khoa] || '', ch: sapGiam_(m).map(function (c) { return [c[0], c[1], an[c[0]] || '']; }) };
+      return { khoa: x.khoa, cpt: x.cpt, loai: x.loai, nv: x.nv, sp: x.sp, vd: x.vd, kho: x.kho, chenh: x.chenh, gc: x.ghi_chu, gt: gt[x.khoa] || '', ch: sapGiam_(m).map(function (c) { return [c[0], c[1], an[c[0]] || '']; }) };
     });
     hang = { co_so: kho.co_so, thieu: kho.thieu, ds: con, bo_qua: kho.ds.length - con.length };
   }
@@ -117,9 +118,11 @@ function cnLuu_(m, chiKhiDoi) {
 }
 /** Ngày cần đọc lại: chưa có số (lúc nào cũng đọc); ban đêm 1h–5h thêm ngày cũ hơn 8 ngày chưa đọc lại hôm nay. 8 ngày gần nhất do klQuet_ lo. */
 function cnCanDoc_() {
-  var nay = homNay_(), dau = cnDau_(), gio = Number(Utilities.formatDate(new Date(), ONE_TZ_(), 'H')), dem = gio >= 1 && gio < 6, luc = {}, ds = [];
+  var nay = homNay_(), dau = cnDau_(), gio = Number(Utilities.formatDate(new Date(), ONE_TZ_(), 'H')), dem = gio >= 1 && gio < 6, luc = {}, ds = [], sua = slNgayHang_();
   docBangSheet_('NT4', 'chot_ngay_one').forEach(function (r) { var d = ngayISO_(r.ngay), l = String(r.luc || '1');
     if (klTenKhac_().some(function (x) { return d >= x.tu && d <= x.den && l < x.luc; })) return; // vừa khai tên khác cho ngày này → đọc lại
+    if (sua[d] && l < sua[d]) return; // vừa sửa số gói / sổ kho ngày này
+    if (/"khoa":/.test(r.kq) && !/"cpt":/.test(r.kq)) return; // bản lưu trước 0.53 chưa có số cái một gói
     luc[d] = l.slice(0, 10); });
   for (var i = 1, d; (d = ngayLui_(i)) >= dau; i++) if (!luc[d] || (dem && i > KL.DEN && luc[d] !== nay)) ds.push(d);
   return ds;

@@ -3,7 +3,7 @@
  * NGUYÊN TẮC: Sheet CŨ chỉ ĐỌC (openById + getValues). Mọi ghi chỉ vào 8 sổ NT mới.
  */
 var ONE = {
-  PHIEN_BAN: '0.52.2',
+  PHIEN_BAN: '0.53.2',
   SO: {            // 8 sổ mới (Drive "NemThanh One — Dữ liệu")
     NT1: '1zBmuqX3sWTAXopc05IHxMz05I9FfrqkA4jz56U7ptWU', // danh mục
     NT2: '1x3_FNwkOJ27bvIqPsbesrHYrug1sS-SeJpupPySkWSQ', // bán hàng
@@ -34,6 +34,8 @@ var ONE = {
   // NGOẠI LỆ 2 (anh duyệt 21/12/2026, V-261221-03): hóa đơn giao nhập trên One GỬI QUA CỬA của app giao hàng cũ (web app van-don-sale,
   // lệnh 'hoadon' + 'anh_hoadon') → tab HoaDon. Không ghi thẳng Sheet, không sửa code hệ cũ (27_hoa_don_cu.js).
   // NGOẠI LỆ 3 (anh duyệt 23/12/2026, V-261223-01): màn Kho lệch ghi cột "Tình trạng" tab LoiDoiChieu khi quản lý đóng dòng (32_kho_lech.js).
+  // NGOẠI LỆ 4 (anh OK code 23/12/2026, V-261223-10 "sửa app cũng đồng nghĩa sửa trên sheet"): quản lý sửa chỗ lệch → ghi đúng ô của HoaDon,
+  // DanhMucSieuThi (giá) và KhoHaNoi (số lượng, mới/cũ), có nhật ký + hoàn lại (34_sua_lech.js). Không thêm, không xóa dòng.
   // Địa chỉ web app van-don-sale KHÔNG để trong git (repo công khai): ONE.VDS_WEB gán ở gas/zz_rieng.js (đã .gitignore, clasp vẫn đẩy lên).
   PHIEN_GIO: 720,       // phiên đăng nhập 30 ngày (anh chốt 15/12); đổi PIN là phiên cũ mất hiệu lực
   XEM_THAY_GIO: 12,     // phiên Chủ xem thay NV

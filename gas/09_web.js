@@ -114,6 +114,7 @@ function xuLy_(p) {
     case 'chot_ngay': if (!coQuyenPB_(nv, 'dieu-hanh')) return { ok: false, loi: 'Không có quyền.' }; return Object.assign(chotNgay_(p), { sua: slDuoc_(nv) });
     case 'chot_thang': if (!coQuyenPB_(nv, 'dieu-hanh')) return { ok: false, loi: 'Không có quyền.' }; return Object.assign(chotThang_(p), { sua: slDuoc_(nv) });
     case 'sl_sua': return slSua_(nv, p);
+    case 'sl_dong': return slDong_(nv, p);
     case 'sl_nhat_ky': return slNhatKy_(nv);
   }
   if (nv.vai !== 'chu') return { ok: false, loi: 'Chỉ Chủ được sửa Danh mục.' };
