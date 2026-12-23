@@ -115,7 +115,9 @@ function cnLuu_(m, chiKhiDoi) {
 /** Ngày cần đọc lại: chưa có số (lúc nào cũng đọc); ban đêm 1h–5h thêm ngày cũ hơn 8 ngày chưa đọc lại hôm nay. 8 ngày gần nhất do klQuet_ lo. */
 function cnCanDoc_() {
   var nay = homNay_(), dau = cnDau_(), gio = Number(Utilities.formatDate(new Date(), ONE_TZ_(), 'H')), dem = gio >= 1 && gio < 6, luc = {}, ds = [];
-  docBangSheet_('NT4', 'chot_ngay_one').forEach(function (r) { luc[ngayISO_(r.ngay)] = String(r.luc || '1').slice(0, 10); });
+  docBangSheet_('NT4', 'chot_ngay_one').forEach(function (r) { var d = ngayISO_(r.ngay), l = String(r.luc || '1');
+    if (klTenKhac_().some(function (x) { return d >= x.tu && d <= x.den && l < x.luc; })) return; // vừa khai tên khác cho ngày này → đọc lại
+    luc[d] = l.slice(0, 10); });
   for (var i = 1, d; (d = ngayLui_(i)) >= dau; i++) if (!luc[d] || (dem && i > KL.DEN && luc[d] !== nay)) ds.push(d);
   return ds;
 }

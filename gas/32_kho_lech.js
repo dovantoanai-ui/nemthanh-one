@@ -92,18 +92,27 @@ function klGhi_(nv, p) {
 }
 
 /* ---------- SO BÙ + THÔNG BÁO ---------- */
+/** Kho và vận đơn ghi 2 tên cho cùng 1 người trong một khoảng ngày (V-261223-09): khai ở tab NT4.ten_kho_khac, KHÔNG ghi tên vào code. */
+var _klTen = null;
+function klTenKhac_() {
+  if (!_klTen) _klTen = docBangSheet_('NT4', 'ten_kho_khac').map(function (r) { return { cu: bo_dau_(r.ten_kho), moi: String(r.ten_van_don || '').trim(), tu: ngayISO_(r.tu_ngay), den: ngayISO_(r.den_ngay), luc: String(r.luc || '') }; }).filter(function (r) { return r.cu && r.moi && r.tu && r.den; });
+  return _klTen;
+}
 /** So 1 ngày từ 2 kết quả của web app van-don-sale. Giống xuat_loi.py / chuan_bi.py: KHÔNG trừ thu hồi vào "Kho lệch". */
 function klSoNgay_(ngay, ton, kho, nguongDoi) { // nguongDoi: màn Chốt ngày so từng gói; trống = KL.NGUONG_DOI
   var K = function (a, b) { return bo_dau_(a) + '|' + bo_dau_(b); }, tron = function (n) { return Math.round(n * 100) / 100; };
-  var theo = {}, cpt = {}, rows = ton.map(function (r) {
-    var o = { nv: r.nguoiGiao, sp: r.sanPham, cpt: Number(r.caiPerTui) || 1, coSo: !!(r.khoDiCai || r.khoVeCai), kho: r.khoDaGiao || 0, hd: (r.hdGiao || 0) + (r.hdTang || 0), doi: r.hdDoi || 0, thu: r.hdThu || 0, veCu: 0, khoThu: 0 };
-    theo[K(o.nv, o.sp)] = o; cpt[bo_dau_(o.sp)] = o.cpt; return o;
+  var doi = klTenKhac_().filter(function (x) { return ngay >= x.tu && ngay <= x.den; }), ten = function (n) { var b = bo_dau_(n); for (var i = 0; i < doi.length; i++) if (doi[i].cu === b) return doi[i].moi; return n; };
+  var theo = {}, cpt = {}, rows = [];
+  ton.forEach(function (r) {
+    var o = { nv: ten(r.nguoiGiao), sp: r.sanPham, cpt: Number(r.caiPerTui) || 1, coSo: !!(r.khoDiCai || r.khoVeCai), kho: r.khoDaGiao || 0, hd: (r.hdGiao || 0) + (r.hdTang || 0), doi: r.hdDoi || 0, thu: r.hdThu || 0, veCu: 0, khoThu: 0 };
+    var c = theo[K(o.nv, o.sp)]; cpt[bo_dau_(o.sp)] = o.cpt;
+    if (c) { ['kho', 'hd', 'doi', 'thu'].forEach(function (t) { c[t] += o[t]; }); c.coSo = c.coSo || o.coSo; } else { theo[K(o.nv, o.sp)] = o; rows.push(o); }
   });
   kho.forEach(function (x) { // [inv, ngay, loai, nv, sp, tình trạng, Moi/Cu, sl (cái), ...]
     var tt = bo_dau_(x[5]), thu = tt === 'thu hoi', cu = tt === 'mang ve' && bo_dau_(x[6]) === 'cu';
     if (x[2] !== 'HangGiao' || !(thu || cu)) return;
-    var k = K(x[3], x[4]), o = theo[k];
-    if (!o) { o = theo[k] = { nv: x[3], sp: x[4], cpt: cpt[bo_dau_(x[4])] || (bo_dau_(x[4]) === 'nem chua' ? 10 : 1), coSo: false, kho: 0, hd: 0, doi: 0, thu: 0, veCu: 0, khoThu: 0 }; rows.push(o); }
+    var nv = ten(x[3]), k = K(nv, x[4]), o = theo[k];
+    if (!o) { o = theo[k] = { nv: nv, sp: x[4], cpt: cpt[bo_dau_(x[4])] || (bo_dau_(x[4]) === 'nem chua' ? 10 : 1), coSo: false, kho: 0, hd: 0, doi: 0, thu: 0, veCu: 0, khoThu: 0 }; rows.push(o); }
     o[thu ? 'khoThu' : 'veCu'] += (Number(x[7]) || 0) / o.cpt;
   });
   var co = {}, coDon = {}, ds = [];
