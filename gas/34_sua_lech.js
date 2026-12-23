@@ -3,7 +3,7 @@
  * "Ai sửa phải lưu đúng tên người đó. Sửa app đồng nghĩa sửa trên Sheet": ghi thẳng đúng ô ở Sheet gốc (HoaDon / DanhMucSieuThi),
  * đọc lại thấy đúng mới báo xong; mỗi lần sửa 1 dòng nhật ký NT3.sua_lech_one (tên từ tài khoản đăng nhập) + ghi chú trên ô.
  * Đợt 2 (anh "làm luôn đợt 2" 23/12): số gói trên phiếu + sổ kho Hà Nội (tab KhoHaNoi, cột Số lượng và Mới/Cũ của dòng có sẵn; không thêm, không xóa dòng).
- * Chỉ Chủ / quản lý có phòng Điều hành VÀ đã tự đặt PIN riêng. Không tạo dòng quỹ, không đụng MISA / hóa đơn đỏ (kế toán nhận tin).
+ * Chỉ Chủ / quản lý có phòng Điều hành VÀ đã tự đặt PIN riêng. Không tạo dòng quỹ, không đụng MISA / hóa đơn đỏ (người liên quan nhận tin: slNguoi_).
  */
 var SL = { TAB: 'sua_lech_one', COT: ['ma', 'luc', 'nv_id', 'nguoi', 'viec', 'ngay', 'inv_id', 'khoa', 'cua_hang', 'san_pham', 'ly_do', 'o', 'trang_thai', 'hoan_ma', 'bao'],
   TEN: { thanh_toan: 'Thanh toán', don_gia: 'Đơn giá', thanh_tien: 'Thành tiền', ck_tien: 'Chiết khấu', vat_tien: 'VAT', thanh_tien_2: 'Tổng phiếu', so_luong: 'Số lượng', moi_cu: 'Loại hàng', gia: 'Giá trong bảng giá' }, THU: { da: 'Da thanh toan', chua: 'Chua thanh toan' } };
@@ -145,7 +145,8 @@ function slKeHoach_(p) {
     else if (cuO.length) { them = slOGia_(kq.cua_hang, kq.san_pham); if (!slBang2_(them.v, cuO[0].moi)) throw sai; kq.o.push({ t: 'DanhMucSieuThi', h: them.hang, c: them.cot, k: String(them.ten), kc: them.cCH, ten: 'gia', cu: them.v, moi: cuO[0].cu }); }
   } else throw slLoi_('Lệnh sai.');
   kq.o.forEach(function (x) { if (x.cu instanceof Date) throw slLoi_('Ô này đang chứa ngày tháng. Sửa trên Sheet.'); if (slTab_(x.t).getRange(x.h, x.c).getFormula()) throw slLoi_('Ô "' + SL.TEN[x.ten] + '" đang là công thức. Sửa trên Sheet.'); });
-  if (kq.o.some(function (x) { return x.t !== 'KhoHaNoi' && ['so_luong'].indexOf(x.ten) < 0; })) kq.canh.push('MISA và hóa đơn đỏ không tự đổi, app sẽ báo kế toán.');
+  if (kq.o.some(function (x) { return x.t !== 'KhoHaNoi' && ['so_luong'].indexOf(x.ten) < 0; })) kq.canh.push('MISA và hóa đơn đỏ không tự đổi.');
+  if (kq.o.length) kq.canh.push('Báo tới: ' + (slNguoi_(kq.o).map(vcTen_).join(', ') || 'chưa có ai') + '.');
   kq.dau = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(kq.o.map(function (x) { return [x.t, x.k, x.ten, x.cu, x.moi]; }))));
   return kq;
 }
@@ -219,7 +220,7 @@ function slNhatKy_(nv) {
     return { ma: r.ma, luc: String(r.luc).replace('T', ' ').slice(0, 16), nguoi: r.nguoi, viec: r.viec, ngay: ngayISO_(r.ngay), ch: r.cua_hang, sp: r.san_pham, ly: r.ly_do, tt: r.trang_thai,
       o: JSON.parse(r.o || '[]').map(function (x) { return { ten: SL.TEN[x.ten], cu: slHien_(x.cu), moi: slHien_(x.moi) }; }) }; }) };
 }
-/** Lượt 10 phút: gom các lần sửa thành 1 tin cho kế toán (đợi người sửa ngừng tay 5 phút). */
+/** Lượt 10 phút: gom các lần sửa, mỗi người liên quan 1 tin (đợi người sửa ngừng tay 5 phút). */
 function slBao_() {
   if (demBan_('NT3.' + SL.TAB) === demBan_('SL_DA_BAO')) return;
   var ban = demBan_('NT3.' + SL.TAB); if (Date.now() - Number(ban) < 5 * 60000) return;
@@ -228,13 +229,23 @@ function slBao_() {
     var sh = tabMoi_('NT3', SL.TAB), v = sh.getDataRange().getValues(), cB = SL.COT.indexOf('bao'), ds = [];
     v.forEach(function (r, i) { if (!i || String(r[cB])) return; var x = {}; SL.COT.forEach(function (c, j) { x[c] = r[j]; }); if (x.viec !== 'bo_qua' && (x.trang_thai === 'ok' || x.trang_thai === 'da_hoan') && String(x.o) !== '[]') ds.push([i + 1, x]); });
     if (ds.length) { ds.forEach(function (d) { sh.getRange(d[0], cB + 1).setValue('1'); }); SpreadsheetApp.flush(); }
-    var laKho = function (d) { return JSON.parse(d[1].o)[0].t === 'KhoHaNoi'; };
-    slGuiBao_(ds.filter(function (d) { return !laKho(d); }), docBang_('NT1', 'nhan_vien').filter(function (n) { return n.trang_thai !== 'nghi' && dsPB_(n).indexOf('ke-toan') >= 0 && n.vai !== 'chu'; }), 'phiếu / bảng giá', 'Sheet đã đổi. Kiểm lại MISA và hóa đơn đỏ nếu đã xuất.');
-    slGuiBao_(ds.filter(laKho), klNguoiBao_(), 'sổ kho Hà Nội', 'Sổ kho đã đổi. Thấy chưa đúng thì báo người sửa.');
+    var nguoi = {}, nhom = {}; // mỗi người 1 tin, gom đúng các chỗ sửa người đó cần biết
+    ds.forEach(function (d) { slNguoi_(JSON.parse(d[1].o)).forEach(function (n) { (nguoi[n.id] = nguoi[n.id] || { n: n, ds: [] }).ds.push(d); }); });
+    Object.keys(nguoi).forEach(function (id) { var x = nguoi[id], k = x.ds.map(function (d) { return d[0]; }).join(','); (nhom[k] = nhom[k] || { ds: x.ds, nguoi: [] }).nguoi.push(x.n); });
+    Object.keys(nhom).forEach(function (k) { slGuiBao_(nhom[k].ds, nhom[k].nguoi); });
     PropertiesService.getScriptProperties().setProperty('ONE_PB_SL_DA_BAO', ban);
   } finally { lock.releaseLock(); }
 }
-function slGuiBao_(ds, nguoi, noi, cuoi) {
-  if (!ds.length || !nguoi.length) return;
+/** Ai cần biết (anh 23/12): số gói, sổ kho → quản lý vận hành + kho Hà Nội; giá, thanh toán → kinh doanh + kế toán; số gói làm đổi tiền phiếu → thêm kế toán. */
+function slNguoi_(o) {
+  var hang = o.some(function (x) { return x.ten === 'so_luong' || x.ten === 'moi_cu'; }), tien = o.some(function (x) { return x.ten !== 'so_luong' && x.ten !== 'moi_cu'; }), kho = hang ? klNguoiBao_().map(function (n) { return n.id; }) : [];
+  return docBang_('NT1', 'nhan_vien').filter(function (n) {
+    if (n.trang_thai === 'nghi' || n.chuc_vu === 'Nghỉ việc' || n.vai === 'chu') return false; var pb = dsPB_(n);
+    return kho.indexOf(n.id) >= 0 || (tien && (pb.indexOf('ke-toan') >= 0 || (!hang && (pb.indexOf('kinh-doanh') >= 0 || (n.vai === 'ql' && bo_dau_(n.khoi) === 'kinh doanh')))));
+  });
+}
+function slGuiBao_(ds, nguoi) {
+  var o = [].concat.apply([], ds.map(function (d) { return JSON.parse(d[1].o); })), kho = o.some(function (x) { return x.t === 'KhoHaNoi'; }), phieu = o.some(function (x) { return x.t === 'HoaDon'; }), gia = o.some(function (x) { return x.t === 'DanhMucSieuThi'; });
+  var noi = [phieu && 'phiếu', gia && 'bảng giá', kho && 'sổ kho Hà Nội'].filter(Boolean).join(', '), cuoi = 'Sheet đã đổi. ' + (phieu ? 'Kế toán kiểm lại MISA và hóa đơn đỏ nếu đã xuất. ' : '') + 'Thấy chưa đúng thì báo người sửa.';
   tbThem_('NemThanh One', '✏️ Quản lý vừa sửa ' + ds.length + ' chỗ trên ' + noi, ds.slice(0, 15).map(function (d) { var x = d[1]; return '• ' + x.nguoi + (x.viec === 'hoan' ? ' hoàn lại' : '') + ' · ' + (ngayISO_(x.ngay) ? nhanNgay_(ngayISO_(x.ngay)) + ' · ' : '') + x.cua_hang + (x.san_pham ? ' · ' + x.san_pham : '') + ': ' + JSON.parse(x.o).map(function (y) { return SL.TEN[y.ten] + ' ' + slHien_(y.cu) + ' → ' + slHien_(y.moi); }).filter(function (s, i, a) { return a.indexOf(s) === i; }).join(', ') + '. ' + x.ly_do; }).join('\n') + (ds.length > 15 ? '\n… và ' + (ds.length - 15) + ' chỗ nữa' : '') + '\n→ ' + cuoi, 'nv', nguoi.map(function (n) { return n.id; }), nguoi.map(vcTen_).join(', '));
 }
