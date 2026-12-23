@@ -43,7 +43,8 @@ MENU.kho.splice(MENU.kho.findIndex((m) => m[2] === 'phieu_kho_one') + 1, 0, ['Đ
 ['giao-van', 'kinh-doanh'].forEach((k) => MENU[k].splice(MENU[k].findIndex((m) => m[1] === 'luong') + 1, 0, ['Sản lượng lương', 'sl_luong'])); ['dieu-hanh', 'ke-toan'].forEach((k) => MENU[k].push(['Sản lượng lương', 'sl_luong'])); // V-261223-15
 MENU['dieu-hanh'].push(['Tổng quan kho', 'tong_quan_kho', null]); // quản lý + anh: hai kho, có nút chuyển (V-261223-05)
 const BANG_KHO = { kho_ha_noi: 'HN', kho_thanh_hoa: 'TH', san_luong: 'TH', ban_le_th: 'TH' }; // NV kho chỉ thấy bảng kho mình
-const xemMuc = (m) => (m[1] === 'sl_luong' ? !!S.toi.sl_luong : m[1] === 'don_le_hn' ? !!S.toi.don_le : m[1] === 'bang' && S.toi.kho && BANG_KHO[m[2]] ? BANG_KHO[m[2]] === S.toi.kho : !['kho_lech', 'tong_quan_kho'].includes(m[1]) || ['chu', 'ql'].includes(S.toi.vai) || (m[1] === 'kho_lech' && !!S.toi.kho_lech));
+const xemMuc = (m) => (m[1] === 'nop_tien' ? !!S.toi.nop_tien : m[1] === 'sl_luong' ? !!S.toi.sl_luong : m[1] === 'don_le_hn' ? !!S.toi.don_le : m[1] === 'bang' && S.toi.kho && BANG_KHO[m[2]] ? BANG_KHO[m[2]] === S.toi.kho : !['kho_lech', 'tong_quan_kho'].includes(m[1]) || ['chu', 'ql'].includes(S.toi.vai) || (m[1] === 'kho_lech' && !!S.toi.kho_lech));
+['dieu-hanh', 'giao-van', 'kinh-doanh', 'kho', 'ke-toan'].forEach((k) => MENU[k].splice(1, 0, ['Nộp tiền', 'nop_tien'])); // V-261223-19
 Object.keys(MENU).forEach((k) => MENU[k].splice(MENU[k].findIndex((m) => m[1] === (k === 'giao-van' || k === 'kinh-doanh' ? 'sl_luong' : 'luong')) + 1, 0, ['Thưởng / trừ', 'thuong_tru'])); // V-261223-16
 Object.keys(MENU).forEach((k) => MENU[k].push(['Kỷ luật việc giao', 'ky_luat'])); /* anh chốt 15/12 (V-261215-06) */
 const NHAN_COT = { cu_tt: 'Lên Sheet cũ', ma: 'Mã', nguoi_tao: 'Người nhập', tong_cuoi: 'Thành tiền (đ)', thanh_toan: 'Thanh toán', hinh_thuc: 'Hình thức', anh: 'Ảnh', ngay: 'Ngày', cua_hang: 'Cửa hàng', nguoi_giao: 'Người giao', san_pham: 'Sản phẩm', so_luong: 'SL', thanh_tien: 'Thành tiền',
@@ -53,13 +54,13 @@ const S = { tok: localStorage.getItem(K.tok) || '', toi: JSON.parse(localStorage
 
 /* Apps Script MỚI "NemThanh-One-API" (URL công khai; quyền kiểm bằng phiên PIN). text/plain để trình duyệt không chặn CORS. */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzFxzRhl-Iw9CXEjLWrj80L5tDj1VVOfVZjJb11BA-E39fwcrph4JVk_SWYmuJuAhBabQ/exec';
-const DOC_LAI_DUOC = new Set(['ping', 'dl_ds', 'tt_xem', 'sll_thang', 'sll_ngay', 'ds_dang_nhap', 'toi', 'bang', 'hom_nay', 'chot_ngay', 'chot_thang', 'dm_doc', 'luong_cua_toi', 'vd_hom_nay', 'nv_cu', 'ch_note_doc', 'ho_so_cu']);
+const DOC_LAI_DUOC = new Set(['ping', 'dl_ds', 'nt_xem', 'nt_anh', 'tt_xem', 'sll_thang', 'sll_ngay', 'ds_dang_nhap', 'toi', 'bang', 'hom_nay', 'chot_ngay', 'chot_thang', 'dm_doc', 'luong_cua_toi', 'vd_hom_nay', 'nv_cu', 'ch_note_doc', 'ho_so_cu']);
 async function api(loai, d = {}) {
   let r = null;
   const lanToiDa = DOC_LAI_DUOC.has(loai) ? 3 : 1;
   for (let lan = 1; lan <= lanToiDa && !r; lan++) {
     try {
-      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), loai === 'don_len' ? 400000 : ['ghi', 'hd_anh', 'gt_gui', 'ch_moi_gui', 'don_gui', 'td_gui', 'vd_hoan', 'ghim_toa_do', 'ghim_sai', 'ghim_sai_duyet', 'sl_sua', 'dl_ghi', 'dl_sua', 'sll_bao', 'sll_xl', 'tt_xl', 'tt_ph', 'tt_them'].includes(loai) ? 90000 : 30000); // không chờ mãi khi mạng / máy chủ treo
+      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), loai === 'don_len' ? 400000 : ['ghi', 'hd_anh', 'gt_gui', 'ch_moi_gui', 'don_gui', 'td_gui', 'vd_hoan', 'ghim_toa_do', 'ghim_sai', 'ghim_sai_duyet', 'sl_sua', 'dl_ghi', 'dl_sua', 'sll_bao', 'sll_xl', 'tt_xl', 'tt_ph', 'tt_them', 'nt_nop', 'nt_nhan', 'nt_huy'].includes(loai) ? 90000 : 30000); // không chờ mãi khi mạng / máy chủ treo
       try { const res = await fetch(API_URL, { method: 'POST', redirect: 'follow', signal: ac.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ loai, token: S.tok, ...d }) });
         r = await res.json(); } finally { clearTimeout(hen); }
     } catch (e) { if (lan < lanToiDa) await new Promise((ok) => setTimeout(ok, 500 * lan)); }
@@ -445,6 +446,7 @@ function chonMan(menu, i) {
   if (m[1] === 'don_le_hn') return manDonLe(body);
   if (m[1] === 'sl_luong') return manSanLuong(body);
   if (m[1] === 'thuong_tru') return manThuongTru(body);
+  if (m[1] === 'nop_tien') return manNopTien(body);
   if (m[1] === 'ban_do') return manBanDo(body);
   if (m[1] === 'van_don') return manVanDon(body);
   if (m[1] === 'viec_day') { body.innerHTML = '<h2 class="t">Việc &amp; đơn được đẩy</h2><div id="vdday"><div class="tai">Đang tải…</div></div>'; return veViecDay($('#vdday'), 'Chưa có việc hay đơn nào được đẩy cho bạn.'); }
@@ -577,7 +579,7 @@ function cnO(r, mo, phan) {
 function veChotNgay(o, r, cu, xin) {
   if (!r.ok) { o.innerHTML = `<div class="panel"><p class="bad">${esc(r.loi)}</p><button class="btn" id="cnLai">Thử lại</button></div>`; $('#cnLai').onclick = () => { o.innerHTML = '<div class="panel"><div class="tai">Đang chốt số ngày…</div></div>'; taiChotNgay(o, xin); }; return; }
   const c = cnO(r), cong = (n) => { const x = new Date(r.ngay + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
-  o.innerHTML = `<div class="panel cn"><div class="cndau"><button class="btn" id="cnL" aria-label="Ngày trước" ${r.ngay <= r.dau ? 'disabled' : ''}>‹</button><div><h3>Chốt ngày ${esc(r.ngay.split('-').reverse().join('/'))}</h3>${c.ket}${cu ? ' <span class="mut">đang cập nhật…</span>' : ''}</div><button class="btn" id="cnT" aria-label="Ngày sau" ${c.chay ? 'disabled' : ''}>›</button></div>${r.so_phieu ? `<div class="cnl">${c.tien}${c.hang}${c.doi}${c.du}</div>` : ''}${r.sua ? '<button class="btn nho" id="slNK" style="margin-top:10px">Nhật ký sửa</button>' : ''}</div>`;
+  o.innerHTML = `<div class="panel cn"><div class="cndau"><button class="btn" id="cnL" aria-label="Ngày trước" ${r.ngay <= r.dau ? 'disabled' : ''}>‹</button><div><h3>Chốt ngày ${esc(r.ngay.split('-').reverse().join('/'))}</h3>${c.ket}${cu ? ' <span class="mut">đang cập nhật…</span>' : ''}</div><button class="btn" id="cnT" aria-label="Ngày sau" ${c.chay ? 'disabled' : ''}>›</button></div>${r.so_phieu ? `<div class="cnl">${c.tien}${c.hang}${c.doi}${c.du}</div>` : ''}${r.sua ? '<button class="btn nho" id="slNK" style="margin-top:10px">Nhật ký sửa</button>' : ''}<div id="cnTien" class="cntien"></div></div>`; ntOTien($('#cnTien'), r.ngay);
   const di = (n) => { const ng = cong(n); o.firstElementChild.style.opacity = '.45'; taiChotNgay(o, ng); };
   $('#cnL').onclick = () => di(-1); $('#cnT').onclick = () => di(1);
   if ($('#slNK')) $('#slNK').onclick = slNhatKy; slGan(o, r, dongHop, dongHop);
@@ -2392,6 +2394,113 @@ function veKhoLech(body) {
   body.querySelectorAll('[data-kx]').forEach((b) => (b.onclick = async () => { const x = tim(b); if (!confirm(`Đóng dòng này là "${b.dataset.kx}"? Sheet LoiDoiChieu cũng đổi theo.`)) return;
     b.disabled = true; if (await ghi(x, 'dong', b.dataset.kx)) { x.tt = b.dataset.kx; x.dong_nguoi = S.toi.ten_goi; r.mo = r.mo.filter((y) => y !== x); r.dong.unshift(x); bao('Đã đóng dòng'); if ($('#body') === body) ve(); } else b.disabled = false; }));
 }
+/* ---------- NỘP TIỀN CUỐI NGÀY (V-261223-19): người giao khai, thủ quỹ nhận. Chưa mở cho nhân viên: máy chủ chỉ trả cho Giám đốc ---------- */
+const NT_S = { ngay: '', nv: '', r: null, f: null };
+const ntSo = (s) => Number(String(s == null ? '' : s).replace(/\D/g, '')) || 0;
+const ntTT = (k) => ({ khong: ['s4', 'Không có tiền'], chua: k.tre ? ['s3', 'Quá hạn, chưa nộp'] : ['s4', 'Chưa nộp'], cho: ['s2', 'Chờ nhận'], khop: ['s1', 'Khớp'], lech: ['s3', `${k.lech < 0 ? 'Thiếu' : 'Thừa'} ${soVN(Math.abs(k.lech))}`] }[k.tt]);
+const ntNhan = (k) => { const t = ntTT(k); return `<span class="st ${t[0]}">${t[1]}</span>`; };
+const NT_K = { tm: 'Tiền mặt', ck: 'Khách chuyển khoản', chua: 'Thật ra chưa thu' };
+async function manNopTien(body, giu) {
+  if (!NT_S.ngay) { const d = new Date(Date.now() + 7 * 3600e3); if (d.getUTCHours() < 15) d.setUTCDate(d.getUTCDate() - (d.getUTCDay() === 1 ? 2 : 1)); NT_S.ngay = d.toISOString().slice(0, 10); }
+  const ngay = NT_S.ngay; if (!giu) body.innerHTML = '<h2 class="t">Nộp tiền</h2><div class="panel"><div class="tai">Đang cộng đơn trả ngay…</div></div>';
+  const r = await api('nt_xem', { ngay }); if ($('#body') !== body || NT_S.ngay !== ngay) return;
+  if (!r.ok) { body.innerHTML = `<h2 class="t">Nộp tiền</h2><div class="panel"><p class="bad">${esc(r.loi)}</p><button class="btn" id="ntlai">Thử lại</button></div>`; $('#ntlai').onclick = () => manNopTien(body); return; }
+  NT_S.r = r; NT_S.f = null; if (!r.het) NT_S.nv = r.ds[0].id; veNopTien(body);
+}
+function ntDau(r) { return `<h2 class="t">Nộp tiền</h2>${r.mo ? '' : '<div class="panel ntthu">Đang chạy thử, chỉ tài khoản của anh thấy mục này. Nhân viên chưa thấy.</div>'}<div class="klloc"><input class="o" type="date" id="ntd" aria-label="Ngày giao" value="${r.ngay}" min="${r.dau}" max="${r.nay}">`; }
+function veNopTien(body) {
+  const r = NT_S.r, k = NT_S.nv ? r.ds.find((x) => x.id === NT_S.nv) : null; if (NT_S.nv && !k) NT_S.nv = '';
+  if (k) return veNopMot(body, k);
+  const ds = r.ds, T = ds.reduce((a, x) => a + x.phai, 0), xong = ds.filter((x) => x.tt === 'khop').length, co = ds.filter((x) => x.tt !== 'khong').length;
+  body.innerHTML = `${ntDau(r)}</div>
+    <div class="panel"><div class="mut">Phải nộp ngày giao ${ddmmJ(r.ngay)}</div><div class="sllto">${soVN(T)} đ</div><div class="mut">${co ? `${xong}/${co} người đã khớp tiền` : 'Ngày này không có đơn trả ngay.'}</div></div>
+    ${ds.length ? `<div class="panel ntds">${ds.map((x) => `<button class="ntn" data-nv="${esc(x.id)}"><span><b>${esc(x.ten)}</b><span class="mut">${x.hd.length} đơn trả ngay${x.dl.length ? ` · ${x.dl.length} đơn lẻ` : ''}${x.doi.length ? ' · đơn sửa sau khi nộp' : ''}${x.phan.length ? ` · ${x.phan.length} phiếu thu một phần` : ''}</span></span><span class="ntp"><b>${soVN(x.phai)}</b>${ntNhan(x)}</span></button>`).join('')}</div>` : ''}
+    <p class="mut">Hạn nộp trước ${esc(r.han)} sáng hôm sau, vẫn tính cho ngày giao. Chuyển khoản là số người giao khai, chưa khớp sao kê.</p>`;
+  $('#ntd').onchange = (e) => { if (!e.target.value) return; NT_S.ngay = e.target.value; manNopTien(body); };
+  body.querySelectorAll('[data-nv]').forEach((b) => (b.onclick = () => { NT_S.nv = b.dataset.nv; NT_S.f = null; veNopTien(body); window.scrollTo(0, 0); }));
+}
+function ntForm(k) { // số đang nhập; mở lại lượt đã nộp thì lấy số cũ
+  const b = k.ban, f = { msk: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), kieu: {}, no: [], ck: 0, tm: null, ly: '', anh: [], coAnh: b ? b.anh : 0 };
+  if (b) { b.ct.forEach((x) => { if (x.l === 'hd') f.kieu[x.id] = x.kieu; if (x.l === 'no') f.no.push({ ch: x.ch, tien: x.tien, kieu: x.kieu }); }); f.ck = b.ck; f.tm = b.tm; f.ly = b.ly || ''; }
+  return f;
+}
+function ntCong(k, f) {
+  const t = { tm: 0, ck: 0, chua: 0 }; k.hd.forEach((x) => (t[f.kieu[x.id] || 'tm'] += x.tien)); k.dl.forEach((x) => (t[x.kieu] += x.tien)); f.no.forEach((x) => (t[x.kieu] += x.tien || 0));
+  const tm = f.tm === null ? Math.max(0, t.tm - f.ck) : f.tm; return { ...t, phai: t.tm + t.ck + t.chua, nop: tm, chenh: tm + f.ck - t.tm };
+}
+function veNopMot(body, k) {
+  const r = NT_S.r, b = k.ban, khoa = S.toi.xem_thay, sua = !khoa && k.nop && (!b || (NT_S.f && b.tt !== 'da_nhan')) && (k.hd.length || k.dl.length || NT_S.f);
+  if (sua && !NT_S.f) NT_S.f = ntForm(k); const f = NT_S.f;
+  const dong = (x, phai) => `<div class="nti"><span><b>${esc(x.ch)}</b>${sllAnh(x.anh)}${phai}</span><b>${soVN(x.tien)}</b></div>`, dl = k.dl.map((x) => dong(x, `<span class="mut">${x.kieu === 'ck' ? 'Khách chuyển khoản' : 'Tiền mặt'}</span>`)).join('');
+  let trong;
+  if (sua) trong = `<div class="panel">${k.hd.map((x) => dong(x, `<select class="o ntk" data-k="${esc(x.id)}" aria-label="Cách thu ${esc(x.ch)}">${Object.keys(NT_K).map((y) => `<option value="${y}" ${(f.kieu[x.id] || 'tm') === y ? 'selected' : ''}>${NT_K[y]}</option>`).join('')}</select>`)).join('')}${dl}
+      ${f.no.map((x, i) => `<div class="ntno"><label for="nc${i}">Nợ cũ của cửa hàng *</label><input class="o" id="nc${i}" data-no="${i}" data-c="ch" maxlength="80" value="${esc(x.ch)}"><div class="ntho"><input class="o" inputmode="numeric" data-no="${i}" data-c="tien" aria-label="Số tiền nợ cũ" placeholder="Số tiền *" value="${x.tien ? soVN(x.tien) : ''}"><select class="o" data-no="${i}" data-c="kieu" aria-label="Cách thu nợ cũ"><option value="tm">Tiền mặt</option><option value="ck" ${x.kieu === 'ck' ? 'selected' : ''}>Khách chuyển khoản</option></select><button class="btn nho" data-bo="${i}" aria-label="Bỏ dòng nợ cũ">✕</button></div></div>`).join('')}
+      <button class="btn nho" id="ntthem">+ Thu nợ cũ</button></div>
+    <div class="panel"><label for="ntck">Mình chuyển khoản vào công ty (đ)</label><input class="o" id="ntck" inputmode="numeric" value="${f.ck ? soVN(f.ck) : ''}" placeholder="0">
+      <label for="nttm">Nộp tiền mặt (đ)</label><input class="o" id="nttm" inputmode="numeric" value="${soVN(ntCong(k, f).nop)}">
+      <label>Ảnh chuyển khoản</label><div class="ntho"><button class="btn nho" id="ntanh">Chọn ảnh</button><span class="mut" id="ntsa"></span></div><input type="file" id="ntf" accept="image/*" multiple hidden>
+      <div id="ntke" class="ntke"></div><div id="ntly" hidden><label for="ntl">Lý do chênh *</label><textarea class="o" id="ntl" rows="2" maxlength="300">${esc(f.ly)}</textarea></div>
+      <div class="loi" id="ntloi"></div><button class="btn p" id="ntgui" style="width:100%;margin-top:10px">${b ? 'Nộp lại' : 'Nộp tiền'}</button></div>`;
+  else trong = `${b ? `<div class="panel">${b.ct.map((x) => dong({ ...x, ch: (x.l === 'no' ? 'Nợ cũ · ' : '') + x.ch }, `<span class="mut">${NT_K[x.kieu]}</span>`)).join('')}</div>
+    <div class="panel"><div class="nti"><span>Nộp tiền mặt</span><b>${soVN(b.tm)}</b></div><div class="nti"><span>Người giao chuyển khoản</span><b>${soVN(b.ck)}</b></div><div class="nti"><span>Khách chuyển khoản công ty</span><b>${soVN(b.kh)}</b></div>
+      ${b.chua ? `<div class="nti"><span class="bad">Khai thật ra chưa thu</span><b>${soVN(b.chua)}</b></div>` : ''}${b.ly ? `<p>Lý do: ${esc(b.ly)}</p>` : ''}<div class="mut">${esc(b.boi)} nộp ${esc(String(b.luc).replace('T', ' ').slice(0, 16))}${b.anh ? ` · <button class="ttten" id="ntxa">Xem ${b.anh} ảnh</button>` : ''}</div>
+      ${b.tt === 'da_nhan' ? `<div class="ntke"><b>Đã nhận</b> tiền mặt ${soVN(b.ntm)} · chuyển khoản ${soVN(b.nck)}${b.nly ? `<br>Lý do: ${esc(b.nly)}` : ''}<br><span class="mut">${esc(b.nboi)} nhận ${esc(String(b.nluc).replace('T', ' ').slice(0, 16))}</span></div>` : ''}
+      ${khoa ? '' : `<div class="ntnut">${k.nhan ? (b.tt === 'da_nhan' ? '<button class="btn nho" data-v="nhan">Sửa số đã nhận</button>' : '<button class="btn p" data-v="dung">Nhận đúng</button><button class="btn" data-v="nhan">Nhận khác số</button>') : ''}${k.nop && b.tt !== 'da_nhan' ? '<button class="btn" data-v="lai">Nộp lại</button>' : ''}${S.toi.vai === 'chu' ? '<button class="btn" data-v="huy">Hủy lượt nộp</button>' : ''}</div>`}</div>
+    ${b.nk.length > 1 ? `<details class="panel"><summary><b>Nhật ký</b></summary>${b.nk.slice().reverse().map((x) => `<div class="nti"><span>${esc(x.ai)} ${esc(x.viec)}<span class="mut">${esc(String(x.luc).replace('T', ' ').slice(0, 16))}${x.ly ? ' · ' + esc(x.ly) : ''}</span></span><span>${x.tm == null ? '' : soVN(x.tm + x.ck)}</span></div>`).join('')}</details>` : ''}`
+    : `<div class="panel">${k.hd.map((x) => dong(x, '')).join('') + dl || '<div class="mut">Không có đơn trả ngay trong ngày này.</div>'}</div>${k.nop && !khoa ? '<button class="btn" id="ntmo">Nộp nợ cũ thu được</button>' : ''}`}`;
+  body.innerHTML = `${ntDau(r)}${r.het ? '<button class="btn" id="ntve">Mọi người</button>' : ''}</div>
+    <div class="panel"><div class="nti"><span><b>${esc(k.ten)}</b><span class="mut">Phải nộp ngày ${ddmmJ(r.ngay)}</span></span>${ntNhan(k)}</div><div class="sllto" id="ntphai">${soVN(sua ? ntCong(k, f).phai : k.phai)} đ</div>
+      ${k.doi.length ? `<div class="ttph"><b>Đơn sửa sau khi nộp</b>${k.doi.map((x) => `<br>${esc(x.ch)}: ${soVN(x.cu)} → ${soVN(x.moi)}`).join('')}</div>` : ''}${k.phan.length ? `<p class="mut">Phiếu thu một phần chưa cộng ở đây: ${k.phan.map((x) => esc(x.ch)).join(', ')}. Bấm "+ Thu nợ cũ" để ghi số đã thu.</p>` : ''}</div>${trong}`;
+  $('#ntd').onchange = (e) => { if (!e.target.value) return; NT_S.ngay = e.target.value; manNopTien(body); };
+  if ($('#ntve')) $('#ntve').onclick = () => { NT_S.nv = ''; NT_S.f = null; veNopTien(body); };
+  if ($('#ntmo')) $('#ntmo').onclick = () => { NT_S.f = ntForm(k); NT_S.f.no.push({ ch: '', tien: 0, kieu: 'tm' }); veNopMot(body, k); };
+  if ($('#ntxa')) $('#ntxa').onclick = () => ntXemAnh(r.ngay, k.id);
+  body.querySelectorAll('[data-v]').forEach((x) => (x.onclick = () => { if (x.dataset.v === 'lai') { NT_S.f = ntForm(k); return veNopMot(body, k); } ntHopNhan(body, k, x.dataset.v); }));
+  if (!sua) return;
+  const tinh = () => { const c = ntCong(k, f), e = $('#ntke'); $('#ntphai').textContent = soVN(c.phai) + ' đ'; if (f.tm === null) $('#nttm').value = soVN(c.nop);
+    e.innerHTML = `Phải đưa công ty: <b>${soVN(c.tm)}</b>${c.ck ? ` · khách đã chuyển ${soVN(c.ck)}` : ''}${c.chua ? ` · chưa thu ${soVN(c.chua)}` : ''}<br>${c.chenh ? `<span class="bad">Đang ${c.chenh < 0 ? 'thiếu' : 'thừa'} ${soVN(Math.abs(c.chenh))} đ</span>` : '<span class="ttc">Đủ tiền</span>'}`; $('#ntly').hidden = !c.chenh;
+    $('#ntsa').textContent = f.anh.length ? `${f.anh.length} ảnh` : f.coAnh ? `đang có ${f.coAnh} ảnh` : f.ck ? 'bắt buộc khi có chuyển khoản' : 'không bắt buộc'; };
+  const tien = (o, fn) => { o.oninput = () => { fn(ntSo(o.value), o.value.trim()); tinh(); }; o.onblur = () => { if (o.value.trim()) o.value = soVN(ntSo(o.value)); }; };
+  body.querySelectorAll('.ntk').forEach((o) => (o.onchange = () => { f.kieu[o.dataset.k] = o.value; tinh(); }));
+  body.querySelectorAll('[data-no]').forEach((o) => { const x = f.no[o.dataset.no], c = o.dataset.c; if (c === 'tien') tien(o, (n) => (x.tien = n)); else o.oninput = () => { x[c] = o.value; tinh(); }; });
+  body.querySelectorAll('[data-bo]').forEach((o) => (o.onclick = () => { f.no.splice(o.dataset.bo, 1); if (!f.no.length && !k.hd.length && !k.dl.length) NT_S.f = null; veNopMot(body, k); }));
+  $('#ntthem').onclick = () => { f.no.push({ ch: '', tien: 0, kieu: 'tm' }); veNopMot(body, k); $(`#nc${f.no.length - 1}`).focus(); };
+  tien($('#ntck'), (n) => (f.ck = n)); tien($('#nttm'), (n, s) => (f.tm = s ? n : null)); $('#ntl').oninput = () => (f.ly = $('#ntl').value);
+  $('#ntanh').onclick = () => $('#ntf').click();
+  $('#ntf').onchange = async (e) => { const fs = [...e.target.files].slice(0, 3); $('#ntsa').textContent = 'Đang đọc ảnh…'; const a = []; for (const x of fs) { const d = await nhoAnh(x, 480); if (d && d.length <= 48000) a.push(d); } f.anh = a; if (!$('#ntsa') || NT_S.f !== f) return; tinh(); if (a.length < fs.length) $('#ntloi').textContent = 'Có ảnh không đọc được, chọn ảnh khác.'; };
+  $('#ntgui').onclick = async () => { const L = (s) => ($('#ntloi').textContent = s), c = ntCong(k, f), nut = $('#ntgui');
+    if (f.no.some((x) => !x.ch.trim() || !x.tien)) return L('Nợ cũ: ghi cửa hàng và số tiền.'); if (c.chenh && f.ly.trim().length < 5) return L('Ghi lý do chênh (từ 5 chữ).'); if (f.ck && !f.anh.length && !f.coAnh) return L('Thêm ảnh chuyển khoản.');
+    nut.disabled = true; L('Đang ghi…'); const g = await api('nt_nop', { ngay: r.ngay, nv_id: k.id, ma_su_kien: f.msk, phai_don: k.hd.concat(k.dl).reduce((a, x) => a + x.tien, 0), kieu: f.kieu, no: f.no, tm: c.nop, ck: f.ck, ly_do: c.chenh ? f.ly.trim() : '', anh: f.anh });
+    if (!nut.isConnected) { if (!g.ok) bao(g.loi); return; } if (!g.ok) { nut.disabled = false; return L(g.loi); }
+    bao('Đã nộp, chờ nhận'); NT_S.f = null; manNopTien(body, true); };
+  tinh();
+}
+async function ntXemAnh(ngay, id) {
+  hop('<div class="tai">Đang tải ảnh…</div>'); const h = $('#hop').firstElementChild, a = await api('nt_anh', { ngay, nv_id: id }); if (!h.isConnected) return;
+  hop(`<h3>Ảnh chuyển khoản</h3>${a.ok ? a.anh.filter((x) => /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x)).map((x) => `<img src="${x}" alt="Ảnh chuyển khoản" style="width:100%;border-radius:8px;margin-top:8px">`).join('') || '<p class="mut">Không có ảnh.</p>' : `<p class="bad">${esc(a.loi)}</p>`}<div class="hang"><button class="btn" onclick="dongHop()">Đóng</button></div>`);
+}
+function ntHopNhan(body, k, viec) {
+  const r = NT_S.r, b = k.ban, ck = b.ck + b.kh, huy = viec === 'huy', dung = viec === 'dung', sua = b.tt === 'da_nhan';
+  hop(`<h3>${huy ? 'Hủy lượt nộp' : dung ? 'Nhận đúng số' : sua ? 'Sửa số đã nhận' : 'Nhận khác số'}</h3><p>${esc(k.ten)} · ngày ${ddmmJ(r.ngay)}</p>
+    ${huy ? '<p class="mut">Dùng khi nhập thử hoặc nhầm. Người giao phải nộp lại từ đầu, nhật ký vẫn giữ.</p>' : dung ? `<div class="nti"><span>Tiền mặt đã đếm</span><b>${soVN(b.tm)}</b></div><div class="nti"><span>Chuyển khoản đã khai</span><b>${soVN(ck)}</b></div>` : `<label for="ntn1">Tiền mặt thực nhận (đ) *</label><input class="o" id="ntn1" inputmode="numeric" value="${soVN(sua ? b.ntm : b.tm)}"><label for="ntn2">Chuyển khoản (đ) *</label><input class="o" id="ntn2" inputmode="numeric" value="${soVN(sua ? b.nck : ck)}">`}
+    ${dung ? '' : '<label for="ntn3">Lý do *</label><textarea class="o" id="ntn3" rows="2" maxlength="300"></textarea>'}<div class="loi" id="hl"></div><div class="hang"><button class="btn" onclick="dongHop()">Đóng</button><button class="btn p" id="hok">${huy ? 'Hủy lượt này' : 'Xác nhận'}</button></div>`);
+  $('#hok').onclick = async (e) => { const nut = e.target, L = (s) => ($('#hl').textContent = s), ly = dung ? '' : $('#ntn3').value.trim(); if (!dung && ly.length < 5) return L('Ghi lý do (từ 5 chữ).');
+    if (!dung && !huy && (!$('#ntn1').value.trim() || !$('#ntn2').value.trim())) return L('Nhập đủ hai số, không có thì ghi 0.');
+    nut.disabled = true; L('Đang ghi…'); const g = await (huy ? api('nt_huy', { ngay: r.ngay, nv_id: k.id, ly_do: ly }) : api('nt_nhan', { ngay: r.ngay, nv_id: k.id, nop_luc: b.luc, nhan_luc: b.nluc, tm: dung ? b.tm : ntSo($('#ntn1').value), ck: dung ? ck : ntSo($('#ntn2').value), ly_do: ly }));
+    if (!nut.isConnected) { if (!g.ok) bao(g.loi); return; } if (!g.ok) { nut.disabled = false; return L(g.loi); }
+    dongHop(); bao(huy ? 'Đã hủy lượt nộp' : 'Đã nhận'); NT_S.f = null; if ($('#body') === body) manNopTien(body, true); };
+}
+/** Ô Tiền trong Chốt ngày: tải riêng để không làm chậm các ô khác. */
+const NT_O = {};
+async function ntOTien(o, ngay) {
+  if (!o || !S.toi.nop_tien || S.toi.nop_tien !== 'het') return; const c = NT_O[ngay];
+  if (!c || Date.now() - c.t > 30000) NT_O[ngay] = { t: Date.now(), p: api('nt_xem', { ngay }) }; o.innerHTML = '<div class="mut">Tiền: đang cộng…</div>';
+  const r = await NT_O[ngay].p; if (!r.ok) delete NT_O[ngay]; if (!o.isConnected) return; if (!r.ok) { o.innerHTML = `<div class="mut">Tiền: ${esc(r.loi)}</div>`; return; }
+  const ds = r.ds.filter((x) => x.tt !== 'khong'), du = ds.every((x) => x.tt === 'khop');
+  o.innerHTML = `<div class="nti"><b>Tiền nộp về</b>${ds.length ? `<span class="st ${du ? 's1' : 's2'}">${du ? 'Khớp hết' : `${ds.filter((x) => x.tt === 'khop').length}/${ds.length} khớp`}</span>` : '<span class="mut">không có đơn trả ngay</span>'}</div>${ds.map((x) => `<button class="ntn" data-nv="${esc(x.id)}"><span>${esc(x.ten)}</span><span class="ntp"><b>${soVN(x.phai)}</b>${ntNhan(x)}</span></button>`).join('')}${r.mo ? '' : '<div class="mut">Đang chạy thử, chỉ anh thấy, chưa tính vào kết luận trọn vẹn.</div>'}`;
+  o.querySelectorAll('[data-nv]').forEach((b) => (b.onclick = () => { NT_S.ngay = ngay; NT_S.nv = b.dataset.nv; diMan('nop_tien'); }));
+}
+
 /* ---------- THƯỞNG / TRỪ THƯỞNG (V-261223-16): app tự tìm lỗi còn tồn tại, nhân viên phản hồi, quản lý khối duyệt. Trước ngày áp dụng chỉ nhắc ---------- */
 const TT_S = { thang: '', nv: '', loc: 'cho', r: null };
 const ttTien = (t) => `${t > 0 ? '+' : t < 0 ? '−' : ''}${soVN(Math.abs(t))} đ`;
