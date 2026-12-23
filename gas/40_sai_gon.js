@@ -1,6 +1,7 @@
 /**
  * CHI NHÁNH SÀI GÒN (V-261223-27, anh OK code 23/12/2026). Sổ riêng NT9, không đụng vận đơn / kho / doanh số Hà Nội, không ghi MISA.
  * Chuyến gửi từ Thanh Hóa → nhận (đếm, ảnh) → kho → phiếu bán (giao, đổi, tặng, thu hồi) → thu tiền → nộp công ty → nhận.
+ *  - Sài Gòn được tự nhập hàng trước (sg_nhap), kho Thanh Hóa ghi số gửi sau (sg_doi); tồn luôn theo số Sài Gòn đếm. Chờ đối chiếu = đã nhận mà gui_id trống.
  *  - Mỗi chứng từ 1 dòng, không xóa dòng: hủy = trang_thai 'huy', sửa có lý do, người và số cũ nằm ở nhat_ky.
  *  - Tồn kho, đang giữ, còn nợ, doanh số KHÔNG lưu: tính lại từ chứng từ mỗi lần mở.
  *  - Kho trừ lô cũ trước. Kiểm kho = đặt lại số thật; phiếu ghi bù cho ngày trước lần kiểm thì xếp trước lần kiểm (số đếm đã gồm).
@@ -13,7 +14,7 @@ var SG = { PB: 'sai-gon', HSD: 15, LUI: 31, TT: ['Giao', 'Đổi', 'Tặng', 'Th
   COT: {
     cua_hang: ['ma', 'ten', 'dia_chi', 'tra', 'giam_pt', 'gia', 'trang_thai', 'nhat_ky'],
     cai_dat: ['ma', 'gia_tri', 'nhat_ky'],
-    chuyen: ['ma', 'ngay', 'tom_tat', 'chi_tiet', 'ghi_chu', 'trang_thai', 'gui_id', 'nguoi_gui', 'gui_luc', 'ngay_nhan', 'nguoi_nhan', 'nhan_luc', 'ly_do', 'anh', 'ma_su_kien', 'nhat_ky'],
+    chuyen: ['ma', 'ngay', 'tom_tat', 'chi_tiet', 'ghi_chu', 'trang_thai', 'gui_id', 'nguoi_gui', 'gui_luc', 'ngay_nhan', 'nguoi_nhan', 'nhan_luc', 'ly_do', 'anh', 'ma_su_kien', 'nhat_ky', 'nhan_id'],
     phieu: ['ma', 'ngay', 'ma_ch', 'cua_hang', 'tom_tat', 'chi_tiet', 'tien_hang', 'giam_pt', 'giam', 'vat_pt', 'vat', 'tong', 'tra', 'ghi_chu', 'anh', 'khong_anh', 'nv_id', 'nguoi', 'luc', 'trang_thai', 'ma_su_kien', 'nhat_ky'],
     thu: ['ma', 'ngay', 'cach', 'tien', 'chi_tiet', 'cua_hang', 'nv_id', 'nguoi', 'luc', 'trang_thai', 'ma_su_kien', 'nhat_ky'],
     nop: ['ma', 'ngay', 'cach', 'tien', 'anh', 'ghi_chu', 'nv_id', 'nguoi', 'luc', 'trang_thai', 'nhan_tien', 'nhan_ly_do', 'nhan_boi', 'nhan_luc', 'ma_su_kien', 'nhat_ky'],
@@ -31,7 +32,7 @@ function sgQ_(nv) {
 }
 function sgCan_(nv, k) { var q = sgQ_(nv); if (!q || !q[k]) throw slLoi_('Không có quyền.'); return q; }
 function sgDinhTuyen_(nv, p) {
-  var f = { sg_xem: sgXem_, sg_tep: sgTep_, sg_gui: sgGui_, sg_gui_huy: sgGuiHuy_, sg_nhan: sgNhan_, sg_ban: sgBan_, sg_ban_huy: sgBanHuy_, sg_ban_anh: sgBanAnh_, sg_thu: sgThu_, sg_thu_huy: sgThuHuy_,
+  var f = { sg_xem: sgXem_, sg_tep: sgTep_, sg_gui: sgGui_, sg_gui_huy: sgGuiHuy_, sg_nhan: sgNhan_, sg_nhap: sgTuNhap_, sg_doi: sgDoiChieu_, sg_ban: sgBan_, sg_ban_huy: sgBanHuy_, sg_ban_anh: sgBanAnh_, sg_thu: sgThu_, sg_thu_huy: sgThuHuy_,
     sg_nop: sgNop_, sg_nop_nhan: sgNopNhan_, sg_nop_huy: sgNopHuy_, sg_kiem: sgKiem_, sg_ch: sgCuaHang_, sg_cai: sgCaiDat_ }[p.loai];
   if (!f) return { ok: false, loi: 'Lệnh không hỗ trợ.' };
   if (!sgQ_(nv)) return { ok: false, loi: 'Không có quyền xem Sài Gòn.' };
@@ -51,7 +52,7 @@ function sgK_(ngay, luc, kiem) { if (ngay === luc.slice(0, 10)) return luc; var 
 /** Mọi việc làm đổi kho, cũ → mới: { k, ngay, l: nhap|Giao|Đổi|Tặng|Thu hồi|huy|dem, sp, sl, nsx } */
 function sgSuKien_(D) {
   var ds = [], ok = function (r) { return r.trang_thai !== 'huy'; }, kiem = D.kiem.filter(ok).filter(function (r) { return r.loai === 'dem'; }).map(function (r) { return { ngay: r.ngay, luc: r.luc }; }).sort(function (a, b) { return a.luc < b.luc ? -1 : 1; });
-  D.chuyen.forEach(function (r) { if (r.trang_thai === 'nhan') sgJ_(r.chi_tiet, []).forEach(function (x) { ds.push({ k: r.nhan_luc, ngay: r.ngay_nhan, l: 'nhap', sp: x.sp, sl: x.nhan - x.hong, nsx: x.nsx }); }); });
+  D.chuyen.forEach(function (r) { if (r.trang_thai === 'nhan') sgJ_(r.chi_tiet, []).forEach(function (x) { ds.push({ k: sgK_(r.ngay_nhan, r.nhan_luc, kiem), ngay: r.ngay_nhan, l: 'nhap', sp: x.sp, sl: x.nhan - x.hong, nsx: x.nsx }); }); });
   D.phieu.filter(ok).forEach(function (r) { var k = sgK_(r.ngay, r.luc, kiem); sgJ_(r.chi_tiet, []).forEach(function (x) { if (x.tt !== 'Thu hồi') ds.push({ k: k, ngay: r.ngay, l: x.tt, sp: x.sp, sl: x.sl }); else if (x.nk) ds.push({ k: k, ngay: r.ngay, l: 'Thu hồi', sp: x.sp, sl: x.sl, nsx: '' }); }); });
   D.kiem.filter(ok).forEach(function (r) { sgJ_(r.chi_tiet, []).forEach(function (x) { ds.push({ k: r.luc, ngay: r.ngay, l: r.loai, sp: x.sp, sl: r.loai === 'dem' ? x.dem : x.sl }); }); });
   return ds.map(function (e, i) { e.i = i; return e; }).sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : (a.l === 'dem') - (b.l === 'dem') || a.i - b.i; });
@@ -85,7 +86,7 @@ function sgXem_(nv, p) {
   var q = sgQ_(nv), D = sgDoc_(), nay = homNay_(), thang = /^\d{4}-\d{2}$/.test(p.thang || '') ? p.thang : nay.slice(0, 7), C = sgCai_(D), nk = function (r) { return sgJ_(r.nhat_ky, []); };
   var trong = function (d) { return String(d).slice(0, 7) === thang; }, cu = function (a, b) { return a.luc < b.luc ? 1 : -1; };
   var kq = { ok: true, q: q, toi: nv.id, nay: nay, thang: thang, hsd: C.hsd, sp: dsSanPham_(), lui: ngayCong_(nay, -SG.LUI) };
-  kq.chuyen = D.chuyen.filter(function (r) { return r.trang_thai === 'gui' || trong(r.ngay) || trong(r.ngay_nhan); }).map(function (r) { return { ma: r.ma, ngay: r.ngay, ct: sgJ_(r.chi_tiet, []), gc: r.ghi_chu, tt: r.trang_thai, gui: r.nguoi_gui, luc: r.gui_luc, cua_toi: r.gui_id === nv.id, nn: r.ngay_nhan, nhan: r.nguoi_nhan, nl: r.nhan_luc, ly: r.ly_do, anh: sgAnh_(r.anh), nk: nk(r) }; }).sort(cu);
+  kq.chuyen = D.chuyen.filter(function (r) { return r.trang_thai === 'gui' || sgCho_(r) || trong(r.ngay) || trong(r.ngay_nhan); }).map(function (r) { var kin = sgCho_(r) && !q.xem; return { ma: r.ma, ngay: r.ngay, cho: sgCho_(r), ct: sgJ_(r.chi_tiet, []).map(function (x) { return kin ? { sp: x.sp, nsx: x.nsx } : x; }), gc: r.ghi_chu, tt: r.trang_thai, gui: r.nguoi_gui, luc: r.gui_luc, cua_toi: r.gui_id === nv.id, toi_nhan: r.nhan_id === nv.id, nn: r.ngay_nhan, nhan: r.nguoi_nhan, nl: r.nhan_luc, ly: kin ? '' : r.ly_do, anh: sgAnh_(r.anh), nk: kin ? [] : nk(r) }; }).sort(function (a, b) { var x = a.luc || a.nl, y = b.luc || b.nl; return x < y ? 1 : -1; });
   if (!q.xem) return kq;
   var T = sgTien_(D);
   kq.gia = C.gia; kq.giam = C.giam;
@@ -114,6 +115,7 @@ function sgTab_(tab) { var cot = SG.COT[tab], sh = tabMoi_('NT9', tab); if (sh.g
 function sgLuu_(nv, tab, r, nk) {
   var cot = SG.COT[tab], sh = sgTab_(tab), v = sh.getDataRange().getValues(), h = v.length + 1, ds = sgJ_(r.nhat_ky, []);
   for (var i = v.length - 1; i > 0; i--) if (String(v[i][0]) === r.ma) { h = i + 1; break; }
+  if (v[0].length < cot.length) sh.getRange(1, 1, 1, cot.length).setValues([cot]); // tab cũ thiếu cột mới thêm
   ds.push(Object.assign({ luc: bayGio_(), ai: vcTen_(nv) }, nk)); r.nhat_ky = JSON.stringify(ds.slice(-30)); if (h > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 200);
   sh.getRange(h, 1, 1, cot.length).setNumberFormat('@').setValues([cot.map(function (c) { return r[c] == null ? '' : String(r[c]); })]); SpreadsheetApp.flush(); demMoi_('NT9');
   nhatKy_(nv.id, 'sg_' + nk.viec, 'NT9.' + tab, r.ma, nk.cu || null, r.tom_tat || r.tien || null);
@@ -140,7 +142,20 @@ function sgLuuAnh_(nv, ds, ten) {
 function sgBao_(nv, loc, td, nd, lien) { try { var ds = docBang_('NT1', 'nhan_vien').filter(function (n) { return n.id !== nv.id && n.trang_thai !== 'nghi' && loc(n, sgQ_(n)); }); if (ds.length) tbThem_(vcTen_(nv), td, nd, 'nv', ds.map(function (n) { return n.id; }), ds.map(vcTen_).join(', '), lien); } catch (e) {} }
 function sgTon_(D) { var o = {}; sgKho_(D, '9999').forEach(function (x) { o[x.sp] = x.ton; }); return o; }
 
-/** Thanh Hóa ghi chuyến gửi. p: ngay, ct [{sp, nsx, gui}], ghi_chu */
+/** Sài Gòn đã tự nhập, Thanh Hóa chưa ghi số gửi. */
+function sgCho_(r) { return r.trang_thai === 'nhan' && !r.gui_id; }
+/** Lệch gửi / nhận tính theo sản phẩm (hai bên có thể ghi khác ngày sản xuất). */
+function sgLech_(ct) {
+  var o = {}; ct.forEach(function (x) { var y = o[x.sp] || (o[x.sp] = { d: 0, h: 0 }); y.d += x.nhan - x.gui; y.h += x.hong; }); var kq = [];
+  Object.keys(o).forEach(function (sp) { var y = o[sp]; if (y.d) kq.push(sp + (y.d < 0 ? ' thiếu ' : ' thừa ') + Math.abs(y.d)); if (y.h) kq.push(sp + ' hỏng ' + y.h); }); return kq;
+}
+/** Chặn 1 chuyến vào sổ 2 lần: có chuyến có thể trùng mà người ghi chưa xác nhận là chuyến khác (p.khac) thì hỏi lại. */
+function sgHoiTrung_(ds, p, chu) {
+  var khac = Array.isArray(p.khac) ? p.khac : [], ma = ds.map(function (r) { return r.ma; }).filter(function (m) { return khac.indexOf(m) < 0; });
+  return ma.length ? { ok: false, trung: ma, loi: chu.replace('#', ma.join(', ')) + ' Nếu đây là chuyến khác thì bấm lưu lần nữa.' } : null;
+}
+
+/** Thanh Hóa ghi chuyến gửi. p: ngay, ct [{sp, nsx, gui}], ghi_chu, khac [mã đã xác nhận là chuyến khác] */
 function sgGui_(nv, p) {
   sgCan_(nv, 'gui');
   var kq = sgGhi_(nv, p, 'chuyen', function (D, msk) {
@@ -149,6 +164,7 @@ function sgGui_(nv, p) {
       if (co[sp + nsx]) throw slLoi_(sp + ' ngày sản xuất ' + nhanNgay_(nsx) + ' bị nhập 2 dòng.'); co[sp + nsx] = 1; return { sp: sp, nsx: nsx, gui: n };
     });
     if (!ct.length) throw slLoi_('Chọn sản phẩm gửi.');
+    var tr = sgHoiTrung_(D.chuyen.filter(function (r) { return sgCho_(r) && r.ngay_nhan >= ngay; }), p, 'Sài Gòn đã tự nhập #, đang chờ ghi số gửi.'); if (tr) return tr;
     var ma = sgMa_(D, 'chuyen', 'SG-'), tt = ct.map(function (x) { return x.sp + ' ' + x.gui; }).join(', ');
     sgLuu_(nv, 'chuyen', { ma: ma, ngay: ngay, tom_tat: 'Gửi: ' + tt, chi_tiet: JSON.stringify(ct), ghi_chu: ntChu_(p.ghi_chu, 300), trang_thai: 'gui', gui_id: nv.id, nguoi_gui: vcTen_(nv), gui_luc: bayGio_(), ma_su_kien: msk }, { viec: 'gửi' });
     return { ok: true, ma: ma, tt: tt };
@@ -157,8 +173,8 @@ function sgGui_(nv, p) {
   return kq;
 }
 function sgGuiHuy_(nv, p) {
-  var q = sgCan_(nv, 'gui');
-  return dlKhoa_(function () { var r = sgLay_(sgDoc_(true), 'chuyen', p.ma), ly = sgLy_(p); if (r.trang_thai !== 'gui') throw slLoi_('Chuyến đã nhận hoặc đã hủy.'); if (!q.ql && r.gui_id !== nv.id) throw slLoi_('Chỉ người ghi hoặc quản lý hủy được.'); r.trang_thai = 'huy'; sgLuu_(nv, 'chuyen', r, { viec: 'hủy', ly: ly }); return { ok: true }; });
+  var q = sgQ_(nv); if (!q.gui && !q.ban) throw slLoi_('Không có quyền.');
+  return dlKhoa_(function () { var r = sgLay_(sgDoc_(true), 'chuyen', p.ma), ly = sgLy_(p); if (sgCho_(r)) { if (!q.ql && !(q.ban && r.nhan_id === nv.id && String(r.nhan_luc).slice(0, 10) === homNay_())) throw slLoi_('Chỉ người nhập (trong ngày) hoặc quản lý hủy được.'); r.trang_thai = 'huy'; sgLuu_(nv, 'chuyen', r, { viec: 'hủy', ly: ly }); return { ok: true }; } if (!q.gui) throw slLoi_('Không có quyền.'); if (r.trang_thai !== 'gui') throw slLoi_('Chuyến đã nhận hoặc đã hủy.'); if (!q.ql && r.gui_id !== nv.id) throw slLoi_('Chỉ người ghi hoặc quản lý hủy được.'); r.trang_thai = 'huy'; sgLuu_(nv, 'chuyen', r, { viec: 'hủy', ly: ly }); return { ok: true }; });
 }
 /** Nhận chuyến. p: ma, ct [{nhan, hong}] đúng thứ tự, ly_do, anh [tệp], khong_anh. Đã nhận rồi: chỉ quản lý sửa, phải có lý do. */
 function sgNhan_(nv, p) {
@@ -171,11 +187,51 @@ function sgNhan_(nv, p) {
     if ((lech.length || sua) && ly.length < 5) throw slLoi_(sua ? 'Ghi lý do sửa (từ 5 chữ).' : lech.join(', ') + '. Ghi lý do (từ 5 chữ).');
     var ka = ntChu_(p.khong_anh, 200); if (!sua && !(p.anh || []).length && ka.length < 5) throw slLoi_('Chụp ảnh thùng hàng, hoặc ghi lý do không chụp được.');
     var anh = sgLuuAnh_(nv, p.anh, r.ma), luc = bayGio_();
-    if (anh.length) r.anh = anh.join(','); if (!sua) { r.trang_thai = 'nhan'; r.nhan_luc = luc; r.ngay_nhan = luc.slice(0, 10); r.nguoi_nhan = vcTen_(nv); }
-    r.ly_do = [ly, ka ? 'Không ảnh: ' + ka : ''].filter(String).join('. '); r.chi_tiet = JSON.stringify(ct); r.tom_tat = 'Nhận: ' + ct.map(function (x) { return x.sp + ' ' + (x.nhan - x.hong) + '/' + x.gui; }).join(', ');
+    if (anh.length) r.anh = anh.join(','); if (!sua) { r.trang_thai = 'nhan'; r.nhan_luc = luc; r.ngay_nhan = luc.slice(0, 10); r.nguoi_nhan = vcTen_(nv); r.nhan_id = nv.id; }
+    r.ly_do = [ly, ka ? 'Không ảnh: ' + ka : ''].filter(String).join('. '); r.chi_tiet = JSON.stringify(ct); r.tom_tat = 'Nhận: ' + ct.map(function (x) { return x.sp + ' ' + (x.nhan - x.hong) + (x.gui == null ? '' : '/' + x.gui); }).join(', ');
     sgLuu_(nv, 'chuyen', r, { viec: sua ? 'sửa số nhận' : 'nhận', ly: ly, cu: cu }); return { ok: true, ma: r.ma, lech: lech, gui: r.gui_id };
   });
   if (kq.ok && kq.lech && kq.lech.length) sgBao_(nv, function (n, q2) { return n.vai === 'chu' || (n.id === kq.gui && q2); }, 'Chuyến ' + kq.ma + ' lệch', kq.lech.join(', '), 'sg_nhap');
+  return kq;
+}
+
+/** Sài Gòn tự nhập hàng, vào kho ngay, chờ Thanh Hóa ghi số gửi. p: ngay (ngày nhận), ct [{sp, nsx, nhan, hong}], ghi_chu, anh, khong_anh, khac */
+function sgTuNhap_(nv, p) {
+  sgCan_(nv, 'ban');
+  var kq = sgGhi_(nv, p, 'chuyen', function (D, msk) {
+    var ngay = sgNgay_(p.ngay), co = {}, ct = (Array.isArray(p.ct) ? p.ct : []).slice(0, 40).map(function (x) {
+      var sp = sgSP_(x.sp), nsx = ngayISO_(x.nsx), n = sgInt_(x.nhan, 'Số đếm được ' + sp), h = sgInt_(x.hong || 0, 'Số hỏng ' + sp); if (!n) throw slLoi_('Nhập số đếm được của ' + sp + '.'); if (h > n) throw slLoi_(sp + ': số hỏng nhiều hơn số đếm được.');
+      if (!nsx || nsx > ngay) throw slLoi_('Ngày sản xuất của ' + sp + ' chưa đúng.'); if (co[sp + nsx]) throw slLoi_(sp + ' ngày sản xuất ' + nhanNgay_(nsx) + ' bị nhập 2 dòng.'); co[sp + nsx] = 1; return { sp: sp, nsx: nsx, nhan: n, hong: h };
+    });
+    if (!ct.length) throw slLoi_('Chọn sản phẩm nhập.');
+    var ka = ntChu_(p.khong_anh, 200); if (!(p.anh || []).length && ka.length < 5) throw slLoi_('Chụp ảnh thùng hàng, hoặc ghi lý do không chụp được.');
+    var tr = sgHoiTrung_(D.chuyen.filter(function (r) { return (r.trang_thai === 'gui' && r.ngay <= ngay) || (sgCho_(r) && r.ngay_nhan === ngay); }), p, 'Đã có # đang về hoặc vừa nhập cùng ngày.'); if (tr) return tr;
+    var ma = sgMa_(D, 'chuyen', 'SG-'), anh = sgLuuAnh_(nv, p.anh, ma), luc = bayGio_();
+    sgLuu_(nv, 'chuyen', { ma: ma, ngay: ngay, tom_tat: 'Nhận: ' + ct.map(function (x) { return x.sp + ' ' + (x.nhan - x.hong); }).join(', '), chi_tiet: JSON.stringify(ct), ghi_chu: ntChu_(p.ghi_chu, 300), trang_thai: 'nhan', ngay_nhan: ngay, nguoi_nhan: vcTen_(nv), nhan_luc: luc, nhan_id: nv.id, ly_do: anh.length ? '' : 'Không ảnh: ' + ka, anh: anh.join(','), ma_su_kien: msk }, { viec: 'tự nhập' });
+    return { ok: true, ma: ma, ngay: ngay };
+  });
+  if (kq.ok && !kq.lap_lai) sgBao_(nv, function (n, q) { return q && q.gui && !q.ql; }, 'Sài Gòn đã nhập chuyến ' + kq.ma, 'Nhận ngày ' + nhanNgay_(kq.ngay) + '. Kho ghi số đã gửi để đối chiếu.', 'sg_nhap');
+  return kq;
+}
+/** Thanh Hóa ghi số gửi cho chuyến Sài Gòn tự nhập. p: ma, ngay (ngày gửi), ct [{gui}] đúng thứ tự dòng, them [{sp, nsx, gui}] hàng gửi mà Sài Gòn không ghi. Ghi rồi: chỉ quản lý sửa, có lý do. */
+function sgDoiChieu_(nv, p) {
+  var q = sgCan_(nv, 'gui');
+  var kq = dlKhoa_(function () {
+    var r = sgLay_(sgDoc_(true), 'chuyen', p.ma), sua = r.trang_thai === 'nhan' && !!r.gui_id, ct = sgJ_(r.chi_tiet, []), cu = sua ? r.chi_tiet : null, ly = '', co = {}, ngay = ngayISO_(p.ngay);
+    if (r.trang_thai !== 'nhan') throw slLoi_('Chuyến này chưa nhận hoặc đã hủy.'); if (sua && !p.sua) { if (r.gui_id === nv.id) return { ok: true, lap_lai: true, ma: r.ma }; throw slLoi_('Chuyến này đã có số gửi, tải lại màn.'); } if (sua && !q.ql) throw slLoi_('Chỉ quản lý sửa được số gửi.'); if (sua) ly = sgLy_(p);
+    if (!ngay || ngay > r.ngay_nhan || ngay < ngayCong_(r.ngay_nhan, -SG.LUI)) throw slLoi_('Ngày gửi chưa đúng (không sau ngày Sài Gòn nhận).');
+    if (!Array.isArray(p.ct) || p.ct.length !== ct.length) throw slLoi_('Chuyến vừa đổi, tải lại màn rồi ghi.');
+    ct.forEach(function (x, i) { x.gui = sgInt_(p.ct[i].gui, 'Số gửi ' + x.sp); co[x.sp + x.nsx] = 1; });
+    (Array.isArray(p.them) ? p.them : []).slice(0, 40).forEach(function (x) {
+      var sp = sgSP_(x.sp), nsx = ngayISO_(x.nsx), n = sgInt_(x.gui, 'Số gửi ' + sp); if (!n) throw slLoi_('Nhập số gửi của ' + sp + '.'); if (!nsx || nsx > ngay) throw slLoi_('Ngày sản xuất của ' + sp + ' chưa đúng.');
+      if (co[sp + nsx]) throw slLoi_(sp + ' ngày sản xuất ' + nhanNgay_(nsx) + ' bị nhập 2 dòng.'); co[sp + nsx] = 1; ct.push({ sp: sp, nsx: nsx, nhan: 0, hong: 0, gui: n });
+    });
+    if (!ct.some(function (x) { return x.gui; })) throw slLoi_('Nhập ít nhất 1 số gửi.');
+    r.ngay = ngay; r.chi_tiet = JSON.stringify(ct); if (!sua) { r.gui_id = nv.id; r.nguoi_gui = vcTen_(nv); r.gui_luc = bayGio_(); } if (p.ghi_chu) r.ghi_chu = ntChu_([r.ghi_chu, p.ghi_chu].filter(String).join('. '), 300);
+    r.tom_tat = 'Nhận: ' + ct.map(function (x) { return x.sp + ' ' + (x.nhan - x.hong) + '/' + x.gui; }).join(', ');
+    sgLuu_(nv, 'chuyen', r, { viec: sua ? 'sửa số gửi' : 'ghi số gửi', ly: ly, cu: cu }); return { ok: true, ma: r.ma, lech: sgLech_(ct), nhan: r.nhan_id };
+  });
+  if (kq.ok && kq.lech && kq.lech.length) sgBao_(nv, function (n, q2) { return n.vai === 'chu' || (q2 && ((q2.ql && q2.ban) || n.id === kq.nhan)); }, 'Chuyến ' + kq.ma + ' lệch', kq.lech.join(', '), 'sg_nhap');
   return kq;
 }
 
