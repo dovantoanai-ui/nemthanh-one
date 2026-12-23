@@ -118,7 +118,7 @@ function klSoNgay_(ngay, ton, kho, nguongDoi) { // nguongDoi: màn Chốt ngày 
   return { ds: ds, thieu: Object.keys(coDon).filter(function (n) { return !co[n]; }).map(function (n) { return coDon[n]; }).sort(), co_so: Object.keys(co).length > 0 };
 }
 function klQuet_() {
-  var ngays = [], xong = {}, moi = [], chua = [], luc = bayGio_();
+  var ngays = [], xong = {}, moi = [], chua = [], luu = {}, luc = bayGio_();
   for (var i = 1; i <= KL.DEN; i++) ngays.push(ngayLui_(i));
   for (var j = 0; j < ngays.length; j += 2) { // 2 ngày một lượt, tránh dồn máy chủ app cũ đang phục vụ NV
     var nhom = ngays.slice(j, j + 2), req = [];
@@ -126,12 +126,13 @@ function klQuet_() {
     var kq; try { kq = UrlFetchApp.fetchAll(req).map(function (r) { try { return JSON.parse(r.getContentText()); } catch (e) { return {}; } }); } catch (e) { continue; }
     nhom.forEach(function (d, k) {
       var a = kq[k * 2], b = kq[k * 2 + 1]; if (!a.ok || !b.ok) return; // ngày đọc lỗi: giữ kết quả lượt trước
-      var s = klSoNgay_(d, a.tonKho || [], b.rows || []); xong[d] = 1; cnKhoNho_(d, a.tonKho || [], b.rows || []);
+      var s = klSoNgay_(d, a.tonKho || [], b.rows || []); xong[d] = 1; luu[d] = cnKhoNho_(d, a.tonKho || [], b.rows || []);
       if (s.thieu.length) chua.push({ ngay: d, ca_ngay: !s.co_so, nv: s.thieu });
       if (d <= ngayLui_(KL.TU)) s.ds.forEach(function (x) { x.luc = luc; moi.push(x); }); // hôm qua kho còn đang nhập → chưa báo lệch
     });
   }
   if (!Object.keys(xong).length) return 'không đọc được ngày nào';
+  try { cnLuu_(luu); } catch (e) {} // bảng Chốt ngày cả tháng (V-261223-08)
   var giu = docBangSheet_('NT4', 'kho_lech_tinh_one').filter(function (r) { return !xong[ngayISO_(r.ngay)]; });
   ghiObj_('NT4', 'kho_lech_tinh_one', KL.COT_TINH, giu.concat(moi));
   PropertiesService.getScriptProperties().setProperty('ONE_KL_SO', JSON.stringify({ luc: luc, ds: chua }));

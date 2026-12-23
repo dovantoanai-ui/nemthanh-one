@@ -51,7 +51,7 @@ function tinhSanLich() {
   if (dang && Date.now() - Number(dang) < 6 * 60000) return;
   p.setProperty('ONE_TS_DANG', String(Date.now()));
   var bd = Date.now(), loi = '';
-  try { _NHO_HET = true; try { chotNgay_({}); } catch (e1) {} tinhSanTongQuan_(bd); } catch (e) { loi = String(e && e.message || e); }
+  try { _NHO_HET = true; try { chotNgay_({}); chotThang_({}); } catch (e1) {} tinhSanTongQuan_(bd); } catch (e) { loi = String(e && e.message || e); }
   finally { _NHO_HET = false; p.deleteProperty('ONE_TS_DANG');
     try { tabMoi_('NT8', 'log_dong_bo').appendRow([bayGio_(), 'tinh_san', '', '', '', Math.round((Date.now() - bd) / 1000), loi, '']); } catch (e) {} }
 }
