@@ -92,7 +92,7 @@ function datPin_(nvId, pin, phaiDoi, ai) {
     var r = ds.filter(function (x) { return x.nv_id === nvId; })[0];
     if (!r) { r = { nv_id: nvId }; ds.push(r); }
     r.muoi = Utilities.getUuid(); r.pin_bam = bamPin_(String(pin), r.muoi);
-    r.doi_luc = bayGio_(); r.phai_doi = !!phaiDoi; r.sai_lien = 0; r.khoa_den = ''; r.tu_doi = ai === nvId ? 'true' : '';
+    r.doi_luc = bayGio_(); r.phai_doi = !!phaiDoi; r.sai_lien = 0; r.khoa_den = ''; r.tu_doi = ai === nvId && !/^(\d)\1+$/.test(String(pin)) ? 'true' : ''; // PIN một số lặp lại (PIN chung) không tính là PIN riêng
     ghiND_(ds);
     nhatKy_(ai, phaiDoi ? 'dat_lai_pin' : 'doi_pin', 'NT8.nguoi_dung', nvId, null, null);
     return { ok: true };

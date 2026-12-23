@@ -2,17 +2,17 @@
  * CHỐT NGÀY (anh OK code 23/12/2026, V-261223-07) — màn Hôm nay: 1 ngày có trọn vẹn không.
  * 1 Doanh số: giá trên phiếu = bảng giá cửa hàng; cửa hàng công nợ / thu luôn = chữ đã thu / chưa thu trên phiếu.
  * 2 Hàng: giao, đổi, thu hồi trên vận đơn = sổ kho Hà Nội, khớp TỪNG GÓI (mục Kho lệch + thông báo vẫn giữ mức đổi từ 3 gói).
- * 3 Tỷ lệ đổi / giao. 4 Đủ số liệu. CHỈ ĐỌC, không ghi gì.
+ * 3 Tỷ lệ đổi / giao. 4 Đủ số liệu. File này CHỈ ĐỌC; sửa chỗ lệch ở 34_sua_lech.js.
  */
 function chotNgay_(p) {
   var nay = homNay_(), gio = Number(Utilities.formatDate(new Date(), ONE_TZ_(), 'H'));
   var ngay = ngayISO_(p.ngay) || (gio >= 17 ? nay : ngayLui_(1)), dau = cnDau_();
   if (ngay > nay || ngay < dau) return { ok: false, loi: 'Chỉ xem được từ ' + nhanNgay_(dau) + ' tới hôm nay.' };
-  var k = 'cn|' + ngay + '|' + ONE.PHIEN_BAN + '|' + nay + '|' + ['NT3.hoa_don_gan_day', 'NT3.loi_hoa_don', 'NT3.hoa_don_one', 'NT1.cua_hang', 'NT1.bang_gia', 'NT7.kho_lech_one', 'VDS.LoiDoiChieu', 'NT4.chot_ngay_one'].map(demBan_).join('|');
+  var k = 'cn|' + ngay + '|' + ONE.PHIEN_BAN + '|' + nay + '|' + ['NT3.hoa_don_gan_day', 'NT3.loi_hoa_don', 'NT3.hoa_don_one', 'NT1.cua_hang', 'NT1.bang_gia', 'NT7.kho_lech_one', 'VDS.LoiDoiChieu', 'NT4.chot_ngay_one', 'NT3.sua_lech_one'].map(demBan_).join('|');
   k = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, k));
   var dem = demLay_(k); if (dem) return dem;
   var kho = ngay < nay ? cnKho_(ngay, p.nhanh) : null;
-  var kq = cnTinh_(ngay, nay, docBang_('NT3', 'hoa_don_gan_day').filter(function (r) { return ngayISO_(r.ngay) === ngay; }), kho, cnNguon_());
+  var kq = cnTinh_(ngay, nay, slHoaDon_().filter(function (r) { return ngayISO_(r.ngay) === ngay; }), kho, cnNguon_());
   if (ngay < nay && !kho && p.nhanh) kq.cho_kho = true; // app cũ trả sổ kho ~15 giây: hiện trước phần còn lại, app gọi tiếp lượt đủ
   else if (ngay === nay || kho) demGhi_(k, kq, 1800); // sổ kho đọc lỗi thì không nhớ, lần sau đọc lại
   return kq;
@@ -39,14 +39,14 @@ function cnDau_() { var a = ngayLui_(55), b = cnThangTruoc_() + '-01'; return a 
 /** Bảng dùng chung, đọc 1 lần cho cả tháng. */
 function cnNguon_() {
   var ch = {}; docBang_('NT1', 'cua_hang').forEach(function (r) { var t = bo_dau_(r.sieu_thi); if (t && !ch[t]) ch[t] = bo_dau_(r.thanh_toan); });
-  return { ch: ch, kl: klTatCa_(), loi: docBang_('NT3', 'loi_hoa_don'), one: docBang_('NT3', 'hoa_don_one') };
+  return { ch: ch, kl: klTatCa_(), loi: docBang_('NT3', 'loi_hoa_don'), one: docBang_('NT3', 'hoa_don_one'), sua: slNguon_() };
 }
 /** H = dòng hóa đơn của đúng ngày đó. S = cnNguon_(). */
 function cnTinh_(ngay, nay, H, kho, S) {
-  var ch = S.ch, tien = 0, dong = 0, giaLech = [], giaThieu = [], phieu = {}, nguoi = {}, giao = 0, doi = 0, thu = 0;
+  var ch = S.ch, tien = 0, dong = 0, giaLech = [], giaThieu = [], phieu = {}, nguoi = {}, giao = 0, doi = 0, thu = 0, boQua = 0;
   H.forEach(function (r) {
     var tt = bo_dau_(r.tinh_trang).replace(/\s+/g, ''), q = soTien_(r.so_luong), ten = r.nguoi_giao || '(trống)';
-    var ph = phieu[r.inv_id || r.row_id] = phieu[r.inv_id || r.row_id] || { nv: ten, ch: r.cua_hang, tt: '', tien: 0, cuoi: null, giao: 0, anh: 0 };
+    var ph = phieu[r.inv_id || r.row_id] = phieu[r.inv_id || r.row_id] || { hd: r.inv_id, nv: ten, ch: r.cua_hang, tt: '', tien: 0, cuoi: null, giao: 0, anh: 0 };
     if (r.thanh_tien_2 !== '' && r.thanh_tien_2 != null) ph.cuoi = (ph.cuoi || 0) + soTien_(r.thanh_tien_2); // tổng CẢ PHIẾU sau chiết khấu, VAT: app cũ ghi ở dòng đầu
     if (r.link_anh) ph.anh = 1; if (!ph.tt && r.thanh_toan) ph.tt = r.thanh_toan;
     var n = nguoi[ten] = nguoi[ten] || { giao: 0, doi: 0 };
@@ -55,9 +55,10 @@ function cnTinh_(ngay, nay, H, kho, S) {
     ph.tien += tienHD_(r);
     if (tt === 'thuhoi') { thu += q; return; }
     giao += q; n.giao += q; dong++; ph.giao = 1;
-    var g = giaBan_(r.cua_hang, r.san_pham), a = soTien_(r.don_gia) || (q ? soTien_(r.thanh_tien) / q : 0);
-    if (!g) giaThieu.push({ nv: ten, ch: r.cua_hang, sp: r.san_pham, gia: a });
-    else if (Math.abs(a - g) > 1) giaLech.push({ nv: ten, ch: r.cua_hang, sp: r.san_pham, gia: a, chuan: g, lech: Math.round((a - g) * q) });
+    var gm = S.sua.gia[bo_dau_(r.cua_hang) + '|' + bo_dau_(r.san_pham)], g = gm ? soTien_(gm.gia) : giaBan_(r.cua_hang, r.san_pham), a = soTien_(r.don_gia) || (q ? soTien_(r.thanh_tien) / q : 0);
+    if (S.sua.bo['gia|' + r.row_id]) { if (!g || Math.abs(a - g) > 1) boQua++; }
+    else if (!g) giaThieu.push({ id: r.row_id, hd: r.inv_id, nv: ten, ch: r.cua_hang, sp: r.san_pham, gia: a });
+    else if (Math.abs(a - g) > 1) giaLech.push({ id: r.row_id, hd: r.inv_id, nv: ten, ch: r.cua_hang, sp: r.san_pham, gia: a, chuan: g, lech: Math.round((a - g) * q) });
   });
   var ds = Object.keys(phieu).map(function (k) { return phieu[k]; }), saiThu = [];
   ds.forEach(function (x) { if (x.cuoi !== null) x.tien = x.cuoi; tien += x.tien; }); // phiếu trống tổng cuối → tiền hàng
@@ -66,7 +67,8 @@ function cnTinh_(ngay, nay, H, kho, S) {
     var khai = ch[bo_dau_(x.ch)] || '', loai = khai.indexOf('cong no') >= 0 ? 'Công nợ' : khai.indexOf('luon') >= 0 ? 'Thu luôn' : '', ghi = bo_dau_(x.tt);
     var da = ghi.indexOf('da thanh') === 0, phan = ghi.indexOf('mot phan') === 0;
     var ly = !loai ? 'chưa khai công nợ hay thu luôn' : loai === 'Thu luôn' && !da ? 'thu luôn, phiếu ghi ' + (phan ? 'thu một phần' : 'chưa thu') : loai === 'Công nợ' && (da || phan) ? 'công nợ, phiếu ghi ' + (phan ? 'thu một phần' : 'đã thu') : '';
-    if (ly) saiThu.push({ nv: x.nv, ch: x.ch, ly: ly, tien: Math.round(x.tien) });
+    if (ly && S.sua.bo['thu|' + x.hd]) boQua++;
+    else if (ly) saiThu.push({ hd: x.hd, sang: loai === 'Thu luôn' ? 'da' : loai ? 'chua' : '', nv: x.nv, ch: x.ch, ly: ly, tien: Math.round(x.tien) });
   });
   // hàng: dòng quản lý đã đóng "Không phải lỗi" thì không tính lệch nữa
   var hang = null;
@@ -92,7 +94,7 @@ function cnTinh_(ngay, nay, H, kho, S) {
     { n: 'Số đã cập nhật sau khi hết ngày', ok: dbNgay > ngay, ct: dbNgay > ngay ? '' : 'chờ lượt cập nhật kế tiếp' }
   ];
   return { ok: true, ngay: ngay, nay: nay, dau: ngayLui_(55), dang_chay: ngay === nay, so_phieu: ds.length,
-    ban: { tien: Math.round(tien), dong: dong, gia_lech: giaLech, gia_thieu: giaThieu, sai_thu: saiThu },
+    ban: { tien: Math.round(tien), dong: dong, gia_lech: giaLech, gia_thieu: giaThieu, sai_thu: saiThu, bo_qua: boQua },
     hang: hang, doi: { giao: giao, doi: doi, thu: thu, nv: Object.keys(nguoi).map(function (k) { return { nv: k, giao: nguoi[k].giao, doi: nguoi[k].doi }; }).filter(function (x) { return x.giao || x.doi; }).sort(function (a, b) { return (b.giao ? b.doi / b.giao : 9) - (a.giao ? a.doi / a.giao : 9); }) },
     du: { ok: muc.every(function (m) { return m.ok; }), muc: muc } };
 }
@@ -144,11 +146,11 @@ function cnChayHen() {
 function chotThang_(p) {
   var nay = homNay_(), t0 = nay.slice(0, 7), t1 = cnThangTruoc_(), thang = String(p.thang || t0);
   if (thang !== t0 && thang !== t1) return { ok: false, loi: 'Chỉ xem được tháng này và tháng trước.' };
-  var k = 'ct|' + thang + '|' + ONE.PHIEN_BAN + '|' + nay + '|' + ['NT3.hoa_don_gan_day', 'NT3.loi_hoa_don', 'NT3.hoa_don_one', 'NT1.cua_hang', 'NT1.bang_gia', 'NT7.kho_lech_one', 'VDS.LoiDoiChieu', 'NT4.chot_ngay_one'].map(demBan_).join('|');
+  var k = 'ct|' + thang + '|' + ONE.PHIEN_BAN + '|' + nay + '|' + ['NT3.hoa_don_gan_day', 'NT3.loi_hoa_don', 'NT3.hoa_don_one', 'NT1.cua_hang', 'NT1.bang_gia', 'NT7.kho_lech_one', 'VDS.LoiDoiChieu', 'NT4.chot_ngay_one', 'NT3.sua_lech_one'].map(demBan_).join('|');
   k = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, k));
   var dem = demLay_(k); if (dem) return dem;
   var S = cnNguon_(), kho = cnDaLuu_(), G = {}, ds = [], T = { tien: 0, giao: 0, doi: 0 };
-  docBang_('NT3', 'hoa_don_gan_day').forEach(function (r) { var d = ngayISO_(r.ngay); if (d.slice(0, 7) === thang) (G[d] = G[d] || []).push(r); });
+  slHoaDon_().forEach(function (r) { var d = ngayISO_(r.ngay); if (d.slice(0, 7) === thang) (G[d] = G[d] || []).push(r); });
   for (var i = 1; i <= 31; i++) {
     var d = thang + '-' + ('0' + i).slice(-2); if (d > nay || new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) !== d) break;
     var x = kho[d] || null, r = cnTinh_(d, nay, G[d] || [], d < nay ? x : null, S), h = r.hang, dem1 = function (l) { return h ? h.ds.filter(function (y) { return y.loai === l; }).length : 0; };

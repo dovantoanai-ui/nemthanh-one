@@ -21,7 +21,7 @@ function xuLy_(p) {
   var nv = kiemToken_(p.token);
   if (!nv) return { ok: false, can_dang_nhap: true, loi: 'Phiên hết hạn, đăng nhập lại.' };
   // Chủ xem thay nhân viên (anh giao 15/12): chỉ XEM — chặn mọi thao tác ghi để không ghi nhầm dưới tên người khác
-  if (nv._xem_thay && /^(doi_pin|cc_cham|cc_ly_do|cc_duyet|tb_gui|tb_doc|tb_xn|bc_gui|bc_ky_gui|bc_gap|ghim_toa_do|ghim_sai|ghim_sai_duyet|vd_trang_thai|vd_hoan|vd_hoan_xong|cc_gui_cu|nv_cu_bam|don_gui|don_len|gt_gui|ch_moi_gui|ch_note_ghi|hd_anh|ghi|sua|xem_thay|dong_bo_ngay|menu_luu|viec_cu_sua|td_gui|viec_sua_nhieu|kl_ghi)$|^dm_/.test(p.loai))
+  if (nv._xem_thay && /^(doi_pin|cc_cham|cc_ly_do|cc_duyet|tb_gui|tb_doc|tb_xn|bc_gui|bc_ky_gui|bc_gap|ghim_toa_do|ghim_sai|ghim_sai_duyet|vd_trang_thai|vd_hoan|vd_hoan_xong|cc_gui_cu|nv_cu_bam|don_gui|don_len|gt_gui|ch_moi_gui|ch_note_ghi|hd_anh|ghi|sua|xem_thay|dong_bo_ngay|menu_luu|viec_cu_sua|td_gui|viec_sua_nhieu|kl_ghi|sl_sua)$|^dm_/.test(p.loai))
     return { ok: false, loi: 'Đang xem thay nhân viên — chỉ xem, không ghi được. Bấm "Về tài khoản của tôi" để thao tác.' };
   if (p.loai === 'xem_thay') {
     if (nv.vai !== 'chu') return { ok: false, loi: 'Chỉ Chủ được xem thay nhân viên.' };
@@ -111,8 +111,10 @@ function xuLy_(p) {
     case 'td_gui': return tdGui_(nv, p);
     case 'viec_sua_nhieu': return viecSuaNhieu_(nv, p);
     case 'hom_nay': if (!coQuyenPB_(nv, 'dieu-hanh')) return { ok: false, loi: 'Không có quyền.' }; return homNayDH_(nv);
-    case 'chot_ngay': if (!coQuyenPB_(nv, 'dieu-hanh')) return { ok: false, loi: 'Không có quyền.' }; return chotNgay_(p);
-    case 'chot_thang': if (!coQuyenPB_(nv, 'dieu-hanh')) return { ok: false, loi: 'Không có quyền.' }; return chotThang_(p);
+    case 'chot_ngay': if (!coQuyenPB_(nv, 'dieu-hanh')) return { ok: false, loi: 'Không có quyền.' }; return Object.assign(chotNgay_(p), { sua: slDuoc_(nv) });
+    case 'chot_thang': if (!coQuyenPB_(nv, 'dieu-hanh')) return { ok: false, loi: 'Không có quyền.' }; return Object.assign(chotThang_(p), { sua: slDuoc_(nv) });
+    case 'sl_sua': return slSua_(nv, p);
+    case 'sl_nhat_ky': return slNhatKy_(nv);
   }
   if (nv.vai !== 'chu') return { ok: false, loi: 'Chỉ Chủ được sửa Danh mục.' };
   switch (p.loai) {
