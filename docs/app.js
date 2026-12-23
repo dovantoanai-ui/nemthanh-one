@@ -470,7 +470,7 @@ async function manBang(body, ten, bang, loc) {
      <label>Tìm<input class="o" id="tim" placeholder="tên, cửa hàng, mã…" value="${esc(loc.tim)}"></label>
      <button class="btn p" id="loc">Lọc</button><button class="btn" id="l7">7 ngày</button><button class="btn" id="lhn">Hôm nay</button></div><div id="kq" class="panel"><div class="tai">Đang tải…</div></div>`;
   const chay = () => manBang(body, ten, bang, { tu: $('#tu').value, den: $('#den').value, tim: $('#tim').value });
-  $('#loc').onclick = chay; $('#tim').onkeydown = (e) => e.key === 'Enter' && chay();
+  $('#loc').onclick = chay; $('#tim').onkeydown = (e) => { if (e.key === 'Enter') chay(); };
   $('#l7').onclick = () => { $('#tu').value = truNgay(6); $('#den').value = homNay(); chay(); };
   $('#lhn').onclick = () => { $('#tu').value = $('#den').value = homNay(); chay(); };
   await apiDem('bang', { bang, tu: loc.tu, den: loc.den, tim: loc.tim, gioi_han: 200 }, (r, cu) => veBang(r, cu));
@@ -1689,7 +1689,7 @@ async function manCrm(body, tim) {
   body.innerHTML = `<div class="loc" style="margin-top:0"><h2 class="t" style="margin:0">Khách hàng</h2><span class="sp"></span><button class="btn o" id="khm">+ Khách mới</button></div>
     <div class="loc"><label style="flex:1">Tìm theo SĐT hoặc tên<input class="o" id="ctim" value="${esc(tim)}" placeholder="vd 0912 hoặc Lan"></label><button class="btn p" id="ctimb">Tìm</button></div><div id="ckq" class="panel"><div class="tai">Đang tải…</div></div>`;
   const chay = () => manCrm(body, $('#ctim').value.trim());
-  $('#ctimb').onclick = chay; $('#ctim').onkeydown = (e) => e.key === 'Enter' && chay();
+  $('#ctimb').onclick = chay; $('#ctim').onkeydown = (e) => { if (e.key === 'Enter') chay(); };
   $('#khm').onclick = () => moFormGhi('khach_one', { sdt: /^\d/.test(tim) ? tim : '' }, '', (r) => manCrm(body, tim));
   await apiDem('crm_tim', { tim }, (r, cu) => {
     const kq = $('#ckq'); if (!kq) return;
@@ -2124,7 +2124,7 @@ async function manLenDon(body, chSan) {
     }));
   };
   ganGoiYCH(body);
-  $('#ldch').onchange = xem; $('#ldch').onkeydown = (e) => e.key === 'Enter' && xem();
+  $('#ldch').onchange = xem; $('#ldch').onkeydown = (e) => { if (e.key === 'Enter') xem(); };
   if (chSan) xem();
 }
 
