@@ -283,3 +283,7 @@ button.ctd{cursor:pointer}button.ctd:hover{background:var(--o1)}.ctd .so{text-al
 .sllng{padding:10px 12px;line-height:1.6}.slld{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:36px;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .sllct{border-top:1px solid #e6e3dc;margin-top:8px;padding-top:8px}.slldg{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #efece6}.slldg>div:first-child{min-width:0;overflow-wrap:anywhere}.sllp{display:flex;flex-direction:column;align-items:flex-end;gap:4px;white-space:nowrap}
 .sllbs{border-left:3px solid #e2b13c;padding:4px 0 4px 10px;margin:8px 0}#body summary{cursor:pointer;min-height:32px}
+/* thưởng / trừ (V-261223-16) */
+.ttd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid #efece6;line-height:1.5}.ttd:last-child{border-bottom:0}.ttn{overflow-wrap:anywhere}.ttp{display:flex;flex-direction:column;align-items:flex-end;gap:4px;white-space:nowrap}.ttp .st{white-space:normal;text-align:right;max-width:120px}
+.ttb{grid-column:1/-1;display:flex;gap:8px}.ttb:empty{display:none}.ttb .btn.nho,.chips .btn.nho{min-height:36px}.ttc{color:var(--ok)}.ttt{color:var(--bad)}.ttph{border-left:3px solid #e2b13c;padding-left:8px;margin-top:4px}
+.ttten{background:none;border:0;padding:4px 0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer;text-align:left}

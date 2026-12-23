@@ -44,6 +44,7 @@ MENU.kho.splice(MENU.kho.findIndex((m) => m[2] === 'phieu_kho_one') + 1, 0, ['Đ
 MENU['dieu-hanh'].push(['Tổng quan kho', 'tong_quan_kho', null]); // quản lý + anh: hai kho, có nút chuyển (V-261223-05)
 const BANG_KHO = { kho_ha_noi: 'HN', kho_thanh_hoa: 'TH', san_luong: 'TH', ban_le_th: 'TH' }; // NV kho chỉ thấy bảng kho mình
 const xemMuc = (m) => (m[1] === 'sl_luong' ? !!S.toi.sl_luong : m[1] === 'don_le_hn' ? !!S.toi.don_le : m[1] === 'bang' && S.toi.kho && BANG_KHO[m[2]] ? BANG_KHO[m[2]] === S.toi.kho : !['kho_lech', 'tong_quan_kho'].includes(m[1]) || ['chu', 'ql'].includes(S.toi.vai) || (m[1] === 'kho_lech' && !!S.toi.kho_lech));
+Object.keys(MENU).forEach((k) => MENU[k].splice(MENU[k].findIndex((m) => m[1] === (k === 'giao-van' || k === 'kinh-doanh' ? 'sl_luong' : 'luong')) + 1, 0, ['Thưởng / trừ', 'thuong_tru'])); // V-261223-16
 Object.keys(MENU).forEach((k) => MENU[k].push(['Kỷ luật việc giao', 'ky_luat'])); /* anh chốt 15/12 (V-261215-06) */
 const NHAN_COT = { cu_tt: 'Lên Sheet cũ', ma: 'Mã', nguoi_tao: 'Người nhập', tong_cuoi: 'Thành tiền (đ)', thanh_toan: 'Thanh toán', hinh_thuc: 'Hình thức', anh: 'Ảnh', ngay: 'Ngày', cua_hang: 'Cửa hàng', nguoi_giao: 'Người giao', san_pham: 'Sản phẩm', so_luong: 'SL', thanh_tien: 'Thành tiền',
   tinh_trang: 'Tình trạng', trang_thai: 'Trạng thái', ghi_chu: 'Ghi chú', nhan_vien: 'Nhân viên', nv: 'NV', sale: 'Sale', noi_dung: 'Nội dung' };
@@ -52,13 +53,13 @@ const S = { tok: localStorage.getItem(K.tok) || '', toi: JSON.parse(localStorage
 
 /* Apps Script MỚI "NemThanh-One-API" (URL công khai; quyền kiểm bằng phiên PIN). text/plain để trình duyệt không chặn CORS. */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzFxzRhl-Iw9CXEjLWrj80L5tDj1VVOfVZjJb11BA-E39fwcrph4JVk_SWYmuJuAhBabQ/exec';
-const DOC_LAI_DUOC = new Set(['ping', 'dl_ds', 'sll_thang', 'sll_ngay', 'ds_dang_nhap', 'toi', 'bang', 'hom_nay', 'chot_ngay', 'chot_thang', 'dm_doc', 'luong_cua_toi', 'vd_hom_nay', 'nv_cu', 'ch_note_doc', 'ho_so_cu']);
+const DOC_LAI_DUOC = new Set(['ping', 'dl_ds', 'tt_xem', 'sll_thang', 'sll_ngay', 'ds_dang_nhap', 'toi', 'bang', 'hom_nay', 'chot_ngay', 'chot_thang', 'dm_doc', 'luong_cua_toi', 'vd_hom_nay', 'nv_cu', 'ch_note_doc', 'ho_so_cu']);
 async function api(loai, d = {}) {
   let r = null;
   const lanToiDa = DOC_LAI_DUOC.has(loai) ? 3 : 1;
   for (let lan = 1; lan <= lanToiDa && !r; lan++) {
     try {
-      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), loai === 'don_len' ? 400000 : ['ghi', 'hd_anh', 'gt_gui', 'ch_moi_gui', 'don_gui', 'td_gui', 'vd_hoan', 'ghim_toa_do', 'ghim_sai', 'ghim_sai_duyet', 'sl_sua', 'dl_ghi', 'dl_sua', 'sll_bao', 'sll_xl'].includes(loai) ? 90000 : 30000); // không chờ mãi khi mạng / máy chủ treo
+      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), loai === 'don_len' ? 400000 : ['ghi', 'hd_anh', 'gt_gui', 'ch_moi_gui', 'don_gui', 'td_gui', 'vd_hoan', 'ghim_toa_do', 'ghim_sai', 'ghim_sai_duyet', 'sl_sua', 'dl_ghi', 'dl_sua', 'sll_bao', 'sll_xl', 'tt_xl', 'tt_ph', 'tt_them'].includes(loai) ? 90000 : 30000); // không chờ mãi khi mạng / máy chủ treo
       try { const res = await fetch(API_URL, { method: 'POST', redirect: 'follow', signal: ac.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ loai, token: S.tok, ...d }) });
         r = await res.json(); } finally { clearTimeout(hen); }
     } catch (e) { if (lan < lanToiDa) await new Promise((ok) => setTimeout(ok, 500 * lan)); }
@@ -443,6 +444,7 @@ function chonMan(menu, i) {
   if (m[1] === 'kho_lech') return manKhoLech(body);
   if (m[1] === 'don_le_hn') return manDonLe(body);
   if (m[1] === 'sl_luong') return manSanLuong(body);
+  if (m[1] === 'thuong_tru') return manThuongTru(body);
   if (m[1] === 'ban_do') return manBanDo(body);
   if (m[1] === 'van_don') return manVanDon(body);
   if (m[1] === 'viec_day') { body.innerHTML = '<h2 class="t">Việc &amp; đơn được đẩy</h2><div id="vdday"><div class="tai">Đang tải…</div></div>'; return veViecDay($('#vdday'), 'Chưa có việc hay đơn nào được đẩy cho bạn.'); }
@@ -2390,6 +2392,76 @@ function veKhoLech(body) {
   body.querySelectorAll('[data-kx]').forEach((b) => (b.onclick = async () => { const x = tim(b); if (!confirm(`Đóng dòng này là "${b.dataset.kx}"? Sheet LoiDoiChieu cũng đổi theo.`)) return;
     b.disabled = true; if (await ghi(x, 'dong', b.dataset.kx)) { x.tt = b.dataset.kx; x.dong_nguoi = S.toi.ten_goi; r.mo = r.mo.filter((y) => y !== x); r.dong.unshift(x); bao('Đã đóng dòng'); if ($('#body') === body) ve(); } else b.disabled = false; }));
 }
+/* ---------- THƯỞNG / TRỪ THƯỞNG (V-261223-16): app tự tìm lỗi còn tồn tại, nhân viên phản hồi, quản lý khối duyệt. Trước ngày áp dụng chỉ nhắc ---------- */
+const TT_S = { thang: '', nv: '', loc: 'cho', r: null };
+const ttTien = (t) => `${t > 0 ? '+' : t < 0 ? '−' : ''}${soVN(Math.abs(t))} đ`;
+const TT_TT = { nhac: ['s4', 'Nhắc, chưa trừ'], cho: ['s2', 'Chờ duyệt'], duyet: ['s1', 'Đã duyệt'], bo: ['s4', 'Đã bỏ'] };
+async function manThuongTru(body) {
+  TT_S.thang = TT_S.thang || homNay().slice(0, 7); const th = TT_S.thang;
+  body.innerHTML = '<h2 class="t">Thưởng / trừ</h2><div class="panel"><div class="tai">Đang tải…</div></div>';
+  await apiDem('tt_xem', { thang: th }, (r) => { if ($('#body') !== body || TT_S.thang !== th) return;
+    if (!r.ok) { body.innerHTML = `<h2 class="t">Thưởng / trừ</h2><div class="panel bad">${esc(r.loi)}</div>`; return; }
+    TT_S.r = r; veThuongTru(body); });
+}
+function veThuongTru(body) {
+  const r = TT_S.r, nay = homNay().slice(0, 7), d0 = new Date(nay + '-15T00:00:00Z'); d0.setUTCMonth(d0.getUTCMonth() - 1); const thangs = [nay, d0.toISOString().slice(0, 7)].filter((x) => x >= '2026-12');
+  const khoa = S.toi.xem_thay, ten = {}; r.tong.forEach((t) => (ten[t.id] = t.ten)); if (TT_S.nv && !ten[TT_S.nv]) TT_S.nv = '';
+  const nv = r.nhieu ? TT_S.nv : r.toi, cua = r.ds.filter((x) => !nv || x.nv === nv), dem = (k) => cua.filter((x) => x.tt === k || (k === 'cho' && x.tt === 'duyet' && x.ph && !(x.xl_luc > x.ph_luc))).length;
+  const chuaAp = r.thang < r.tu.slice(0, 7), loc = r.nhieu ? (TT_S.loc === 'cho' && !dem('cho') && dem('nhac') ? 'nhac' : TT_S.loc) : 'het';
+  const ds = cua.filter((x) => loc === 'het' || x.tt === loc || (loc === 'cho' && x.tt === 'duyet' && x.ph && !(x.xl_luc > x.ph_luc))), t = nv ? r.tong.find((x) => x.id === nv) : null, dc = khoa ? [] : ds.filter((x) => x.duyet && x.tt === 'cho');
+  const the = (x) => { const s = x.chay ? ['s2', 'Đang tăng, chờ việc xong'] : TT_TT[x.tt], L = r.loai[x.l] || { ten: x.l };
+    return `<div class="ttd" data-k="${esc(x.k)}"><div class="ttn"><b>${r.nhieu && !nv ? esc(ten[x.nv]) + ' · ' : ''}${esc(L.ten)}</b><div>${esc(x.nd)}${sllAnh(x.anh)}</div><div class="mut">${esc(sllThu(x.ngay))}${x.tay ? ' · ' + esc(x.tay) + ' nhập' : ''}${x.boi ? ` · ${x.tt === 'bo' ? 'bỏ' : 'duyệt'}: ${esc(x.boi)}` : ''}</div>${x.ly ? `<div class="mut">Lý do: ${esc(x.ly)}</div>` : ''}${x.ph ? `<div class="ttph">Phản hồi: ${esc(x.ph)}</div>` : ''}</div>
+      <div class="ttp"><b class="${x.tt === 'bo' || x.tt === 'nhac' ? 'mut' : x.t > 0 ? 'ttc' : 'ttt'}">${x.t ? ttTien(x.t) : ''}</b><span class="st ${s[0]}">${s[1]}</span></div>
+      ${khoa ? '' : `<div class="ttb">${x.duyet && (x.tt !== 'duyet' || (x.ph && !(x.xl_luc > x.ph_luc))) ? `<button class="btn nho p" data-xl="duyet">${x.tt === 'duyet' ? 'Giữ nguyên' : 'Duyệt'}</button>` : ''}${x.duyet && x.tt !== 'bo' ? '<button class="btn nho" data-xl="bo">Bỏ</button>' : ''}${x.nv === r.toi && ['cho', 'duyet'].includes(x.tt) && (!x.ph || x.xl_luc > x.ph_luc) ? '<button class="btn nho" data-ph="1">Phản hồi</button>' : ''}</div>`}</div>`; };
+  body.innerHTML = `<h2 class="t">Thưởng / trừ</h2>
+    <div class="klloc"><select class="o" id="ttth" aria-label="Tháng">${thangs.map((x) => `<option value="${x}" ${x === r.thang ? 'selected' : ''}>Tháng ${sllT(x)}</option>`).join('')}</select>${r.nhieu ? `<select class="o" id="ttnv" aria-label="Nhân viên"><option value="">Mọi người</option>${r.tong.map((x) => `<option value="${esc(x.id)}" ${x.id === nv ? 'selected' : ''}>${esc(x.ten)}</option>`).join('')}</select>` : ''}</div>
+    ${chuaAp ? `<div class="panel">Áp dụng từ <b>${ddmmJ(r.tu)}/${r.tu.slice(0, 4)}</b>. Tháng này app chỉ nhắc, chưa trừ. Riêng việc được giao đã áp dụng từ 16/12.</div>` : ''}
+    ${t ? `<div class="panel"><div class="mut">Đã duyệt tháng ${sllT(r.thang)}</div><div class="sllto">${ttTien(t.cong - t.tru)}</div><div class="mut">Cộng ${soVN(t.cong)} đ · trừ ${soVN(t.tru)} đ${t.cho ? ` · ${t.cho} khoản chờ duyệt` : ''}${t.nhac ? ` · ${t.nhac} khoản nhắc` : ''}</div></div>`
+      : `<div class="panel"><table class="sllb"><thead><tr><th>Nhân viên</th><th>Cộng</th><th>Trừ</th><th>Chờ</th>${chuaAp ? '<th>Nhắc</th>' : ''}</tr></thead><tbody>${r.tong.map((x) => `<tr><td><button class="ttten" data-nv="${esc(x.id)}">${esc(x.ten)}</button></td><td>${soVN(x.cong)}</td><td>${soVN(x.tru)}</td><td>${x.cho}</td>${chuaAp ? `<td>${x.nhac}</td>` : ''}</tr>`).join('')}</tbody></table></div>`}
+    ${r.nhieu ? `<div class="chips" style="margin:8px 0">${[['cho', 'Chờ duyệt'], ...(dem('nhac') ? [['nhac', 'Nhắc']] : []), ['duyet', 'Đã duyệt'], ['bo', 'Đã bỏ']].map(([k, n]) => `<button class="btn nho ${loc === k ? 'p' : ''}" data-loc="${k}" aria-pressed="${loc === k}">${n} · ${dem(k)}</button>`).join(' ')}</div>` : ''}
+    ${r.them.length && !khoa ? '<div style="margin:8px 0"><button class="btn nho" id="ttthem">+ Thêm khoản cộng / trừ</button></div>' : ''}
+    ${loc === 'cho' && dc.length > 1 ? `<div style="margin:8px 0"><button class="btn nho" id="ttca">Duyệt ${Math.min(100, dc.length)} khoản đang hiện</button></div>` : ''}
+    <div class="panel ttds">${ds.slice(0, 200).map(the).join('') || '<div class="mut">Không có khoản nào.</div>'}${ds.length > 200 ? `<div class="mut">Còn ${ds.length - 200} khoản, chọn từng nhân viên để xem hết.</div>` : ''}</div>
+    <details class="panel"><summary><b>Mức thưởng / trừ</b></summary><table class="sllb"><tbody>${Object.keys(r.loai).filter((k) => r.loai[k].tien).map((k) => `<tr><td>${esc(r.loai[k].ten)}</td><td>${ttTien(r.loai[k].tien)}</td></tr>`).join('')}</tbody></table>
+      <p class="mut">Đi muộn là vào sau 08:15, trừ ngày có lý do được duyệt. Lỗi giá và lệch kho tính từ hôm sau, lệch thanh toán tính sau 2 ngày. Lỗi sửa xong trước khi duyệt thì không tính. Việc được giao theo mục Kỷ luật việc giao. Các khoản trừ chỉ trừ vào tiền thưởng, hết thưởng thì dừng, không trừ vào lương.</p></details>`;
+  $('#ttth').onchange = (e) => { TT_S.thang = e.target.value; manThuongTru(body); };
+  if ($('#ttnv')) $('#ttnv').onchange = (e) => { TT_S.nv = e.target.value; veThuongTru(body); };
+  body.querySelectorAll('[data-nv]').forEach((b) => (b.onclick = () => { TT_S.nv = b.dataset.nv; veThuongTru(body); }));
+  body.querySelectorAll('[data-loc]').forEach((b) => (b.onclick = () => { TT_S.loc = b.dataset.loc; veThuongTru(body); }));
+  const tim = (b) => r.ds.find((x) => x.k === b.closest('[data-k]').dataset.k);
+  body.querySelectorAll('.ttd [data-xl]').forEach((b) => (b.onclick = () => ttHop(body, [tim(b)], b.dataset.xl, ten)));
+  body.querySelectorAll('[data-ph]').forEach((b) => (b.onclick = () => ttHop(body, [tim(b)], 'ph', ten)));
+  if ($('#ttca')) $('#ttca').onclick = () => ttHop(body, dc.slice(0, 100), 'duyet', ten);
+  if ($('#ttthem')) $('#ttthem').onclick = () => ttHopThem(body, ten);
+}
+function ttHop(body, ds, viec, ten) {
+  const r = TT_S.r, tong = ds.reduce((a, x) => a + x.t, 0), x = ds[0], td = { duyet: 'Duyệt', bo: 'Bỏ khoản này', ph: 'Phản hồi' }[viec];
+  hop(`<h3>${td}${ds.length > 1 ? ` ${ds.length} khoản` : ''}</h3><p>${ds.length > 1 ? `${new Set(ds.map((y) => y.nv)).size} nhân viên, tổng <b>${ttTien(tong)}</b>.` : `${esc(ten[x.nv])} · ${esc(r.loai[x.l].ten)} · ${esc(sllThu(x.ngay))} · <b>${ttTien(x.t)}</b><br><span class="mut">${esc(x.nd)}</span>`}</p>
+    ${viec === 'duyet' ? '<p class="mut">Nhân viên sẽ nhận thông báo.</p>' : `<label for="ttly">${viec === 'bo' ? 'Lý do bỏ *' : 'Nội dung *'}</label><textarea class="o" id="ttly" rows="3" maxlength="${viec === 'bo' ? 300 : 500}"></textarea>`}
+    <div class="loi" id="hl"></div><div class="hang"><button class="btn" onclick="dongHop()">Đóng</button><button class="btn p" id="hok">${viec === 'ph' ? 'Gửi' : viec === 'bo' ? 'Bỏ khoản' : 'Duyệt'}</button></div>`);
+  $('#hok').onclick = async (e) => { const nut = e.target, L = (s) => ($('#hl').textContent = s), nd = $('#ttly') ? $('#ttly').value.trim() : ''; if (viec !== 'duyet' && nd.length < 5) return L('Ghi rõ từ 5 chữ.');
+    nut.disabled = true; L('Đang ghi…'); const k = await (viec === 'ph' ? api('tt_ph', { thang: r.thang, khoa: x.k, noi_dung: nd }) : api('tt_xl', { thang: r.thang, khoa: ds.map((y) => y.k), kq: viec, ly_do: nd }));
+    if (!nut.isConnected) { if (!k.ok) bao(k.loi); else if ($('#body') === body) manThuongTru(body); return; } if (!k.ok) { nut.disabled = false; return L(k.loi); }
+    dongHop(); bao(viec === 'ph' ? 'Đã gửi quản lý' : viec === 'bo' ? 'Đã bỏ' : 'Đã duyệt'); if ($('#body') === body) manThuongTru(body); };
+}
+function ttHopThem(body, ten) {
+  const r = TT_S.r, msk = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  hop(`<h3>Thêm khoản cộng / trừ</h3><label for="ttan">Nhân viên *</label><select class="o" id="ttan"><option value="">Chọn</option>${r.tong.filter((x) => x.id !== r.toi).map((x) => `<option value="${esc(x.id)}" ${x.id === TT_S.nv ? 'selected' : ''}>${esc(x.ten)}</option>`).join('')}</select>
+    <label for="ttal">Loại *</label><select class="o" id="ttal"><option value="">Chọn</option>${r.them.map((k) => `<option value="${k}">${esc(r.loai[k].ten)}</option>`).join('')}</select>
+    <label for="ttad">Ngày *</label><input class="o" type="date" id="ttad" value="${homNay()}" min="${r.tu}" max="${homNay()}">
+    <div id="ttasl" hidden><label for="ttaq">Số cái *</label><input class="o" id="ttaq" inputmode="numeric" maxlength="5"></div>
+    <div id="ttat" hidden><label for="ttak">Cộng hay trừ *</label><select class="o" id="ttak"><option value="1">Cộng thưởng</option><option value="-1">Trừ thưởng</option></select><label for="ttam">Số tiền (đ) *</label><input class="o" id="ttam" inputmode="numeric" maxlength="11"></div>
+    <label for="ttan2">Nội dung *</label><textarea class="o" id="ttan2" rows="3" maxlength="300" placeholder="Ví dụ: phiếu ở cửa hàng nào, sai gì"></textarea>
+    <div class="loi" id="hl"></div><div class="hang"><button class="btn" onclick="dongHop()">Đóng</button><button class="btn p" id="hok">Lưu</button></div>`);
+  $('#ttal').onchange = () => { $('#ttasl').hidden = $('#ttal').value !== 'qua_date'; $('#ttat').hidden = $('#ttal').value !== 'khac'; };
+  const so = (s) => Number(String(s).replace(/[.\s,]/g, '')) || 0;
+  $('#hok').onclick = async (e) => { const nut = e.target, L = (s) => ($('#hl').textContent = s), l = $('#ttal').value, nd = $('#ttan2').value.trim();
+    if (!$('#ttan').value) return L('Chọn nhân viên.'); if (!l) return L('Chọn loại.'); if (!$('#ttad').value) return L('Chọn ngày.'); if (l === 'qua_date' && !so($('#ttaq').value)) return L('Nhập số cái.'); if (l === 'khac' && !so($('#ttam').value)) return L('Nhập số tiền.'); if (nd.length < 5) return L('Ghi rõ nội dung (từ 5 chữ).');
+    nut.disabled = true; L('Đang ghi…'); const k = await api('tt_them', { ma_su_kien: msk, nv_id: $('#ttan').value, ngay: $('#ttad').value, loai: l, so_luong: so($('#ttaq').value), tien: so($('#ttam').value) * Number($('#ttak').value), noi_dung: nd });
+    if (!nut.isConnected) { if (!k.ok) bao(k.loi); return; } if (!k.ok) { nut.disabled = false; return L(k.loi); }
+    dongHop(); bao(k.duyet === false ? 'Đã lưu, chờ quản lý duyệt' : 'Đã lưu'); if ($('#body') === body) manThuongTru(body); };
+}
+
 /* ---------- SẢN LƯỢNG LƯƠNG (V-261223-15): giao hàng xem số cái giao / đổi từng ngày, sale xem doanh số mở mới cộng dồn 3 tháng; có nút Báo sai. Không hiện tiền lương ---------- */
 const SLL_S = { thang: '', nv: '', r: null, mo: {}, ct: {} };
 const sllT = (t) => `${t.slice(5, 7)}/${t.slice(0, 4)}`;
