@@ -23,9 +23,9 @@ var SG = { PB: 'sai-gon', HSD: 15, LUI: 31, TT: ['Giao', 'Đổi', 'Tặng', 'Th
 /* ---------- QUYỀN ---------- */
 /** Người chỉ thuộc Sài Gòn: không thấy gì của Hà Nội / Thanh Hóa, cũng không nằm trong danh sách chấm công, báo cáo, thưởng trừ, nộp tiền HN. */
 function sgRieng_(nv) { var pb = dsPB_(nv); return !!nv && nv.vai !== 'chu' && pb.length === 1 && pb[0] === SG.PB; }
-/** null = không vào được. chu · ql (chủ, quản lý có phòng Sài Gòn) · ban (nhân viên SG) · gui (kho Thanh Hóa được gán thêm: chỉ ghi chuyến gửi) · kt (kế toán được gán thêm: xem + nhận tiền) */
+/** null = không vào được. chu · ql (chủ, quản lý có phòng Sài Gòn) · ban (nhân viên SG) · gui (kho Thanh Hóa: chỉ ghi chuyến gửi) · kt (kế toán được gán thêm: xem + nhận tiền) */
 function sgQ_(nv) {
-  if (!coQuyenPB_(nv, SG.PB)) return null;
+  if (!coQuyenPB_(nv, SG.PB) && khoCua_(nv) !== 'TH') return null; // kho Thanh Hóa ghi chuyến gửi, không cần tick phòng (anh chốt 23/12)
   var chu = nv.vai === 'chu', ql = chu || nv.vai === 'ql', pb = dsPB_(nv), kt = pb.indexOf('ke-toan') >= 0, kho = pb.indexOf('kho') >= 0;
   return { chu: chu, ql: ql, ban: ql || (!kt && !kho), gui: ql || kho, nhan_tien: chu || (kt && nv.vai !== 'ql'), xem: ql || kt || !kho };
 }

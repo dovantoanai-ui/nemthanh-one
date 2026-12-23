@@ -82,7 +82,7 @@ function sgVeNay(body, r) {
 const SG_CTT = { gui: ['s2', 'Đang về'], nhan: ['s1', 'Đã nhận'], huy: ['s4', 'Đã hủy'] };
 function sgVeNhap(body, r) {
   const q = r.q;
-  body.innerHTML = `<h2 class="t sgh">Nhập hàng từ Thanh Hóa</h2>${q.gui ? '<button class="btn p sgto" id="sgn1">+ Ghi chuyến gửi</button><p class="mut">Sổ kho Thanh Hóa cũ không tự trừ, kho vẫn ghi xuất bên đó.</p>' : ''}${sgThangO(r)}
+  body.innerHTML = `<h2 class="t sgh">${q.xem ? 'Nhập hàng từ Thanh Hóa' : 'Gửi hàng vào Sài Gòn'}</h2>${q.gui ? '<button class="btn p sgto" id="sgn1">+ Ghi chuyến gửi</button><p class="mut">Sổ kho Thanh Hóa cũ không tự trừ, kho vẫn ghi xuất bên đó.</p>' : ''}${sgThangO(r)}
     ${r.chuyen.map((c, i) => { const nh = c.tt === 'nhan', t = (k) => sgCong(c.ct, (x) => x[k] || 0), thieu = nh ? t('gui') - t('nhan') : 0;
       return `<div class="panel"><div class="kldau"><div><b>${esc(c.ma)}</b> · gửi ${ddmmJ(c.ngay)}<div class="mut">${esc(c.gui)} ghi${nh ? ` · ${esc(c.nhan)} nhận ${sgNgayGio(c.nl)}` : ''}</div></div><span class="st ${SG_CTT[c.tt][0]}">${SG_CTT[c.tt][1]}</span></div>
         ${c.ct.map((x) => sgLan(esc(x.sp), nh ? `${soVN(x.nhan - x.hong)} / ${soVN(x.gui)}` : soVN(x.gui), `sản xuất ${ddmmJ(x.nsx)}${nh && x.hong ? ` · hỏng ${soVN(x.hong)}` : ''}${nh && x.nhan !== x.gui ? ` · ${x.nhan < x.gui ? 'thiếu' : 'thừa'} ${soVN(Math.abs(x.gui - x.nhan))}` : ''}`)).join('')}
