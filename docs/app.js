@@ -39,12 +39,13 @@ Object.keys(MENU).forEach((k) => { if (k !== 'ke-toan') MENU[k].push(['Đề xu�
 MENU['kinh-doanh'].push(['Phản hồi khách', 'nhap', 'phan_hoi_one', 'phan_hoi_one']);
 Object.keys(MENU).forEach((k) => MENU[k].splice(1, 0, ['Lương', 'luong']));
 Object.keys(MENU).forEach((k) => MENU[k].splice(1, 0, ['Báo cáo', 'bc'], ['KPI của tôi', 'kpi'])); /* Báo cáo từng người (anh giao 15/12): việc + trả lời + báo cáo cuối ngày */ /* mục Lương (docs/luong.js): mọi phòng, kể cả Điều hành; đứng thứ 2 để thanh tab trên điện thoại thấy ngay */
-['kho', 'dieu-hanh'].forEach((k) => MENU[k].push(['Kho lệch', 'kho_lech'])); /* kho Hà Nội + quản lý + anh (V-261223-01) */
+['kho', 'dieu-hanh'].forEach((k) => MENU[k].push(['Kho lệch', 'kho_lech'])); /* kho Hà Nội + quản lý Vận hành + anh (V-261225-24) */
+['dieu-hanh', 'kinh-doanh', 'ke-toan'].forEach((k) => MENU[k].splice(1, 0, ['Cần giải trình', 'giai_trinh'])); // máy chủ quyết ai thấy (S.toi.giai_trinh)
 MENU.kho.splice(MENU.kho.findIndex((m) => m[2] === 'phieu_kho_one') + 1, 0, ['Đơn lẻ Hà Nội', 'don_le_hn']); ['dieu-hanh', 'kinh-doanh', 'giao-van', 'ke-toan'].forEach((k) => MENU[k].push(['Đơn lẻ Hà Nội', 'don_le_hn'])); // V-261223-13
 ['giao-van', 'kinh-doanh'].forEach((k) => MENU[k].splice(MENU[k].findIndex((m) => m[1] === 'luong') + 1, 0, ['Sản lượng lương', 'sl_luong'])); ['dieu-hanh', 'ke-toan'].forEach((k) => MENU[k].push(['Sản lượng lương', 'sl_luong'])); // V-261223-15
 MENU['dieu-hanh'].push(['Tổng quan kho', 'tong_quan_kho', null]); // quản lý + anh: hai kho, có nút chuyển (V-261223-05)
 const BANG_KHO = { kho_ha_noi: 'HN', kho_thanh_hoa: 'TH', san_luong: 'TH', ban_le_th: 'TH' }; // NV kho chỉ thấy bảng kho mình
-const xemMuc = (m) => (SG_MUC[m[1]] ? sgDuoc(m[1]) && (!m[2] || S.toi.kho === m[2]) : m[1] === 'nop_tien' ? !!S.toi.nop_tien : m[1] === 'sl_luong' ? !!S.toi.sl_luong : m[1] === 'don_le_hn' ? !!S.toi.don_le : m[1] === 'bang' && S.toi.kho && BANG_KHO[m[2]] ? BANG_KHO[m[2]] === S.toi.kho : !['kho_lech', 'tong_quan_kho'].includes(m[1]) || ['chu', 'ql'].includes(S.toi.vai) || (m[1] === 'kho_lech' && !!S.toi.kho_lech));
+const xemMuc = (m) => (SG_MUC[m[1]] ? sgDuoc(m[1]) && (!m[2] || S.toi.kho === m[2]) : m[1] === 'nop_tien' ? !!S.toi.nop_tien : m[1] === 'sl_luong' ? !!S.toi.sl_luong : m[1] === 'don_le_hn' ? !!S.toi.don_le : m[1] === 'bang' && S.toi.kho && BANG_KHO[m[2]] ? BANG_KHO[m[2]] === S.toi.kho : m[1] === 'kho_lech' ? !!S.toi.kho_lech : m[1] === 'giai_trinh' ? !!S.toi.giai_trinh : m[1] !== 'tong_quan_kho' || ['chu', 'ql'].includes(S.toi.vai));
 ['dieu-hanh', 'giao-van', 'kinh-doanh', 'kho', 'ke-toan'].forEach((k) => MENU[k].splice(1, 0, ['Quỹ tiền mặt', 'nop_tien'])); // V-261223-19, -21: gồm Thu chi + Nộp tiền
 Object.keys(MENU).forEach((k) => MENU[k].splice(MENU[k].findIndex((m) => m[1] === (k === 'giao-van' || k === 'kinh-doanh' ? 'sl_luong' : 'luong')) + 1, 0, ['Thưởng / trừ', 'thuong_tru'])); // V-261223-16
 Object.keys(MENU).forEach((k) => MENU[k].push(['Kỷ luật việc giao', 'ky_luat'])); /* anh chốt 15/12 (V-261215-06) */
@@ -57,13 +58,13 @@ const S = { tok: localStorage.getItem(K.tok) || '', toi: JSON.parse(localStorage
 
 /* Apps Script MỚI "NemThanh-One-API" (URL công khai; quyền kiểm bằng phiên PIN). text/plain để trình duyệt không chặn CORS. */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzFxzRhl-Iw9CXEjLWrj80L5tDj1VVOfVZjJb11BA-E39fwcrph4JVk_SWYmuJuAhBabQ/exec';
-const DOC_LAI_DUOC = new Set(['ping', 'sg_xem', 'sg_tep', 'dl_ds', 'nt_xem', 'nt_anh', 'sq_anh', 'qt_xem', 'qt_anh', 'tt_xem', 'sll_thang', 'sll_ngay', 'ds_dang_nhap', 'toi', 'bang', 'hom_nay', 'chot_ngay', 'chot_thang', 'dm_doc', 'luong_cua_toi', 'vd_hom_nay', 'nv_cu', 'ch_note_doc', 'ho_so_cu']);
+const DOC_LAI_DUOC = new Set(['ping', 'gtr_ds', 'sg_xem', 'sg_tep', 'dl_ds', 'nt_xem', 'nt_anh', 'sq_anh', 'qt_xem', 'qt_anh', 'tt_xem', 'sll_thang', 'sll_ngay', 'ds_dang_nhap', 'toi', 'bang', 'hom_nay', 'chot_ngay', 'chot_thang', 'dm_doc', 'luong_cua_toi', 'vd_hom_nay', 'nv_cu', 'ch_note_doc', 'ho_so_cu']);
 async function api(loai, d = {}) {
   let r = null;
   const lanToiDa = DOC_LAI_DUOC.has(loai) ? 3 : 1;
   for (let lan = 1; lan <= lanToiDa && !r; lan++) {
     try {
-      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), loai === 'don_len' ? 400000 : ['ghi', 'sq_gui', 'hd_anh', 'gt_gui', 'ch_moi_gui', 'don_gui', 'td_gui', 'vd_hoan', 'ghim_toa_do', 'ghim_sai', 'ghim_sai_duyet', 'sl_sua', 'dl_ghi', 'dl_sua', 'sll_bao', 'sll_xl', 'tt_xl', 'tt_ph', 'tt_them', 'nt_nop', 'nt_nhan', 'nt_huy', 'qt_ghi', 'qt_dem', 'qt_huy'].includes(loai) || /^sg_(?!xem)/.test(loai) ? 90000 : 30000); // không chờ mãi khi mạng / máy chủ treo
+      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), loai === 'don_len' ? 400000 : ['ghi', 'gtr_ghi', 'sq_gui', 'hd_anh', 'gt_gui', 'ch_moi_gui', 'don_gui', 'td_gui', 'vd_hoan', 'ghim_toa_do', 'ghim_sai', 'ghim_sai_duyet', 'sl_sua', 'dl_ghi', 'dl_sua', 'sll_bao', 'sll_xl', 'tt_xl', 'tt_ph', 'tt_them', 'nt_nop', 'nt_nhan', 'nt_huy', 'qt_ghi', 'qt_dem', 'qt_huy'].includes(loai) || /^sg_(?!xem)/.test(loai) ? 90000 : 30000); // không chờ mãi khi mạng / máy chủ treo
       try { const res = await fetch(API_URL, { method: 'POST', redirect: 'follow', signal: ac.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ loai, token: S.tok, ...d }) });
         r = await res.json(); } finally { clearTimeout(hen); }
     } catch (e) { if (lan < lanToiDa) await new Promise((ok) => setTimeout(ok, 500 * lan)); }
@@ -273,7 +274,7 @@ function moLien(l) {
   dongHop();
   if (k === 'viec') return moViec(l.slice(5));
   if (k === 'no_phieu') return moNoPhieu();
-  if (k === 'kho_lech') { KL_S.ngay = a || ''; KL_S.loai = ''; KL_S.dong = false; }
+  if (k === 'kho_lech' || k === 'giai_trinh') { GX.chi = k === 'kho_lech' ? 'kho' : ''; GX.nhom = k === 'kho_lech' ? 'kho' : a || ''; GX.ngay = k === 'kho_lech' ? a || '' : ''; GX.loai = ''; GX.tab = k === 'giai_trinh' && !a ? 'tra' : 'mo'; }
   if (k === 'chot_ngay') { S.cnNgay = a || ''; return diMan('hom_nay'); } // tin thu luôn mà ghi nợ (V-261225-05)
   if (k === 'bc') { BC_S.nv = ''; BC_S.xem = 'mot'; BC_S.loai = a || 'ngay'; if (a === 'tuan' && b) BC_S.kyT = b; if (a === 'thang' && b) BC_S.kyM = b; if (BC_S.loai === 'ngay') BC_S.ngay = b || homNay(); }
   diMan(k);
@@ -447,7 +448,8 @@ function chonMan(menu, i) {
   if (m[1] === 'thieu_ma') return manThieuMa(body);
   if (m[1] === 'mat_khau') return manMatKhau(body);
   if (m[1] === 'len_don') return manLenDon(body);
-  if (m[1] === 'kho_lech') return manKhoLech(body);
+  if (m[1] === 'kho_lech') return manGiaiTrinh(body, 'kho');
+  if (m[1] === 'giai_trinh') return manGiaiTrinh(body, '');
   if (m[1] === 'don_le_hn') return manDonLe(body);
   if (m[1] === 'sl_luong') return manSanLuong(body);
   if (m[1] === 'thuong_tru') return manThuongTru(body);
@@ -558,14 +560,14 @@ function cnO(r, mo, phan) {
   const the = (ok, t) => `<span class="st ${ok === null ? 's4' : ok === 'canh' ? 's2' : ok ? 's1' : 's3'}">${esc(t)}</span>`;
   const bang = (dong) => dong.map(([ten, so, phu, nut]) => `<div class="cni"><div><b>${ten}</b><span>${so}</span></div>${phu ? `<small>${phu}</small>` : ''}${nut || ''}</div>`).join(''); // danh sách, không dùng bảng: điện thoại khỏi kéo ngang
   const nut = (ds, i, x, a) => anhPhieu(x.anh) + (r.sua && (x.id || (ds === 'sai_thu' && x.hd)) ? `<div class="slnut">${a.map(([v, t]) => `<button class="btn nho" data-sl="${v}" data-ds="${ds}" data-i="${i}">${t}</button>`).join('')}</div>` : ''), BQ = ['bo_qua', 'Không phải lỗi'];
-  const nutH = (x) => (r.sua && x.khoa ? `<div class="slnut">${[['dong', 'Tìm chỗ sửa'], BQ].map(([v, t]) => `<button class="btn nho" data-sl="${v}" data-ds="hang" data-i="${h.ds.indexOf(x)}">${t}</button>`).join('')}</div>` : '');
+  const nutH = (x) => (r.sua && x.khoa ? `<div class="slnut">${[['dong', 'Tìm chỗ sửa']].concat(S.toi.vai === 'chu' ? [BQ] : []).map(([v, t]) => `<button class="btn nho" data-sl="${v}" data-ds="hang" data-i="${h.ds.indexOf(x)}">${t}</button>`).join('')}</div>` : '');
   const nhom = (t, n, trong) => (n ? `<details class="cnd"${mo ? ' open' : ''}><summary>${t}</summary>${trong()}</details>` : '');
   const muc = (ten, nhan, tom, ct) => `<div class="cnm"><div class="cnh"><b>${ten}</b>${nhan}</div><div class="cnt">${tom}</div>${ct}</div>`;
   const lechG = b.gia_lech.reduce((a, x) => a + x.lech, 0), banLoi = b.gia_lech.length + b.gia_thieu.length + b.sai_thu.length, dau = (n) => (n > 0 ? '+' : '') + soVN(n);
   const m1 = muc('Doanh số', the(!banLoi, banLoi ? banLoi + ' chỗ lệch' : 'khớp'), `${soVN(b.tien)} đ · ${soVN(r.so_phieu)} phiếu`,
     nhom(`${b.gia_lech.length} dòng khác bảng giá (${dau(lechG)} đ)`, b.gia_lech.length, () => bang(b.gia_lech.map((x, i) => [`${esc(x.nv)} · ${esc(x.ch)}`, dau(x.lech) + ' đ', `${esc(x.sp)}: phiếu ${soVN(Math.round(x.gia))}, bảng giá ${soVN(x.chuan)}`, nut('gia_lech', i, x, [['gia', 'Sửa giá phiếu'], ['bang_gia', 'Sửa bảng giá'], BQ])])))
     + nhom(`${b.gia_thieu.length} dòng chưa có trong bảng giá`, b.gia_thieu.length, () => bang(b.gia_thieu.map((x, i) => [`${esc(x.nv)} · ${esc(x.ch)}`, soVN(Math.round(x.gia)) + ' đ', esc(x.sp), nut('gia_thieu', i, x, [['bang_gia', 'Thêm vào bảng giá'], ['gia', 'Sửa giá phiếu'], BQ])])))
-    + nhom(`${b.sai_thu.length} phiếu sai kiểu thu tiền`, b.sai_thu.length, () => bang(b.sai_thu.map((x, i) => [`${esc(x.nv)} · ${esc(x.ch)}`, soVN(x.tien) + ' đ', esc(x.ly), nut('sai_thu', i, x, (x.sang ? [['thu', x.sang === 'da' ? 'Đổi thành Đã thu' : 'Đổi thành Chưa thu']] : []).concat([BQ]))])))
+    + nhom(`${b.sai_thu.length} phiếu sai kiểu thu tiền`, b.sai_thu.length, () => bang(b.sai_thu.map((x, i) => [`${esc(x.nv)} · ${esc(x.ch)}`, soVN(x.tien) + ' đ', esc(x.ly), nut('sai_thu', i, x, (x.sang ? [['thu', x.sang === 'da' ? 'Đổi thành Đã thu' : 'Đổi thành Chưa thu']] : []).concat(x.sang && S.toi.vai !== 'chu' ? [] : [BQ]))])))
     + (b.bo_qua ? `<div class="mut">${b.bo_qua} chỗ quản lý đã ghi "Không phải lỗi"</div>` : ''));
   const LO = [['Kho lệch', 'Hàng giao'], ['Đổi khác kho', 'Hàng đổi'], ['Thu hồi khác kho', 'Hàng thu hồi']].filter((x, i) => !phan || (phan === 'giao') === !i);
   const nl = h ? h.ds.filter((x) => LO.some((l) => l[0] === x.loai)).length : 0;
@@ -2360,44 +2362,103 @@ async function veGhimSai(body) {
     bao((b.dataset.gd === 'Duyệt' ? 'Đã duyệt, vị trí mới đã dùng' : 'Đã từ chối') + (k.loi_cu ? ' — app cũ: ' + k.loi_cu : '')); if ($('#body') === body) manBanDo(body);
   }));
 }
-/* ---------- KHO LỆCH (V-261223-01): kho Hà Nội so với vận đơn. Kho giải trình; quản lý / anh đổi người chịu trách nhiệm + đóng dòng ---------- */
-const KL_S = { ngay: '', loai: '', dong: false, r: null };
-const KL_LOAI = { 'Kho lệch': ['s3', 'Kho: đi − về', 'Giao + Tặng'], 'Đổi khác kho': ['s2', 'Kho nhận cũ', 'Vận đơn đổi'], 'Thu hồi khác kho': ['s2', 'Kho thu hồi', 'Vận đơn thu hồi'] };
-async function manKhoLech(body) {
-  body.innerHTML = '<h2 class="t">Kho lệch</h2><div class="panel"><div class="tai">Đang tải…</div></div>';
-  const [r] = await Promise.all([api('kl_ds'), dsChon()]); if ($('#body') !== body) return;
-  if (!r.ok) { body.innerHTML = `<h2 class="t">Kho lệch</h2><div class="panel bad">${esc(r.loi)}</div>`; return; }
-  KL_S.r = r; veKhoLech(body);
+/* ---------- CẦN GIẢI TRÌNH (V-261225-24): lệch ở đâu bộ phận đó trả lời, chỉ Giám đốc đóng dòng. Màn Kho lệch = nhóm kho của màn này ---------- */
+const GX = { chi: '', nhom: '', ngay: '', loai: '', tab: 'mo', chon: new Set(), r: null };
+const GX_TT = { cho: ['s2', 'Chờ giải trình'], hoi: ['s2', 'Cần bổ sung'], tra: ['s4', 'Đã phản hồi'], xong: ['s1', 'Đã xong'] };
+const gxTab = (x) => (x.tt === 'cho' || x.tt === 'hoi' ? 'mo' : x.tt);
+const gxTen = (x) => [x.nv, x.ch, x.n === 'kho' ? x.sp : ''].filter(Boolean).join(' · ');
+async function manGiaiTrinh(body, chi) {
+  if (GX.chi !== chi) { GX.nhom = GX.loai = ''; GX.tab = 'mo'; } GX.chi = chi; GX.chon.clear(); const ten = chi ? 'Kho lệch · Hà Nội' : 'Cần giải trình';
+  body.innerHTML = `<h2 class="t">${ten}</h2><div class="panel"><div class="tai">Đang tải…</div></div>`;
+  const r = await api('gtr_ds', chi ? { nhom: chi } : {}); if ($('#body') !== body || GX.chi !== chi) return;
+  if (!r.ok) { body.innerHTML = `<h2 class="t">${ten}</h2><div class="panel"><p class="bad">${esc(r.loi)}</p><button class="btn" id="gxlai">Thử lại</button></div>`; $('#gxlai').onclick = () => manGiaiTrinh(body, chi); return; }
+  GX.r = r; if (!r.nhom.includes(GX.nhom)) GX.nhom = r.nhom.length === 1 ? r.nhom[0] : ''; veGiaiTrinh(body);
 }
-function veKhoLech(body) {
-  const r = KL_S.r, dem = (l) => r.mo.filter((x) => x.loai === l).length, ngays = [...new Set(r.mo.map((x) => x.ngay))];
-  if (KL_S.ngay && !ngays.includes(KL_S.ngay)) ngays.unshift(KL_S.ngay);
-  const ds = (KL_S.dong ? r.dong : r.mo).filter((x) => (!KL_S.ngay || x.ngay === KL_S.ngay) && (!KL_S.loai || x.loai === KL_S.loai));
-  const dau = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + soVN(Math.abs(n));
-  body.innerHTML = `<h2 class="t">Kho lệch · Hà Nội</h2><p class="mut">Đơn vị: gói. Sổ kho so với vận đơn, từng người, từng sản phẩm.${r.luc ? ' Kiểm lần cuối ' + esc(r.luc) + '.' : ''}</p>
-    ${r.chua_so.map((c) => `<div class="klso">${esc(ddmmJ(c.ngay))}: ${c.ca_ngay ? 'chưa có sổ kho, chưa so được' : 'chưa có sổ kho của ' + esc(c.nv.join(', '))}</div>`).join('')}
-    <div class="seg"><button data-kd="0" class="${KL_S.dong ? '' : 'on'}">Đang mở (${r.mo.length})</button><button data-kd="1" class="${KL_S.dong ? 'on' : ''}">Đã đóng</button></div>
-    <div class="klloc">${Object.keys(KL_LOAI).map((l) => `<button class="btn nho ${KL_S.loai === l ? 'p' : ''}" data-kl="${esc(l)}">${esc(l)} ${dem(l)}</button>`).join('')}
-      <select class="o" id="klng"><option value="">Mọi ngày</option>${ngays.map((d) => `<option value="${esc(d)}" ${d === KL_S.ngay ? 'selected' : ''}>${esc(ddmmJ(d))}</option>`).join('')}</select></div>
-    ${ds.map((x) => { const l = KL_LOAI[x.loai], mo = x.tt === 'Mở'; return `<div class="panel klthe" data-kh="${esc(x.khoa)}"><div class="kldau"><b>${esc(x.nv)} · ${esc(x.sp)}</b><span class="st ${l[0]}">${esc(x.loai)}</span></div><div class="mut">${esc(ddmmJ(x.ngay))}${mo ? '' : ' · ' + esc(x.tt) + (x.dong_nguoi ? ' · ' + esc(x.dong_nguoi) : '')}</div>
-      <div class="klso3"><div><span class="mut">${l[1]}</span><b>${soVN(x.kho)}</b></div><div><span class="mut">${l[2]}</span><b>${soVN(x.vd)}</b></div><div><span class="mut">Chênh</span><b>${dau(x.chenh)}</b></div></div>
-      ${x.ghi_chu ? `<div class="mut">${esc(x.ghi_chu)}</div>` : ''}<div style="margin-top:6px">Chịu trách nhiệm: <b>${esc(x.trach_nhiem)}</b> ${mo && r.dong_duoc ? '<button class="btn nho" data-kn>Đổi người</button>' : ''}</div>
-      ${x.giai_trinh ? `<div class="klgt">💬 ${esc(x.giai_trinh)}<div class="mut">${esc(x.gt_nguoi)} · ${esc(x.gt_luc)}</div></div>` : mo ? '<div class="mut">Chưa giải trình</div>' : ''}
-      ${mo ? `<div class="hang" style="flex-wrap:wrap"><button class="btn nho p" data-kg>${x.giai_trinh ? 'Sửa giải trình' : 'Giải trình'}</button>${r.dong_duoc ? '<button class="btn nho" data-kx="Đã sửa">Đã sửa</button><button class="btn nho" data-kx="Không phải lỗi">Không phải lỗi</button>' : ''}</div>` : ''}</div>`; }).join('') || `<div class="panel mut">${KL_S.dong ? 'Chưa có dòng nào đóng trong 30 ngày qua.' : 'Không có dòng lệch nào đang mở.'}</div>`}`;
-  const ve = () => veKhoLech(body), tim = (e) => r.mo.find((x) => x.khoa === e.closest('[data-kh]').dataset.kh);
-  body.querySelectorAll('[data-kd]').forEach((b) => (b.onclick = () => { KL_S.dong = b.dataset.kd === '1'; ve(); }));
-  body.querySelectorAll('[data-kl]').forEach((b) => (b.onclick = () => { KL_S.loai = KL_S.loai === b.dataset.kl ? '' : b.dataset.kl; ve(); }));
-  $('#klng').onchange = (e) => { KL_S.ngay = e.target.value; ve(); };
-  const ghi = async (x, viec, gia_tri) => { const k = await api('kl_ghi', { khoa: x.khoa, viec, gia_tri }); if (!k.ok) bao(k.loi); return k.ok; };
-  body.querySelectorAll('[data-kg]').forEach((b) => (b.onclick = () => { const x = tim(b);
-    hop(`<h3>Giải trình · ${esc(x.nv)} · ${esc(x.sp)}</h3><p class="mut">${esc(ddmmJ(x.ngay))} · ${esc(x.loai)} · chênh ${dau(x.chenh)} gói</p><textarea class="o" id="klt" rows="4" maxlength="500" placeholder="Vì sao lệch?">${esc(x.giai_trinh)}</textarea><div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="klok">Gửi giải trình</button></div>`);
-    $('#klok').onclick = async () => { const v = $('#klt').value.trim(); if (v.length < 5) return bao('Ghi rõ lý do lệch (ít nhất 5 chữ).'); $('#klok').disabled = true;
-      if (await ghi(x, 'giai_trinh', v)) { x.giai_trinh = v; x.gt_nguoi = S.toi.ten_goi; x.gt_luc = 'vừa xong'; dongHop(); bao('Đã gửi giải trình'); if ($('#body') === body) ve(); } else if ($('#klok')) $('#klok').disabled = false; }; }));
-  body.querySelectorAll('[data-kn]').forEach((b) => (b.onclick = () => { const x = tim(b);
-    hop(`<h3>Người chịu trách nhiệm</h3><select class="o" id="kln">${((DS_CHON && DS_CHON.nguoi) || []).map((n) => `<option ${n === x.trach_nhiem ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="klok">Lưu</button></div>`);
-    $('#klok').onclick = async () => { const v = $('#kln').value; $('#klok').disabled = true; if (await ghi(x, 'trach_nhiem', v)) { x.trach_nhiem = v; dongHop(); if ($('#body') === body) ve(); } else if ($('#klok')) $('#klok').disabled = false; }; }));
-  body.querySelectorAll('[data-kx]').forEach((b) => (b.onclick = async () => { const x = tim(b); if (!confirm(`Đóng dòng này là "${b.dataset.kx}"? Sheet LoiDoiChieu cũng đổi theo.`)) return;
-    b.disabled = true; if (await ghi(x, 'dong', b.dataset.kx)) { x.tt = b.dataset.kx; x.dong_nguoi = S.toi.ten_goi; r.mo = r.mo.filter((y) => y !== x); r.dong.unshift(x); bao('Đã đóng dòng'); if ($('#body') === body) ve(); } else b.disabled = false; }));
+function gxDong(x, r) {
+  const t = GX_TT[x.tt], mo = x.tt !== 'xong';
+  return `<div class="panel klthe" data-gx="${esc(x.k)}"><div class="kldau"><label class="gxc">${mo ? `<input type="checkbox" data-gc ${GX.chon.has(x.k) ? 'checked' : ''} aria-label="Chọn dòng">` : ''}<b>${esc(gxTen(x))}</b></label><span class="st ${x.qua ? 's3' : t[0]}">${x.qua ? 'Quá hạn' : t[1]}</span></div>
+    <div class="mut">${esc(ddmmJ(x.ng))} · ${esc(x.l)}${mo && x.tt !== 'tra' && x.han ? ' · hạn ' + esc(ddmmJ(x.han)) : ''}${mo ? '' : ' · ' + esc(x.kq) + (x.dn ? ' · ' + esc(x.dn) : '')}</div>
+    ${x.so.length === 1 ? `<div>${esc(x.so[0][0])}: <b>${esc(x.so[0][1])}</b></div>` : x.so.length ? `<div class="klso3${x.n === 'tien' ? ' gxt3' : ''}">${x.so.map(([a, b]) => `<div><span class="mut">${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>` : ''}
+    ${x.n !== 'kho' && x.sp ? `<div class="mut">${esc(x.sp)}</div>` : ''}${x.gc ? `<div class="mut">${esc(x.gc)}</div>` : ''}${x.het ? '<div class="mut">Số nay đã khớp, chờ Giám đốc duyệt.</div>' : ''}
+    ${x.don && x.don.length ? `<details class="cnd"><summary>${x.don.length} đơn đã thu trong ngày</summary>${x.don.map((d) => `<div class="cni"><div><b>${esc(d.ch)}</b><span>${soVN(d.tien)}</span></div>${anhPhieu(d.anh)}</div>`).join('')}</details>` : ''}
+    ${x.hd && (x.anh || x.n === 'tien') ? anhPhieu(x.anh || '') : ''}
+    ${x.n !== 'anh' && x.tn && x.l !== 'Sổ quỹ chưa khớp' ? `<div class="gxtn">${x.n === 'kho' ? 'Người liên quan' : 'Sale phụ trách'}: <b>${esc(x.tn)}</b>${mo && x.n === 'kho' && r.doi_nguoi ? ' <button class="btn nho" data-gn>Đổi người</button>' : ''}</div>` : ''}
+    ${x.ly || x.gt ? `<div class="klgt">💬 <b>${esc(x.ly)}</b>${x.gt ? (x.ly ? ': ' : '') + esc(x.gt) : ''}${x.am ? ` · <a href="${esc(x.am)}" target="_blank" rel="noopener">Xem ảnh mới</a>` : ''}<div class="mut">${esc(x.gn)} · ${esc(x.gl)}</div></div>` : ''}
+    ${x.hoi ? `<div class="klgt gxh">❓ Giám đốc hỏi: ${esc(x.hoi)}<div class="mut">${esc(x.hl)}</div></div>` : ''}
+    ${mo ? `<div class="hang" style="flex-wrap:wrap">${r.duyet ? '<button class="btn nho p" data-gd>Đóng dòng</button><button class="btn nho" data-gh>Hỏi thêm</button>' : ''}<button class="btn nho ${r.duyet ? '' : 'p'}" data-gt>${x.gt || x.ly ? 'Sửa trả lời' : x.n === 'anh' ? 'Gắn ảnh / ghi lý do' : 'Giải trình'}</button></div>` : ''}</div>`;
+}
+function veGiaiTrinh(body) {
+  const r = GX.r, ten = GX.chi ? 'Kho lệch · Hà Nội' : 'Cần giải trình', nhieu = r.nhom.length > 1, trong = r.dong.filter((x) => !GX.nhom || x.n === GX.nhom), dem = (t) => trong.filter((x) => gxTab(x) === t).length;
+  const tabs = trong.filter((x) => gxTab(x) === GX.tab), ngays = [...new Set(tabs.map((x) => x.ng))], loais = [...new Set(tabs.map((x) => x.l))];
+  if (GX.ngay && !ngays.includes(GX.ngay)) ngays.unshift(GX.ngay); if (GX.loai && !loais.includes(GX.loai)) GX.loai = '';
+  const ds = tabs.filter((x) => (!GX.ngay || x.ng === GX.ngay) && (!GX.loai || x.l === GX.loai)); [...GX.chon].forEach((k) => { if (!ds.some((x) => x.k === k)) GX.chon.delete(k); });
+  const ve = () => veGiaiTrinh(body), co = new Map(r.dong.map((x) => [x.k, x])), tim = (e) => co.get(e.closest('[data-gx]').dataset.gx);
+  body.innerHTML = `<h2 class="t">${ten}</h2><p class="mut">${GX.nhom === 'kho' ? `Đơn vị: gói. Sổ kho so với vận đơn.${r.luc ? ' Kiểm lần cuối ' + esc(r.luc) + '.' : ''} ` : ''}${r.duyet ? 'Chỉ anh đóng được dòng.' : 'Trả lời trong 2 ngày. Giám đốc xem rồi đóng dòng.'}</p>
+    ${!r.mo && !GX.chi && r.duyet ? '<div class="panel ntthu">Đang chạy thử, bộ phận Thanh toán và Ảnh hóa đơn chưa thấy mục này.</div>' : ''}
+    ${nhieu ? `<div class="gxb">${r.nhom.map((n) => { const a = r.dong.filter((x) => x.n === n), q = a.filter((x) => x.qua).length, c = a.filter((x) => gxTab(x) === 'mo').length, t = a.filter((x) => x.tt === 'tra').length; return `<button data-gn1="${n}" class="${GX.nhom === n ? 'on' : ''}" aria-pressed="${GX.nhom === n}"><b>${esc(r.ten[n])}</b><span>Chờ trả lời <b>${c}</b></span><span class="${q ? 'bad' : ''}">Quá hạn <b>${q}</b></span><span>Chờ duyệt <b>${t}</b></span></button>`; }).join('')}</div>` : ''}
+    ${!GX.nhom || GX.nhom === 'kho' ? r.chua_so.map((c) => `<div class="klso">${esc(ddmmJ(c.ngay))}: ${c.ca_ngay ? 'chưa có sổ kho, chưa so được' : 'chưa có sổ kho của ' + esc(c.nv.join(', '))}</div>`).join('') : ''}
+    <div class="seg">${[['mo', 'Chờ trả lời'], ['tra', 'Chờ duyệt'], ['xong', 'Đã xong']].map(([k, t]) => `<button data-gb="${k}" class="${GX.tab === k ? 'on' : ''}">${t} (${dem(k)})</button>`).join('')}</div>
+    <div class="klloc">${loais.length > 1 ? loais.map((l) => `<button class="btn nho ${GX.loai === l ? 'p' : ''}" data-gl="${esc(l)}">${esc(l)} ${tabs.filter((x) => x.l === l).length}</button>`).join('') : ''}
+      <select class="o" id="gxng" aria-label="Lọc theo ngày"><option value="">Mọi ngày</option>${ngays.map((d) => `<option value="${esc(d)}" ${d === GX.ngay ? 'selected' : ''}>${esc(ddmmJ(d))}</option>`).join('')}</select></div>
+    ${ds.length > 1 && GX.tab !== 'xong' ? `<label class="gxc gxall"><input type="checkbox" id="gxall"> Chọn cả ${ds.length} dòng</label>` : ''}
+    ${ds.map((x) => gxDong(x, r)).join('') || `<div class="panel mut">${{ mo: 'Không có dòng nào chờ trả lời.', tra: 'Không có dòng nào chờ duyệt.', xong: 'Chưa có dòng nào đóng trong 30 ngày qua.' }[GX.tab]}</div>`}<div id="gxtb"></div>`;
+  const thanh = () => { const n = GX.chon.size, a = $('#gxall'); if (a) { a.checked = n === ds.length; a.indeterminate = n > 0 && n < ds.length; }
+    const c = [...GX.chon].map((k) => co.get(k)), mot = new Set(c.map((x) => x.n)).size === 1 && c[0].n !== 'anh';
+    $('#gxtb').innerHTML = n ? `<div class="gxbar"><b>${n} dòng</b>${r.duyet ? '<button class="btn nho p" id="gxd">Đóng dòng</button><button class="btn nho" id="gxh">Hỏi thêm</button>' : ''}${mot ? '<button class="btn nho" id="gxt">Giải trình chung</button>' : ''}</div>` : '';
+    if ($('#gxd')) $('#gxd').onclick = () => gxHopDong(c, ve); if ($('#gxh')) $('#gxh').onclick = () => gxHopHoi(c, ve); if ($('#gxt')) $('#gxt').onclick = () => gxHopTra(c, ve); };
+  const bam = (s, f) => body.querySelectorAll(s).forEach((b) => (b.onclick = () => f(b)));
+  bam('[data-gn1]', (b) => { GX.nhom = GX.nhom === b.dataset.gn1 ? '' : b.dataset.gn1; GX.loai = GX.ngay = ''; ve(); });
+  bam('[data-gb]', (b) => { GX.tab = b.dataset.gb; ve(); }); bam('[data-gl]', (b) => { GX.loai = GX.loai === b.dataset.gl ? '' : b.dataset.gl; ve(); });
+  $('#gxng').onchange = (e) => { GX.ngay = e.target.value; ve(); };
+  body.querySelectorAll('[data-gc]').forEach((i) => (i.onchange = () => { const k = tim(i).k; if (i.checked) GX.chon.add(k); else GX.chon.delete(k); thanh(); }));
+  if ($('#gxall')) $('#gxall').onchange = (e) => { GX.chon.clear(); if (e.target.checked) ds.forEach((x) => GX.chon.add(x.k)); body.querySelectorAll('[data-gc]').forEach((i) => (i.checked = e.target.checked)); thanh(); };
+  bam('[data-gd]', (b) => gxHopDong([tim(b)], ve)); bam('[data-gh]', (b) => gxHopHoi([tim(b)], ve)); bam('[data-gt]', (b) => gxHopTra([tim(b)], ve)); bam('[data-gn]', (b) => gxHopNguoi(tim(b), ve)); thanh();
+}
+/** Gửi theo từng nhóm, mỗi lượt tối đa 100 dòng. Dòng nào máy chủ báo xong mới đổi trên màn. */
+async function gxGui(ds, p, ve) {
+  let n = 0, loi = '', chuaBao = false; const body = $('#body');
+  for (const nhom of [...new Set(ds.map((x) => x.n))]) { const a = ds.filter((x) => x.n === nhom);
+    for (let i = 0; i < a.length && !loi; i += 100) {
+      const k = await api('gtr_ghi', { nhom, khoa: a.slice(i, i + 100).map((x) => x.k), ...p }); if (!k.ok) { loi = k.loi; break; }
+      const m = k.moi; n += k.xong.length; chuaBao = chuaBao || k.chua_bao;
+      a.filter((x) => k.xong.includes(x.k)).forEach((x) => { GX.chon.delete(x.k);
+        if (p.viec === 'tra') Object.assign(x, { tt: 'tra', qua: false, ly: m.ly_do, gt: m.giai_trinh, gn: m.gt_nguoi, gl: 'vừa xong' }, m.anh_moi ? { am: m.anh_moi } : {}); if (p.viec === 'hoi') Object.assign(x, { tt: 'hoi', qua: false, hoi: m.hoi_them, hl: 'vừa xong', han: m.han });
+        if (p.viec === 'dong') Object.assign(x, { tt: 'xong', qua: false, kq: m.ket_qua, dn: m.dong_nguoi }); if (p.viec === 'nguoi') x.tn = m.trach_nhiem; });
+      if (k.hong.length) loi = `${k.hong.length} dòng chưa đóng được vì Sheet vừa đổi. Mở lại mục này rồi thử tiếp.`;
+    } }
+  if (n && $('#body') === body && body.querySelector('#gxng')) ve();
+  if (loi) { bao(n ? `Xong ${n} dòng. ${loi}` : loi); return false; }
+  bao(chuaBao ? 'Đã lưu, nhưng chưa gửi được thông báo.' : { tra: 'Đã gửi trả lời', hoi: 'Đã hỏi lại bộ phận', dong: `Đã đóng ${n} dòng`, nguoi: 'Đã đổi người' }[p.viec]); return true;
+}
+const gxDau = (ds) => (ds.length === 1 ? `<p><b>${esc(gxTen(ds[0]))}</b><br><span class="mut">${esc(ddmmJ(ds[0].ng))} · ${ds[0].so.map(([a, b]) => esc(a + ' ' + b)).join(' · ') || esc(ds[0].l)}</span></p>` : `<p class="mut">Áp cho ${ds.length} dòng đang chọn.</p>`);
+/** nut: id nút gửi. lam() trả true khi xong → đóng hộp. */
+function gxNut(nut, lam) { const b = $(nut); b.onclick = async () => { b.disabled = true; let ok = false; try { ok = await lam(); } finally { if (b.isConnected) { b.disabled = false; if (ok) dongHop(); } } }; }
+function gxHopDong(ds, ve) {
+  const chua = ds.filter((x) => gxTab(x) === 'mo').length;
+  hop(`<h3>Đóng ${ds.length} dòng</h3>${gxDau(ds)}${chua ? `<p class="bad">${chua} dòng chưa có trả lời của bộ phận.</p>` : ''}<p class="mut">"Đã sửa": số đã được sửa hoặc đã rõ. "Không phải lỗi": bỏ khỏi danh sách lệch.</p>
+    <div class="hang" style="flex-wrap:wrap"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn" id="gxk">Không phải lỗi</button><button class="btn p" id="gxs">Đã sửa</button></div>`);
+  [['#gxs', 'Đã sửa'], ['#gxk', 'Không phải lỗi']].forEach(([i, v]) => gxNut(i, () => gxGui(ds, { viec: 'dong', ket_qua: v }, ve)));
+}
+function gxHopHoi(ds, ve) {
+  hop(`<h3>Hỏi thêm</h3>${gxDau(ds)}<textarea class="o" id="gxv" rows="3" maxlength="500" placeholder="Cần bộ phận nói rõ điều gì?" aria-label="Nội dung hỏi thêm"></textarea><p class="mut">Bộ phận nhận thông báo, có thêm 2 ngày để trả lời.</p><div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="gxok">Gửi</button></div>`);
+  gxNut('#gxok', () => { const v = $('#gxv').value.trim(); if (v.length < 5) { bao('Ghi rõ cần hỏi gì (ít nhất 5 chữ).'); return false; } return gxGui(ds, { viec: 'hoi', noi_dung: v }, ve); });
+}
+function gxHopTra(ds, ve) {
+  const x = ds[0], anh = x.n === 'anh', msk = Date.now().toString(36) + Math.random().toString(36).slice(2, 10), cu = ds.length === 1 && x.ly !== 'Đã gắn ảnh mới' ? x : {}; let tep = null;
+  hop(`<h3>${anh ? 'Ảnh hóa đơn' : 'Giải trình'}</h3>${gxDau(ds)}
+    ${anh ? '<label class="btn p" id="gxchon">📷 Chọn ảnh phiếu<input type="file" accept="image/*" id="gxf" hidden></label><div class="mut" id="gxft" style="margin:6px 0">Ảnh cũ vẫn giữ nguyên. Không có ảnh thì chọn lý do bên dưới.</div>' : ''}
+    <label>Lý do<select class="o" id="gxl"><option value="">Chọn lý do</option>${GX.r.ly[x.n].map((l) => `<option ${l === cu.ly ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+    <label>Nói rõ thêm<textarea class="o" id="gxv" rows="3" maxlength="500" placeholder="Chuyện gì đã xảy ra?">${esc(cu.gt || '')}</textarea></label><div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="gxok">Gửi</button></div>`);
+  if (anh) $('#gxf').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; tep = null;
+    try { const t = await docTep(f); if (!/^image\/(jpeg|png|webp)$/.test(t.mime)) throw new Error('Chọn ảnh JPG hoặc PNG.'); const xau = await kiemAnh(t); if (xau && !confirm(`${NHAC_ANH[xau]}. Bấm "Hủy" để chọn ảnh khác, "OK" để vẫn dùng ảnh này.`)) { e.target.value = ''; return; } tep = t; if ($('#gxft')) $('#gxft').innerHTML = `✅ Đã chọn ${esc(f.name)}. Bấm Gửi.`; }
+    catch (er) { bao(er.message || 'Không đọc được ảnh'); } };
+  gxNut('#gxok', () => { const l = $('#gxl').value, v = $('#gxv').value.trim();
+    if (!tep) { if (!l) { bao(anh ? 'Chọn ảnh, hoặc chọn lý do không có ảnh.' : 'Chọn lý do.'); return false; } if (v.length < 5) { bao('Nói rõ thêm (ít nhất 5 chữ).'); return false; } } else bao('Đang gửi ảnh…');
+    return gxGui(ds, { viec: 'tra', ly_do: l, noi_dung: v, ...(tep ? { tep, ma_su_kien: msk } : {}) }, ve); });
+}
+async function gxHopNguoi(x, ve) {
+  await dsChon(); hop(`<h3>Người liên quan</h3>${gxDau([x])}<select class="o" id="gxv" aria-label="Người liên quan">${((DS_CHON && DS_CHON.nguoi) || []).map((n) => `<option ${n === x.tn ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="gxok">Lưu</button></div>`);
+  gxNut('#gxok', () => gxGui([x], { viec: 'nguoi', noi_dung: $('#gxv').value }, ve));
 }
 /* ---------- NỘP TIỀN CUỐI NGÀY (V-261223-19): người giao khai, thủ quỹ nhận. Chưa mở cho nhân viên: máy chủ chỉ trả cho Giám đốc ---------- */
 const NT_S = { ngay: '', nv: '', r: null, f: null };

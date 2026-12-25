@@ -259,6 +259,12 @@ table.vb tr:hover td{background:#fafcfb}table.vb tr.vct>td{background:#f7f9f8;pa
 .klgt{background:#f3f7f4;border-radius:10px;padding:8px 10px;margin-top:6px}
 .klthe .hang{justify-content:flex-start}
 @media(max-width:760px){#body:has(.klthe){padding-bottom:230px}}
+/* cần giải trình (V-261225-24) */
+.gxb{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.gxb button{display:grid;gap:2px;text-align:left;font:inherit;font-size:13px;color:inherit;background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:10px;cursor:pointer;min-width:0}.gxb button.on{outline:2px solid #1f7a3f}.gxb button>span{display:flex;justify-content:space-between;gap:4px}
+.gxc{display:flex;gap:8px;align-items:flex-start;margin:0;min-width:0}.gxc input{width:20px;height:20px;flex:none;margin:0}.gxall{margin:4px 0 8px;align-items:center}.gxtn{margin-top:6px}.klgt.gxh{background:var(--o1)}
+.gxt3 b{font-size:15px;white-space:nowrap}
+.gxbar{position:sticky;bottom:12px;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 4px 16px #0003}
+@media(max-width:760px){.gxbar{position:fixed;left:10px;right:10px;bottom:76px;z-index:30}.gxb button{padding:8px;font-size:12px}}
 /* chốt ngày (V-261223-07) */
 .cndau{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:center;margin-bottom:12px}.cndau h3{margin:0 0 4px;font-size:15px}.cndau .btn{min-width:44px;min-height:40px;font-size:18px}.cndau .btn:disabled{opacity:.3}
 .cnl{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}.cnm{border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}

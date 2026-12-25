@@ -157,11 +157,11 @@ function hdcThieuAnh_(nv) {
   return { ok: true, ds: ds.filter(function (x) { return nv.vai === 'chu' || x.nguoi === toi; }), qua_han: ql ? ds.filter(function (x) { return x.no && x.con < 0; }) : [] };
 }
 /** Chụp bổ sung ảnh cho phiếu thiếu; p = {ma, tep}. Lưu Drive, ghi vào phiếu, đặt "Chờ ảnh" để gửi sang Sheet cũ. */
-function hdcBoSungAnh_(nv, p) {
-  if (!coQuyenGhi_(nv, GHI.hoa_don_one)) return { ok: false, loi: 'Không có quyền.' };
+function hdcBoSungAnh_(nv, p, keToan) { // keToan: gọi từ 43_giai_trinh.js, quyền đã kiểm ở đó
+  if (!keToan && !coQuyenGhi_(nv, GHI.hoa_don_one)) return { ok: false, loi: 'Không có quyền.' };
   var ma = String(p.ma || ''), d = hdcDoc_(ma); if (!d) return { ok: false, loi: 'Không thấy phiếu.' };
   var d0 = d.ds[0];
-  if (nv.vai !== 'chu' && nv.vai !== 'ql' && d0.nguoi_tao !== String(nv.ten_goi || nv.ten)) return { ok: false, loi: 'Chỉ bổ sung ảnh cho phiếu của mình.' };
+  if (!keToan && nv.vai !== 'chu' && nv.vai !== 'ql' && d0.nguoi_tao !== String(nv.ten_goi || nv.ten)) return { ok: false, loi: 'Chỉ bổ sung ảnh cho phiếu của mình.' };
   if (d0.trang_thai === 'Đã hủy') return { ok: false, loi: 'Phiếu đã hủy.' };
   if (d0.tep_id) return { ok: true, ma: ma, lap_lai: true };
   if (!p.tep || !p.tep.b64 || !/^image\//.test(String(p.tep.mime || ''))) return { ok: false, loi: 'Cần 1 ảnh chụp phiếu.' };

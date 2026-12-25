@@ -158,7 +158,8 @@ function slSua_(nv, p) {
     if (p.xem) { var x = slKeHoach_(p); return { ok: true, can_pin: q === 'pin', dau: x.dau, canh: x.canh, o: x.o.map(function (y) { return { ten: SL.TEN[y.ten], cu: slHien_(y.cu), moi: slHien_(y.moi) }; }) }; }
     var ly = String(p.ly_do || '').trim().slice(0, 300); if (ly.length < 5) return { ok: false, loi: 'Ghi rõ lý do (ít nhất 5 chữ).' };
     lock = LockService.getUserLock(); if (!lock.tryLock(25000)) { lock = null; return { ok: false, loi: 'Có người đang sửa, đợi vài giây rồi bấm lại.' }; } // khóa riêng của phần sửa, không chặn chấm công / nhập phiếu
-    var k = slKeHoach_(p); if (p.viec !== 'bo_qua' && k.dau !== p.dau) return { ok: false, doi: true, loi: 'Số trên Sheet vừa thay đổi. Xem lại rồi bấm sửa.' };
+    var k = slKeHoach_(p); if (p.viec === 'bo_qua' && nv.vai !== 'chu' && gtrCuaChu_(k)) throw slLoi_('Chỉ Giám đốc đóng được dòng này. Bộ phận trả lời ở mục Cần giải trình / Kho lệch.');
+    if (p.viec !== 'bo_qua' && k.dau !== p.dau) return { ok: false, doi: true, loi: 'Số trên Sheet vừa thay đổi. Xem lại rồi bấm sửa.' };
     return slGhi_(nv, k, ly);
   } catch (e) { if (e.sl) return { ok: false, loi: e.message }; throw e; }
   finally { if (lock) lock.releaseLock(); }
@@ -192,7 +193,7 @@ function slMoi_(tab, ban) {
   return ra;
 }
 /** Cho cnNguon_: giá vừa sửa + các dòng quản lý đã ghi "Không phải lỗi". */
-function slNguon_() { var bo = {}; slBang_().forEach(function (r) { if (r.viec === 'bo_qua' && r.trang_thai === 'ok') bo[r.khoa] = 1; }); return { gia: slMoi_('DanhMucSieuThi', 'NT1.bang_gia'), bo: bo }; }
+function slNguon_(so) { var bo = {}, g = so || gtrSo_(); Object.keys(g).forEach(function (k) { if (g[k].loai === GTR.LUON && g[k].ket_qua === 'Không phải lỗi') bo['thu|' + g[k].ma_phieu] = 1; }); slBang_().forEach(function (r) { if (r.viec === 'bo_qua' && r.trang_thai === 'ok') bo[r.khoa] = 1; }); return { gia: slMoi_('DanhMucSieuThi', 'NT1.bang_gia'), bo: bo }; }
 
 /** Các ngày vừa sửa số gói / sổ kho: { ngày: giờ sửa cuối } → cnCanDoc_ đọc lại nếu số đã lưu cũ hơn. */
 function slNgayHang_() { var m = {}; slBang_().forEach(function (r) { if (/"ten":"(so_luong|moi_cu)"/.test(r.o)) m[ngayISO_(r.ngay)] = String(r.luc); }); return m; }

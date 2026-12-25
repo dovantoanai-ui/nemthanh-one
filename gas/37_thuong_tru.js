@@ -25,7 +25,7 @@ function ttTim_(ds) {
 
 /** Mọi khoản máy tìm được trong tháng (nhớ 15 phút). xem: vừa có dữ liệu mới mà lịch chưa tính lại thì dùng tạm bản gần nhất (tối đa 40 phút); lúc duyệt luôn tính theo số mới. */
 function ttMay_(thang, xem) {
-  var k = 'tt|' + thang + '|' + ['NT3.loi_hoa_don', 'NT3.sua_lech_one', 'NT4.chot_ngay_one', 'NT1.toa_do_ch_one', 'NT7.viec_one', 'NT7.kho_lech_one', 'VDS.LoiDoiChieu', 'NT1.bang_gia', 'NT1.cua_hang'].map(demBan_).join('|');
+  var k = 'tt|' + thang + '|' + ['NT3.loi_hoa_don', 'NT3.sua_lech_one', 'NT4.chot_ngay_one', 'NT1.toa_do_ch_one', 'NT7.viec_one', 'NT7.giai_trinh_one', 'VDS.LoiDoiChieu', 'NT1.bang_gia', 'NT1.cua_hang'].map(demBan_).join('|');
   var cu = 'ttcu|' + thang + '|' + ONE.PHIEN_BAN + '|' + homNay_(), moi = !xem, kq = demBoc_(k, 900, function () { var c = xem ? demLay_(cu) : null; if (c) { c.loi_so = 1; return c; } moi = true; return ttTinh_(thang); });
   if (moi) demGhi_(cu, kq, 2400); return kq;
 }

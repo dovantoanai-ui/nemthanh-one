@@ -49,7 +49,7 @@ function tbGui_(nv, p) {
   if (pv !== 'all' && !gt.length) return { ok: false, loi: 'Chưa chọn phòng ban / người nhận.' };
   return { ok: true, ma: tbThem_(nv.ten_goi || nv.ten, td, nd, pv, gt, ten), ten_nhan: ten };
 }
-/** lien: bấm tin thì mở gì — 'viec:<mã>' | 'bc[:ngay|tuan|thang[:kỳ]]' | 'cham_cong' | 'ban_do' | 'kho_lech[:ngày]' | 'no_phieu' */
+/** lien: bấm tin thì mở gì — 'viec:<mã>' | 'bc[:ngay|tuan|thang[:kỳ]]' | 'cham_cong' | 'ban_do' | 'kho_lech[:ngày]' | 'no_phieu' | 'giai_trinh[:nhóm]' */
 function tbThem_(gui, td, nd, pv, gt, ten, lien) {
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
   try {
@@ -91,6 +91,7 @@ function tbCaNhan_(nv) {
       if (cg.tong.cho_duyet) ds.push({ loai: 'cc', lien: 'cham_cong', can: false, td: '⏳ ' + cg.tong.cho_duyet + ' lý do chấm công đang chờ duyệt', nd: '' });
     }
   } catch (e) {}
+  if (nv.vai === 'chu') try { var gtc = gtrCho_(); if (gtc) ds.push({ loai: 'viec', lien: 'giai_trinh', can: true, td: '📋 ' + gtc + ' dòng giải trình chờ duyệt', nd: 'Mở mục Cần giải trình để đóng dòng hoặc hỏi thêm.' }); } catch (e) {}
   var tdM = {}, tdNow = new Date(); try { tdM = tdTheoViec_(); } catch (e) {}
   docBang_('NT7', 'viec_one').concat(docBang_('NT7', 'viec')).forEach(function (r) {
     if (/huy/.test(bo_dau_(r.trang_thai)) || bcLaXong_(r.trang_thai)) return;

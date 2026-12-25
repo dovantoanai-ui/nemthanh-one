@@ -8,7 +8,7 @@ function chotNgay_(p) {
   var nay = homNay_(), gio = Number(Utilities.formatDate(new Date(), ONE_TZ_(), 'H'));
   var ngay = ngayISO_(p.ngay) || (gio >= 17 ? nay : ngayLui_(1)), dau = cnDau_();
   if (ngay > nay || ngay < dau) return { ok: false, loi: 'Chỉ xem được từ ' + nhanNgay_(dau) + ' tới hôm nay.' };
-  var k = 'cn|' + ngay + '|' + ONE.PHIEN_BAN + '|' + nay + '|' + ['NT3.hoa_don_gan_day', 'NT3.loi_hoa_don', 'NT3.hoa_don_one', 'NT1.cua_hang', 'NT1.bang_gia', 'NT7.kho_lech_one', 'VDS.LoiDoiChieu', 'NT4.chot_ngay_one', 'NT3.sua_lech_one'].map(demBan_).join('|');
+  var k = 'cn|' + ngay + '|' + ONE.PHIEN_BAN + '|' + nay + '|' + ['NT3.hoa_don_gan_day', 'NT3.loi_hoa_don', 'NT3.hoa_don_one', 'NT1.cua_hang', 'NT1.bang_gia', 'NT7.giai_trinh_one', 'VDS.LoiDoiChieu', 'NT4.chot_ngay_one', 'NT3.sua_lech_one'].map(demBan_).join('|');
   k = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, k));
   var dem = p.lai ? null : demLay_(k); if (dem) return dem; // lai: vừa sửa số gói / sổ kho
   var kho = ngay < nay ? cnKho_(ngay, p.nhanh, p.lai) : null;
@@ -150,7 +150,7 @@ function cnChayHen() {
 function chotThang_(p) {
   var nay = homNay_(), t0 = nay.slice(0, 7), t1 = cnThangTruoc_(), thang = String(p.thang || t0);
   if (thang !== t0 && thang !== t1) return { ok: false, loi: 'Chỉ xem được tháng này và tháng trước.' };
-  var k = 'ct|' + thang + '|' + ONE.PHIEN_BAN + '|' + nay + '|' + ['NT3.hoa_don_gan_day', 'NT3.loi_hoa_don', 'NT3.hoa_don_one', 'NT1.cua_hang', 'NT1.bang_gia', 'NT7.kho_lech_one', 'VDS.LoiDoiChieu', 'NT4.chot_ngay_one', 'NT3.sua_lech_one'].map(demBan_).join('|');
+  var k = 'ct|' + thang + '|' + ONE.PHIEN_BAN + '|' + nay + '|' + ['NT3.hoa_don_gan_day', 'NT3.loi_hoa_don', 'NT3.hoa_don_one', 'NT1.cua_hang', 'NT1.bang_gia', 'NT7.giai_trinh_one', 'VDS.LoiDoiChieu', 'NT4.chot_ngay_one', 'NT3.sua_lech_one'].map(demBan_).join('|');
   k = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, k));
   var dem = demLay_(k); if (dem) return dem;
   var S = cnNguon_(), kho = cnDaLuu_(), G = {}, ds = [], T = { tien: 0, giao: 0, doi: 0 };

@@ -3,7 +3,7 @@
  * NGUYÊN TẮC: Sheet CŨ chỉ ĐỌC (openById + getValues). Mọi ghi chỉ vào 8 sổ NT mới.
  */
 var ONE = {
-  PHIEN_BAN: '0.65.0',
+  PHIEN_BAN: '0.66.0',
   SO: {            // 9 sổ mới (Drive "NemThanh One — Dữ liệu")
     NT1: '1zBmuqX3sWTAXopc05IHxMz05I9FfrqkA4jz56U7ptWU', // danh mục
     NT2: '1x3_FNwkOJ27bvIqPsbesrHYrug1sS-SeJpupPySkWSQ', // bán hàng
@@ -34,7 +34,7 @@ var ONE = {
   LEN_DON_GHI: { id: '1PBXxJdXkFZGzWp0G_Fog7S5nLPYm0NDl1uCG6CxxGbU', tab: 'Kiem_ton' },
   // NGOẠI LỆ 2 (anh duyệt 21/12/2026, V-261221-03): hóa đơn giao nhập trên One GỬI QUA CỬA của app giao hàng cũ (web app van-don-sale,
   // lệnh 'hoadon' + 'anh_hoadon') → tab HoaDon. Không ghi thẳng Sheet, không sửa code hệ cũ (27_hoa_don_cu.js).
-  // NGOẠI LỆ 3 (anh duyệt 23/12/2026, V-261223-01): màn Kho lệch ghi cột "Tình trạng" tab LoiDoiChieu khi quản lý đóng dòng (32_kho_lech.js).
+  // NGOẠI LỆ 3 (anh duyệt 23/12/2026, V-261223-01): màn Kho lệch ghi cột "Tình trạng" tab LoiDoiChieu khi Giám đốc đóng dòng (43_giai_trinh.js).
   // NGOẠI LỆ 4 (anh OK code 23/12/2026, V-261223-10 "sửa app cũng đồng nghĩa sửa trên sheet"): quản lý sửa chỗ lệch → ghi đúng ô của HoaDon,
   // DanhMucSieuThi (giá) và KhoHaNoi (số lượng, mới/cũ), có nhật ký + hoàn lại (34_sua_lech.js). Không thêm, không xóa dòng.
   // NGOẠI LỆ 5 (anh OK code 23/12/2026, V-261223-13): Đơn lẻ Hà Nội THÊM dòng DonLe vào KhoHaNoi; thu tiền / hủy chỉ sửa ô trên dòng One đã thêm, không xóa dòng (35_don_le.js).
