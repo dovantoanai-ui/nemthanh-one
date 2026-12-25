@@ -1,7 +1,7 @@
 /**
  * LỆCH Ở ĐÂU, BỘ PHẬN ĐÓ GIẢI TRÌNH (V-261225-24, anh OK code 25/12/2026: "hạn trong 2 ngày còn lại ok code").
- *  - tien: sổ quỹ khác phải nộp quá SQ.CHO_LECH → trưởng phòng sale; cửa hàng thu luôn mà phiếu ghi nợ → sale phụ trách cửa hàng + trưởng phòng sale (không báo người giao).
- *    Đơn giá trên phiếu khác bảng giá cửa hàng → cũng sale phụ trách + trưởng phòng sale (anh OK code 25/12/2026, lần 2). Dòng chưa có trong bảng giá vẫn ở Chốt ngày.
+ *  - tien: sổ quỹ khác phải nộp quá SQ.CHO_LECH → quản lý giao hàng (trước 25/12 chiều là trưởng phòng sale); cửa hàng thu luôn mà phiếu ghi nợ → sale phụ trách cửa hàng + quản lý giao hàng (không báo người giao).
+ *    Đơn giá trên phiếu khác bảng giá cửa hàng → cũng sale phụ trách + quản lý giao hàng (anh OK code 25/12/2026, lần 2). Dòng chưa có trong bảng giá vẫn ở Chốt ngày.
  *  - kho: Kho lệch / Đổi khác kho / Thu hồi khác kho → kho Hà Nội + quản lý Vận hành (32_kho_lech.js tính, màn Kho lệch).
  *  - anh: phiếu có hàng giao / thu hồi thiếu ảnh, ảnh mờ, ảnh không phải phiếu → kế toán bổ sung ảnh là xong, không phải giải trình, không chờ duyệt (anh 25/12/2026).
  * tien + kho: Chờ giải trình → Đã phản hồi → Đã xong. CHỈ Giám đốc đóng dòng hoặc hỏi thêm. Không kết luận về người, không tự sửa vận đơn, không trừ lương từ đây.
@@ -16,7 +16,7 @@ var GTR = { MO: true, TAB: 'giai_trinh_one', TINH: 'lech_so_quy_one', TU: '2026-
   COT_TINH: ['khoa', 'ngay', 'ten', 'phai', 'so', 'lech', 'don', 'ghi_chu', 'luc'] };
 
 /* ---------- AI XEM NHÓM NÀO ---------- */
-function gtrTP_(nv) { return nv.vai === 'ql' && bo_dau_(nv.khoi) === 'kinh doanh'; } // trưởng phòng sale
+function gtrTP_(nv) { return nv.vai === 'ql' && klVanHanh_(nv); } // anh 25/12/2026: tiền + giá chuyển từ trưởng phòng sale sang quản lý giao hàng
 function gtrNhom_(nv) {
   if (nv.vai === 'chu') return ['tien', 'kho', 'anh']; var a = klXem_(nv) ? ['kho'] : []; if (!GTR.MO) return a;
   if (gtrTP_(nv) || dsPB_(nv).indexOf('kinh-doanh') >= 0) a.unshift('tien'); if (dsPB_(nv).indexOf('ke-toan') >= 0) a.push('anh'); return a;

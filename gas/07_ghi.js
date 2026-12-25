@@ -117,7 +117,7 @@ function coQuyenSua_(nv, g) {
 }
 function coQuyenGhi_(nv, g) {
   if (g.vai.indexOf(nv.vai || 'nv') < 0) return false;
-  return nv.vai === 'chu' || dsPB_(nv).some(function (p) { return g.pb.indexOf(p) >= 0; }) || (g.tab === 'don_dat_one' && gtrTP_(nv)); // trưởng phòng sale lên đơn được (anh 25/12)
+  return nv.vai === 'chu' || dsPB_(nv).some(function (p) { return g.pb.indexOf(p) >= 0; }) || (g.tab === 'don_dat_one' && ldTP_(nv)); // trưởng phòng sale lên đơn được (anh 25/12)
 }
 
 /** Kiểm 1 giá trị theo luật: 'chu' bắt buộc · 'chu?' tùy · 'ngay' · 'so' >0 · 'sp' tên SP có trong danh mục · [..] chọn 1. */
