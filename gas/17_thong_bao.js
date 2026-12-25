@@ -50,7 +50,7 @@ function tbGui_(nv, p) {
   if (pv !== 'all' && !gt.length) return { ok: false, loi: 'Chưa chọn phòng ban / người nhận.' };
   return { ok: true, ma: tbThem_(nv.ten_goi || nv.ten, td, nd, pv, gt, ten), ten_nhan: ten };
 }
-/** lien: bấm tin thì mở gì — 'viec:<mã>' | 'bc[:ngay|tuan|thang[:kỳ]]' | 'cham_cong' | 'ban_do' | 'kho_lech[:ngày]' | 'no_phieu' | 'giai_trinh[:nhóm]' */
+/** lien: bấm tin thì mở gì — 'viec:<mã>' | 'bc[:ngay|tuan|thang[:kỳ]]' | 'cham_cong' | 'ban_do' | 'kho_lech[:ngày]' | 'no_phieu' | 'giai_trinh[:nhóm]' | 'ch_dm' */
 function tbThem_(gui, td, nd, pv, gt, ten, lien) {
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
   try {

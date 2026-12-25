@@ -45,12 +45,12 @@ MENU.kho.splice(MENU.kho.findIndex((m) => m[2] === 'phieu_kho_one') + 1, 0, ['Đ
 ['giao-van', 'kinh-doanh'].forEach((k) => MENU[k].splice(MENU[k].findIndex((m) => m[1] === 'luong') + 1, 0, ['Sản lượng lương', 'sl_luong'])); ['dieu-hanh', 'ke-toan'].forEach((k) => MENU[k].push(['Sản lượng lương', 'sl_luong'])); // V-261223-15
 MENU['dieu-hanh'].push(['Tổng quan kho', 'tong_quan_kho', null]); // quản lý + anh: hai kho, có nút chuyển (V-261223-05)
 const BANG_KHO = { kho_ha_noi: 'HN', kho_thanh_hoa: 'TH', san_luong: 'TH', ban_le_th: 'TH' }; // NV kho chỉ thấy bảng kho mình
-const xemMuc = (m) => (SG_MUC[m[1]] ? sgDuoc(m[1]) && (!m[2] || S.toi.kho === m[2]) : m[1] === 'nop_tien' ? !!S.toi.nop_tien : m[1] === 'sl_luong' ? !!S.toi.sl_luong : m[1] === 'don_le_hn' ? !!S.toi.don_le : m[1] === 'bang' && S.toi.kho && BANG_KHO[m[2]] ? BANG_KHO[m[2]] === S.toi.kho : m[1] === 'len_don' ? !!S.toi.len_don || S.toi.vai === 'chu' || (S.toi.phong_ban || []).some((x) => x === 'kinh-doanh' || x === 'giao-van') : m[1] === 'kho_lech' ? !!S.toi.kho_lech : m[1] === 'giai_trinh' ? !!S.toi.giai_trinh : m[1] !== 'tong_quan_kho' || ['chu', 'ql'].includes(S.toi.vai));
+const xemMuc = (m) => (SG_MUC[m[1]] ? sgDuoc(m[1]) && (!m[2] || S.toi.kho === m[2]) : m[1] === 'nop_tien' ? !!S.toi.nop_tien : m[1] === 'sl_luong' ? !!S.toi.sl_luong : m[1] === 'don_le_hn' ? !!S.toi.don_le : m[1] === 'bang' && S.toi.kho && BANG_KHO[m[2]] ? BANG_KHO[m[2]] === S.toi.kho : m[1] === 'len_don' || m[1] === 'ch_moi' ? !!S.toi.len_don || S.toi.vai === 'chu' || (S.toi.phong_ban || []).some((x) => x === 'kinh-doanh' || x === 'giao-van') : m[1] === 'kho_lech' ? !!S.toi.kho_lech : m[1] === 'giai_trinh' ? !!S.toi.giai_trinh : m[1] !== 'tong_quan_kho' || ['chu', 'ql'].includes(S.toi.vai));
 ['dieu-hanh', 'giao-van', 'kinh-doanh', 'kho', 'ke-toan'].forEach((k) => MENU[k].splice(1, 0, ['Quỹ tiền mặt', 'nop_tien'])); // V-261223-19, -21: gồm Thu chi + Nộp tiền
 Object.keys(MENU).forEach((k) => MENU[k].splice(MENU[k].findIndex((m) => m[1] === (k === 'giao-van' || k === 'kinh-doanh' ? 'sl_luong' : 'luong')) + 1, 0, ['Thưởng / trừ', 'thuong_tru'])); // V-261223-16
 Object.keys(MENU).forEach((k) => MENU[k].push(['Kỷ luật việc giao', 'ky_luat'])); /* anh chốt 15/12 (V-261215-06) */
 MENU.kho.push(['Gửi Sài Gòn', 'sg_nhap', 'TH']); // chỉ NV kho Thanh Hóa (anh chốt 23/12)
-MENU['dieu-hanh'].splice(2, 0, ['Lên đơn nhanh', 'len_don']); // trưởng phòng sale (anh 25/12)
+MENU['dieu-hanh'].splice(2, 0, ['Lên đơn nhanh', 'len_don'], ['Cửa hàng mới', 'ch_moi']); // trưởng phòng sale (anh 25/12)
 MENU['sai-gon'] = Object.keys(SG_MUC).map((k) => [SG_MUC[k], k]); // chi nhánh riêng (docs/saigon.js, V-261223-27): khai báo SAU các vòng lặp trên để không dính mục của Hà Nội
 const NHAN_COT = { cu_tt: 'Lên Sheet cũ', ma: 'Mã', nguoi_tao: 'Người nhập', tong_cuoi: 'Thành tiền (đ)', thanh_toan: 'Thanh toán', hinh_thuc: 'Hình thức', anh: 'Ảnh', ngay: 'Ngày', cua_hang: 'Cửa hàng', nguoi_giao: 'Người giao', san_pham: 'Sản phẩm', so_luong: 'SL', thanh_tien: 'Thành tiền',
   tinh_trang: 'Tình trạng', trang_thai: 'Trạng thái', ghi_chu: 'Ghi chú', nhan_vien: 'Nhân viên', nv: 'NV', sale: 'Sale', noi_dung: 'Nội dung' };
@@ -59,13 +59,13 @@ const S = { tok: localStorage.getItem(K.tok) || '', toi: JSON.parse(localStorage
 
 /* Apps Script MỚI "NemThanh-One-API" (URL công khai; quyền kiểm bằng phiên PIN). text/plain để trình duyệt không chặn CORS. */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzFxzRhl-Iw9CXEjLWrj80L5tDj1VVOfVZjJb11BA-E39fwcrph4JVk_SWYmuJuAhBabQ/exec';
-const DOC_LAI_DUOC = new Set(['ping', 'gtr_ds', 'sg_xem', 'sg_tep', 'dl_ds', 'nt_xem', 'nt_anh', 'sq_anh', 'qt_xem', 'qt_anh', 'tt_xem', 'sll_thang', 'sll_ngay', 'ds_dang_nhap', 'toi', 'bang', 'hom_nay', 'chot_ngay', 'chot_thang', 'dm_doc', 'luong_cua_toi', 'vd_hom_nay', 'nv_cu', 'ch_note_doc', 'ho_so_cu']);
+const DOC_LAI_DUOC = new Set(['ping', 'gtr_ds', 'sg_xem', 'sg_tep', 'dl_ds', 'nt_xem', 'nt_anh', 'sq_anh', 'qt_xem', 'qt_anh', 'tt_xem', 'sll_thang', 'sll_ngay', 'ds_dang_nhap', 'toi', 'bang', 'hom_nay', 'chot_ngay', 'chot_thang', 'dm_doc', 'luong_cua_toi', 'vd_hom_nay', 'nv_cu', 'ch_note_doc', 'ho_so_cu', 'chdm_xem']);
 async function api(loai, d = {}) {
   let r = null;
   const lanToiDa = DOC_LAI_DUOC.has(loai) ? 3 : 1;
   for (let lan = 1; lan <= lanToiDa && !r; lan++) {
     try {
-      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), loai === 'don_len' ? 400000 : ['ghi', 'gtr_ghi', 'sq_gui', 'hd_anh', 'gt_gui', 'ch_moi_gui', 'don_gui', 'td_gui', 'vd_hoan', 'ghim_toa_do', 'ghim_sai', 'ghim_sai_duyet', 'sl_sua', 'dl_ghi', 'dl_sua', 'sll_bao', 'sll_xl', 'tt_xl', 'tt_ph', 'tt_them', 'nt_nop', 'nt_nhan', 'nt_huy', 'qt_ghi', 'qt_dem', 'qt_huy'].includes(loai) || /^sg_(?!xem)/.test(loai) ? 90000 : 30000); // không chờ mãi khi mạng / máy chủ treo
+      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), loai === 'don_len' ? 400000 : ['ghi', 'gtr_ghi', 'sq_gui', 'hd_anh', 'gt_gui', 'ch_moi_gui', 'don_gui', 'td_gui', 'vd_hoan', 'ghim_toa_do', 'ghim_sai', 'ghim_sai_duyet', 'sl_sua', 'dl_ghi', 'dl_sua', 'sll_bao', 'sll_xl', 'tt_xl', 'tt_ph', 'tt_them', 'nt_nop', 'nt_nhan', 'nt_huy', 'qt_ghi', 'qt_dem', 'qt_huy'].includes(loai) || /^(sg_(?!xem)|chdm_)/.test(loai) ? 90000 : 30000); // không chờ mãi khi mạng / máy chủ treo
       try { const res = await fetch(API_URL, { method: 'POST', redirect: 'follow', signal: ac.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ loai, token: S.tok, ...d }) });
         r = await res.json(); } finally { clearTimeout(hen); }
     } catch (e) { if (lan < lanToiDa) await new Promise((ok) => setTimeout(ok, 500 * lan)); }
@@ -275,6 +275,7 @@ function moLien(l) {
   dongHop();
   if (k === 'viec') return moViec(l.slice(5));
   if (k === 'no_phieu') return moNoPhieu();
+  if (k === 'ch_dm') { CM.tab = 'ds'; return diMan('ch_moi'); }
   if (k === 'kho_lech' || k === 'giai_trinh') { GX.chi = k === 'kho_lech' ? 'kho' : ''; GX.nhom = k === 'kho_lech' ? 'kho' : a || ''; GX.ngay = k === 'kho_lech' ? a || '' : ''; GX.loai = ''; GX.tab = k === 'giai_trinh' && !a ? 'tra' : 'mo'; }
   if (k === 'chot_ngay') { S.cnNgay = a || ''; return diMan('hom_nay'); } // tin thu luôn mà ghi nợ (V-261225-05)
   if (k === 'bc') { BC_S.nv = ''; BC_S.xem = 'mot'; BC_S.loai = a || 'ngay'; if (a === 'tuan' && b) BC_S.kyT = b; if (a === 'thang' && b) BC_S.kyM = b; if (BC_S.loai === 'ngay') BC_S.ngay = b || homNay(); }
@@ -2114,7 +2115,7 @@ async function veBangCong() {
 async function manLenDon(body, chSan) {
   await dsChon();
   body.innerHTML = `<h2 class="t">Lên đơn nhanh</h2><div class="panel"><label for="ldch">Cửa hàng</label><input class="o" id="ldch" data-gych="1" autocomplete="off" placeholder="Gõ vài chữ tên cửa hàng, không cần dấu…" value="${esc(chSan || '')}">
-    <p class="mut">Chọn cửa hàng → xem lần giao gần nhất → bấm "Lên đơn như lần này" (sửa SL nếu cần) → Lưu. Đơn được gửi thẳng về kho, như app sale cũ.</p></div><div id="ldgy"></div>`;
+    <p class="mut">Chọn cửa hàng → xem lần giao gần nhất → bấm "Lên đơn như lần này" (sửa SL nếu cần) → Lưu. Đơn được gửi thẳng về kho, như app sale cũ.</p><button class="btn nho" id="ldmoi">Không thấy cửa hàng? Đưa vào danh mục</button></div><div id="ldgy"></div>`;
   const xem = async () => {
     const ch = $('#ldch').value.trim(); if (!ch) return;
     $('#ldgy').innerHTML = '<div class="panel"><div class="tai">Đang tải…</div></div>';
@@ -2132,6 +2133,7 @@ async function manLenDon(body, chSan) {
     }));
   };
   ganGoiYCH(body);
+  $('#ldmoi').onclick = () => { CM.tab = 'dm'; CM.f = { ten: $('#ldch').value.trim() }; diMan('ch_moi'); };
   $('#ldch').onchange = xem; $('#ldch').onkeydown = (e) => { if (e.key === 'Enter') xem(); };
   if (chSan) xem();
 }
@@ -2203,9 +2205,79 @@ async function manGheTham(body, chSan) {
 /* Cửa hàng mới (tiềm năng) → tab CH_TiemNang của app cũ. */
 const CM_LOAI = ['Tạp hóa', 'Siêu thị mini', 'Thực phẩm / đồ khô', 'Quán ăn / nhà hàng', 'Khác'];
 const CM_KQ = ['Đồng ý lấy thử', 'Hẹn quay lại', 'Đang cân nhắc', 'Từ chối'];
-function manChMoi(body) {
+/* Đưa cửa hàng vào danh mục (V-261225-29): sale gửi → trưởng phòng sale / Giám đốc duyệt → máy chủ điền dòng DanhMucSieuThi. */
+const CM = { tab: '', f: null, r: null }, CM_MAU = { 'Chờ duyệt': 'y', 'Đã vào danh mục': 'g', 'Trả lại': 'r' };
+async function manChMoi(body) {
+  body.innerHTML = '<h2 class="t">Cửa hàng mới</h2><div class="panel"><div class="tai">Đang tải…</div></div>';
+  const r = await api('chdm_xem'); if (!body.isConnected || !body.querySelector('.tai')) return;
+  if (!r.ok) { body.innerHTML = `<h2 class="t">Cửa hàng mới</h2><div class="panel"><p class="bad">${esc(r.loi)}</p><button class="btn" id="cmlai">Thử lại</button></div><h3>Ghim nơi chào</h3><div id="cmx"></div>`; $('#cmlai').onclick = () => manChMoi(body); veChGhim($('#cmx'), body); return; }
+  CM.r = r; if (DS_CHON && r.ds.some((x) => x.tt === 'Đã vào danh mục' && !(DS_CHON.cua_hang || []).includes(x.ten))) DS_CHON = null; // cửa hàng vừa duyệt phải hiện ở Lên đơn
+  if (!CM.tab) CM.tab = r.ds.some((x) => (r.duyet && x.tt === 'Chờ duyệt') || (x.cua_toi && x.tt === 'Trả lại')) ? 'ds' : 'dm';
+  veChMoi(body);
+}
+function veChMoi(body) {
+  const r = CM.r, cho = r.ds.filter((x) => x.tt === 'Chờ duyệt' || x.tt === 'Trả lại').length;
+  body.innerHTML = `<h2 class="t">Cửa hàng mới</h2><div class="seg">${[['dm', 'Đưa vào danh mục'], ['ds', `${r.duyet ? 'Chờ duyệt' : 'Đã gửi'} (${cho})`], ['ghim', 'Ghim nơi chào']].map(([k, t]) => `<button data-cm="${k}" class="${CM.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div><div id="cmx"></div>`;
+  body.querySelectorAll('[data-cm]').forEach((b) => (b.onclick = () => { CM.tab = b.dataset.cm; CM.f = null; veChMoi(body); }));
+  ({ dm: veChDM, ds: veChDS, ghim: veChGhim })[CM.tab]($('#cmx'), body);
+}
+const cmSo = (v) => String(v == null ? '' : v).replace(/\D/g, '');
+function veChDM(o, body) {
+  const r = CM.r, c = r.chon, f = CM.f || {}, msk = taoMsk(), g0 = f.gia, sel = (id, ds, v, dau) => `<select class="o" id="${id}">${dau ? `<option value="">${dau}</option>` : ''}${ds.map(([a, t]) => `<option value="${esc(a)}" ${a === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  const gia = (x) => { const v = g0 ? g0[x.sp] : x.gia; return `<div class="cmg"><label>${esc(x.sp)}</label><input class="o" data-sp="${esc(x.sp)}" inputmode="numeric" aria-label="Giá ${esc(x.sp)}" value="${v ? soVN(v) : ''}" placeholder="${x.goi_y ? 'Hay dùng ' + soVN(x.goi_y) : 'Không bán'}"></div>`; };
+  const chinh = c.sp.filter((x) => !x.san), phu = c.sp.filter((x) => x.san);
+  o.innerHTML = `<div class="panel">${f.ma ? `<p><b>Sửa phiếu của ${esc(f.nguoi)}</b>${f.ly_do ? `<br><span class="bad">Cần sửa: ${esc(f.ly_do)}</span>` : ''}</p>` : `<p class="mut">Dùng khi cửa hàng đồng ý lấy hàng. ${r.duyet ? 'Gửi xong bấm Duyệt ở mục bên cạnh.' : 'Trưởng phòng sale hoặc Giám đốc duyệt xong thì lên đơn được.'}</p>
+    ${r.tiem_nang.length ? `<label for="cdtn">Lấy từ cửa hàng đã ghim</label>${sel('cdtn', r.tiem_nang.map((x, i) => [String(i), [x.ten, x.nguoi, x.kq].filter(Boolean).join(' · ')]), '', '— không chọn —')}` : ''}`}
+    <label for="cdten">Tên cửa hàng *</label><input class="o" id="cdten" value="${esc(f.ten || '')}" maxlength="80" autocomplete="off">
+    <label for="cdsdt">SĐT</label><input class="o" id="cdsdt" inputmode="tel" value="${esc(f.sdt || '')}">
+    <label for="cddc">Địa chỉ *</label><input class="o" id="cddc" value="${esc(f.dia_chi || '')}" placeholder="Số nhà, tên đường">
+    <label for="cdq">Quận *</label>${sel('cdq', c.quan.map((x) => [x.ten, x.ten]), f.quan, '— chọn —')}
+    <label for="cdkv">Khu vực giao *</label>${sel('cdkv', c.kv.map((x) => [x.ma, `Sale ${x.sale} · giao ${x.giao} · ${x.ten}`]), f.kv, '— chọn —')}
+    <label for="cdch">Chuỗi</label><input class="o" id="cdch" list="cdchl" value="${esc(f.chuoi || 'ST lẻ')}"><datalist id="cdchl">${c.chuoi.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>
+    <label for="cdtt">Thanh toán *</label>${sel('cdtt', c.thu.map((x) => [x, x === 'TT luôn' ? 'Thu luôn' : x]), f.thanh_toan, '— chọn —')}
+    <label for="cdvat">Xuất VAT *</label>${sel('cdvat', c.vat.map((x) => [x, x]), f.vat, '— chọn —')}
+    <h3>Giá bán (đ)</h3><p class="mut">Đã điền giá hay dùng. Cửa hàng không bán mã nào thì để trống.</p>${chinh.map(gia).join('')}
+    <details><summary>${phu.length} mã khác theo giá chuẩn</summary>${phu.map(gia).join('')}</details>
+    <label for="cdgc">Ghi chú cho người duyệt</label><textarea class="o" id="cdgc" rows="2">${esc(f.ghi_chu || '')}</textarea>
+    <div class="loi" id="cdl"></div><button class="btn p" id="cdok">${f.ma ? 'Lưu lại' : 'Gửi duyệt'}</button></div>`;
+  let td = f.toa_do || '';
+  if ($('#cdtn')) $('#cdtn').onchange = (e) => { const x = r.tiem_nang[e.target.value]; if (!x) { td = ''; return; } td = x.toa_do; $('#cdten').value = x.ten; const s = cmSo(x.sdt); $('#cdsdt').value = /^0\d{8,10}$/.test(s) ? s : /^[1-9]\d{8}$/.test(s) ? '0' + s : ''; };
+  $('#cdq').onchange = (e) => { const x = c.quan.find((y) => y.ten === e.target.value); $('#cdkv').value = x && c.kv.some((y) => y.ma === x.kv) ? x.kv : ''; };
+  o.querySelectorAll('[data-sp]').forEach((i) => (i.onblur = () => { const s = cmSo(i.value); i.value = s ? soVN(+s) : ''; }));
+  $('#cdok').onclick = async () => {
+    const v = (i) => $('#' + i).value.trim(), nut = $('#cdok'), loi = (t) => ($('#cdl').textContent = t), gia = {}; o.querySelectorAll('[data-sp]').forEach((i) => { const s = cmSo(i.value); if (s) gia[i.dataset.sp] = +s; });
+    nut.disabled = true; loi('Đang gửi…');
+    const k = await api('chdm_gui', { ma: f.ma, msk, ten: v('cdten'), sdt: v('cdsdt'), dia_chi: v('cddc'), quan: v('cdq'), kv: v('cdkv'), chuoi: v('cdch'), thanh_toan: v('cdtt'), vat: v('cdvat'), ghi_chu: v('cdgc'), toa_do: td, gia });
+    if (!nut.isConnected) return; if (!k.ok) { nut.disabled = false; return loi(k.loi); }
+    bao(f.ma ? 'Đã lưu' : 'Đã gửi duyệt ✅'); CM.f = null; CM.tab = 'ds'; manChMoi(body);
+  };
+}
+function veChDS(o, body) {
+  const r = CM.r, c = r.chon, thuTu = { 'Chờ duyệt': 0, 'Trả lại': 1 }, ds = r.ds.slice().sort((a, b) => (thuTu[a.tt] ?? 2) - (thuTu[b.tt] ?? 2));
+  o.innerHTML = (r.can_pin ? '<div class="panel"><p>Đặt PIN riêng rồi mới duyệt được, để ghi đúng tên người duyệt.</p><button class="btn nho p" onclick="doiPin()">Đổi PIN</button></div>' : '') + (ds.map((x) => {
+    const kv = c.kv.find((y) => y.ma === x.kv), mo = x.tt === 'Chờ duyệt' || x.tt === 'Trả lại', khac = c.sp.filter((y) => (y.san ? y.gia !== (x.gia[y.sp] || 0) : (x.gia[y.sp] || 0) !== y.gia)), so = Object.keys(x.gia).length;
+    const nem = c.sp.filter((y) => !y.san && x.gia[y.sp]);
+    return `<div class="panel cmd" data-cd="${esc(x.ma)}"><div class="cmh"><b>${esc(x.ten)}</b><span class="cmt ${CM_MAU[x.tt] || ''}">${esc(x.tt)}</span></div><div class="mut">${esc([x.dia_chi, x.quan].join(', '))}</div>
+      <div>${esc([x.sdt || 'Chưa có SĐT', x.chuoi, x.thanh_toan === 'TT luôn' ? 'Thu luôn' : x.thanh_toan, x.vat].join(' · '))}</div><div>${kv ? `Sale <b>${esc(kv.sale)}</b> · giao <b>${esc(kv.giao)}</b>` : `<span class="bad">Khu vực ${esc(x.kv)} chưa có người giao</span>`}</div>
+      ${nem.length ? `<div>${nem.map((y) => `${esc(y.sp)} <b>${soVN(x.gia[y.sp])}</b>`).join(' · ')}</div>` : ''}
+      ${mo ? `<div class="${khac.length ? 'warn' : 'mut'}">${khac.length ? 'Khác giá hay dùng: ' + khac.map((y) => `${esc(y.sp)} ${x.gia[y.sp] ? soVN(x.gia[y.sp]) : 'không bán'}${y.gia ? ` (hay dùng ${soVN(y.gia)})` : ''}`).join(', ') : `Cả ${so} mã đúng giá hay dùng`}</div>` : ''}
+      ${x.giong.length ? `<div class="warn">Danh mục có cửa hàng gần giống: ${x.giong.map(esc).join(', ')}</div>` : ''}${x.ghi_chu ? `<div>💬 ${esc(x.ghi_chu)}</div>` : ''}${x.ly_do ? `<div class="bad">${esc(x.ly_do)}</div>` : ''}
+      <div class="mut">${esc(x.nguoi)} gửi ${esc(ddmmJ(x.luc.slice(0, 10)))}${x.xl_nguoi ? ` · ${esc(x.xl_nguoi)} ${x.tt === 'Đã vào danh mục' ? 'duyệt' : 'xử lý'} ${esc(ddmmJ(x.xl_luc.slice(0, 10)))}` : ''}</div>
+      <div class="loc">${mo ? `${r.duyet && x.tt === 'Chờ duyệt' && !r.can_pin ? '<button class="btn nho p" data-v="duyet">Duyệt</button><button class="btn nho" data-v="tra">Trả lại</button>' : ''}<button class="btn nho" data-v="sua">Sửa</button><button class="btn nho" data-v="huy">Hủy</button>` : x.tt === 'Đã vào danh mục' ? '<button class="btn nho p" data-v="don">Lên đơn</button>' : ''}</div></div>`;
+  }).join('') || '<div class="panel mut">Chưa có cửa hàng nào.</div>');
+  o.querySelectorAll('[data-v]').forEach((b) => (b.onclick = async () => {
+    const x = ds.find((y) => y.ma === b.closest('[data-cd]').dataset.cd), v = b.dataset.v;
+    const gui = async (d, xong) => { const k = await api('chdm_xl', { ma: x.ma, viec: v, ...d }); if (!k.ok) { bao(k.loi); return false; } bao(k.cham ? xong + ' Lên đơn được sau khoảng 10 phút.' : xong); if (v === 'duyet') DS_CHON = null; if (body.isConnected) manChMoi(body); return true; };
+    if (v === 'sua') { CM.f = x; CM.tab = 'dm'; veChMoi(body); return; }
+    if (v === 'don') { diMan('len_don'); return; }
+    if (v === 'tra') { hop(`<h3>Trả lại ${esc(x.ten)}</h3><label for="cdly">Cần sửa gì *</label><textarea class="o" id="cdly" rows="3"></textarea><div class="loc"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="cdtra">Trả lại</button></div>`); $('#cdtra').onclick = async (e) => { e.target.disabled = true; if (await gui({ ly_do: $('#cdly').value }, 'Đã trả lại.')) dongHop(); else e.target.disabled = false; }; return; }
+    if (!confirm(v === 'duyet' ? `Thêm "${x.ten}" vào danh mục trên Sheet?` : `Hủy phiếu "${x.ten}"?`)) return;
+    b.disabled = true; const cu = b.textContent; b.textContent = v === 'duyet' ? 'Đang ghi…' : 'Đang hủy…'; if (!await gui({}, v === 'duyet' ? 'Đã vào danh mục ✅' : 'Đã hủy.')) { b.disabled = false; b.textContent = cu; }
+  }));
+}
+function veChGhim(body, goc) {
   const msk = taoMsk(), chon = (id, ds) => `<select class="o" id="${id}"><option value="">— chọn —</option>${ds.map((x) => `<option>${esc(x)}</option>`).join('')}</select>`;
-  body.innerHTML = `<h2 class="t">Cửa hàng mới</h2><div class="panel">
+  body.innerHTML = `<div class="panel"><p class="mut">Lưu nơi vừa chào, kèm ảnh và vị trí. Chưa vào danh mục.</p>
     <label>Tên cửa hàng *</label><input class="o" id="cmten"><label>Loại *</label>${chon('cmloai', CM_LOAI)}<label>Chủ / SĐT</label><input class="o" id="cmchu">
     <label>Ảnh mặt tiền *</label><input type="file" id="cmanh" accept="image/*" capture="environment">
     <label>Kết quả chào *</label>${chon('cmkq', CM_KQ)}<label>Ghi chú</label><textarea class="o" id="cmgc" rows="2"></textarea>
@@ -2222,7 +2294,7 @@ function manChMoi(body) {
     let r = await api('ch_moi_gui', d);
     if (!r.ok && r.gan && r.gan.length && confirm(`Gần đây đã có: ${r.gan.join(', ')}.\nVẫn lưu cửa hàng mới?`)) r = await api('ch_moi_gui', Object.assign(d, { xac_nhan_gan: true }));
     if (!r.ok) { nut.disabled = false; return loi(r.loi); }
-    bao('Đã lưu cửa hàng mới ✅'); if (nut.isConnected) manChMoi(body);
+    bao('Đã lưu cửa hàng mới ✅'); if (nut.isConnected) manChMoi(goc);
   };
 }
 
