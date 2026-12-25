@@ -193,7 +193,7 @@ function slMoi_(tab, ban) {
   return ra;
 }
 /** Cho cnNguon_: giá vừa sửa + các dòng quản lý đã ghi "Không phải lỗi". */
-function slNguon_(so) { var bo = {}, g = so || gtrSo_(); Object.keys(g).forEach(function (k) { if (g[k].loai === GTR.LUON && g[k].ket_qua === 'Không phải lỗi') bo['thu|' + g[k].ma_phieu] = 1; }); slBang_().forEach(function (r) { if (r.viec === 'bo_qua' && r.trang_thai === 'ok') bo[r.khoa] = 1; }); return { gia: slMoi_('DanhMucSieuThi', 'NT1.bang_gia'), bo: bo }; }
+function slNguon_(so) { var bo = {}, g = so || gtrSo_(); Object.keys(g).forEach(function (k) { if (g[k].loai === GTR.LUON && g[k].ket_qua === 'Không phải lỗi') bo['thu|' + g[k].ma_phieu] = 1; if (g[k].loai === GTR.GIA && g[k].ket_qua === 'Không phải lỗi') bo['gia|' + k.split('|').slice(2).join('|')] = 1; }); slBang_().forEach(function (r) { if (r.viec === 'bo_qua' && r.trang_thai === 'ok') bo[r.khoa] = 1; }); return { gia: slMoi_('DanhMucSieuThi', 'NT1.bang_gia'), bo: bo }; }
 
 /** Các ngày vừa sửa số gói / sổ kho: { ngày: giờ sửa cuối } → cnCanDoc_ đọc lại nếu số đã lưu cũ hơn. */
 function slNgayHang_() { var m = {}; slBang_().forEach(function (r) { if (/"ten":"(so_luong|moi_cu)"/.test(r.o)) m[ngayISO_(r.ngay)] = String(r.luc); }); return m; }

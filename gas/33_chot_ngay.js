@@ -42,6 +42,11 @@ function cnNguon_() {
   var ch = {}; docBang_('NT1', 'cua_hang').forEach(function (r) { var t = bo_dau_(r.sieu_thi); if (t && !ch[t]) ch[t] = bo_dau_(r.thanh_toan); });
   return { ch: ch, kl: klTatCa_(), loi: docBang_('NT3', 'loi_hoa_don'), one: docBang_('NT3', 'hoa_don_one'), sua: slNguon_() };
 }
+/** Giá trên phiếu (a) và giá trong bảng giá (g, kể cả ô vừa sửa chưa đồng bộ). sua = slNguon_(). */
+function cnGia_(r, sua) {
+  var q = soTien_(r.so_luong), gm = sua.gia[bo_dau_(r.cua_hang) + '|' + bo_dau_(r.san_pham)], g = gm ? soTien_(gm.gia) : giaBan_(r.cua_hang, r.san_pham), a = soTien_(r.don_gia) || (q ? soTien_(r.thanh_tien) / q : 0);
+  return { a: a, g: g, q: q, lech: !!g && Math.abs(a - g) > 1 };
+}
 /** H = dòng hóa đơn của đúng ngày đó. S = cnNguon_(). */
 function cnTinh_(ngay, nay, H, kho, S) {
   var ch = S.ch, tien = 0, dong = 0, giaLech = [], giaThieu = [], phieu = {}, nguoi = {}, giao = 0, doi = 0, thu = 0, boQua = 0;
@@ -56,7 +61,7 @@ function cnTinh_(ngay, nay, H, kho, S) {
     ph.tien += tienHD_(r);
     if (tt === 'thuhoi') { thu += q; return; }
     giao += q; n.giao += q; dong++; ph.giao = 1;
-    var gm = S.sua.gia[bo_dau_(r.cua_hang) + '|' + bo_dau_(r.san_pham)], g = gm ? soTien_(gm.gia) : giaBan_(r.cua_hang, r.san_pham), a = soTien_(r.don_gia) || (q ? soTien_(r.thanh_tien) / q : 0);
+    var G = cnGia_(r, S.sua), g = G.g, a = G.a;
     if (S.sua.bo['gia|' + r.row_id]) { if (!g || Math.abs(a - g) > 1) boQua++; }
     else if (!g) giaThieu.push({ id: r.row_id, hd: r.inv_id, nv: ten, ch: r.cua_hang, sp: r.san_pham, gia: a });
     else if (Math.abs(a - g) > 1) giaLech.push({ id: r.row_id, hd: r.inv_id, nv: ten, ch: r.cua_hang, sp: r.san_pham, gia: a, chuan: g, lech: Math.round((a - g) * q) });

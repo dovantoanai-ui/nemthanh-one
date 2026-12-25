@@ -40,7 +40,7 @@ MENU['kinh-doanh'].push(['Phản hồi khách', 'nhap', 'phan_hoi_one', 'phan_ho
 Object.keys(MENU).forEach((k) => MENU[k].splice(1, 0, ['Lương', 'luong']));
 Object.keys(MENU).forEach((k) => MENU[k].splice(1, 0, ['Báo cáo', 'bc'], ['KPI của tôi', 'kpi'])); /* Báo cáo từng người (anh giao 15/12): việc + trả lời + báo cáo cuối ngày */ /* mục Lương (docs/luong.js): mọi phòng, kể cả Điều hành; đứng thứ 2 để thanh tab trên điện thoại thấy ngay */
 ['kho', 'dieu-hanh'].forEach((k) => MENU[k].push(['Kho lệch', 'kho_lech'])); /* kho Hà Nội + quản lý Vận hành + anh (V-261225-24) */
-['dieu-hanh', 'kinh-doanh', 'ke-toan'].forEach((k) => MENU[k].splice(1, 0, ['Cần giải trình', 'giai_trinh'])); // máy chủ quyết ai thấy (S.toi.giai_trinh)
+['dieu-hanh', 'kinh-doanh', 'ke-toan'].forEach((k) => MENU[k].splice(1, 0, [k === 'ke-toan' ? 'Bổ sung ảnh' : 'Cần giải trình', 'giai_trinh'])); // máy chủ quyết ai thấy (S.toi.giai_trinh)
 MENU.kho.splice(MENU.kho.findIndex((m) => m[2] === 'phieu_kho_one') + 1, 0, ['Đơn lẻ Hà Nội', 'don_le_hn']); ['dieu-hanh', 'kinh-doanh', 'giao-van', 'ke-toan'].forEach((k) => MENU[k].push(['Đơn lẻ Hà Nội', 'don_le_hn'])); // V-261223-13
 ['giao-van', 'kinh-doanh'].forEach((k) => MENU[k].splice(MENU[k].findIndex((m) => m[1] === 'luong') + 1, 0, ['Sản lượng lương', 'sl_luong'])); ['dieu-hanh', 'ke-toan'].forEach((k) => MENU[k].push(['Sản lượng lương', 'sl_luong'])); // V-261223-15
 MENU['dieu-hanh'].push(['Tổng quan kho', 'tong_quan_kho', null]); // quản lý + anh: hai kho, có nút chuyển (V-261223-05)
@@ -565,7 +565,7 @@ function cnO(r, mo, phan) {
   const muc = (ten, nhan, tom, ct) => `<div class="cnm"><div class="cnh"><b>${ten}</b>${nhan}</div><div class="cnt">${tom}</div>${ct}</div>`;
   const lechG = b.gia_lech.reduce((a, x) => a + x.lech, 0), banLoi = b.gia_lech.length + b.gia_thieu.length + b.sai_thu.length, dau = (n) => (n > 0 ? '+' : '') + soVN(n);
   const m1 = muc('Doanh số', the(!banLoi, banLoi ? banLoi + ' chỗ lệch' : 'khớp'), `${soVN(b.tien)} đ · ${soVN(r.so_phieu)} phiếu`,
-    nhom(`${b.gia_lech.length} dòng khác bảng giá (${dau(lechG)} đ)`, b.gia_lech.length, () => bang(b.gia_lech.map((x, i) => [`${esc(x.nv)} · ${esc(x.ch)}`, dau(x.lech) + ' đ', `${esc(x.sp)}: phiếu ${soVN(Math.round(x.gia))}, bảng giá ${soVN(x.chuan)}`, nut('gia_lech', i, x, [['gia', 'Sửa giá phiếu'], ['bang_gia', 'Sửa bảng giá'], BQ])])))
+    nhom(`${b.gia_lech.length} dòng khác bảng giá (${dau(lechG)} đ)`, b.gia_lech.length, () => bang(b.gia_lech.map((x, i) => [`${esc(x.nv)} · ${esc(x.ch)}`, dau(x.lech) + ' đ', `${esc(x.sp)}: phiếu ${soVN(Math.round(x.gia))}, bảng giá ${soVN(x.chuan)}`, nut('gia_lech', i, x, [['gia', 'Sửa giá phiếu'], ['bang_gia', 'Sửa bảng giá']].concat(S.toi.vai === 'chu' ? [BQ] : []))])))
     + nhom(`${b.gia_thieu.length} dòng chưa có trong bảng giá`, b.gia_thieu.length, () => bang(b.gia_thieu.map((x, i) => [`${esc(x.nv)} · ${esc(x.ch)}`, soVN(Math.round(x.gia)) + ' đ', esc(x.sp), nut('gia_thieu', i, x, [['bang_gia', 'Thêm vào bảng giá'], ['gia', 'Sửa giá phiếu'], BQ])])))
     + nhom(`${b.sai_thu.length} phiếu sai kiểu thu tiền`, b.sai_thu.length, () => bang(b.sai_thu.map((x, i) => [`${esc(x.nv)} · ${esc(x.ch)}`, soVN(x.tien) + ' đ', esc(x.ly), nut('sai_thu', i, x, (x.sang ? [['thu', x.sang === 'da' ? 'Đổi thành Đã thu' : 'Đổi thành Chưa thu']] : []).concat(x.sang && S.toi.vai !== 'chu' ? [] : [BQ]))])))
     + (b.bo_qua ? `<div class="mut">${b.bo_qua} chỗ quản lý đã ghi "Không phải lỗi"</div>` : ''));
@@ -2376,7 +2376,7 @@ async function manGiaiTrinh(body, chi) {
 }
 function gxDong(x, r) {
   const t = GX_TT[x.tt], mo = x.tt !== 'xong';
-  return `<div class="panel klthe" data-gx="${esc(x.k)}"><div class="kldau"><label class="gxc">${mo ? `<input type="checkbox" data-gc ${GX.chon.has(x.k) ? 'checked' : ''} aria-label="Chọn dòng">` : ''}<b>${esc(gxTen(x))}</b></label><span class="st ${x.qua ? 's3' : t[0]}">${x.qua ? 'Quá hạn' : t[1]}</span></div>
+  return `<div class="panel klthe" data-gx="${esc(x.k)}"><div class="kldau"><label class="gxc">${mo && (r.duyet || x.n !== 'anh') ? `<input type="checkbox" data-gc ${GX.chon.has(x.k) ? 'checked' : ''} aria-label="Chọn dòng">` : ''}<b>${esc(gxTen(x))}</b></label><span class="st ${x.qua ? 's3' : t[0]}">${x.qua ? 'Quá hạn' : x.n === 'anh' && x.tt === 'cho' ? 'Chờ bổ sung ảnh' : t[1]}</span></div>
     <div class="mut">${esc(ddmmJ(x.ng))} · ${esc(x.l)}${mo && x.tt !== 'tra' && x.han ? ' · hạn ' + esc(ddmmJ(x.han)) : ''}${mo ? '' : ' · ' + esc(x.kq) + (x.dn ? ' · ' + esc(x.dn) : '')}</div>
     ${x.so.length === 1 ? `<div>${esc(x.so[0][0])}: <b>${esc(x.so[0][1])}</b></div>` : x.so.length ? `<div class="klso3${x.n === 'tien' ? ' gxt3' : ''}">${x.so.map(([a, b]) => `<div><span class="mut">${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>` : ''}
     ${x.n !== 'kho' && x.sp ? `<div class="mut">${esc(x.sp)}</div>` : ''}${x.gc ? `<div class="mut">${esc(x.gc)}</div>` : ''}${x.het ? '<div class="mut">Số nay đã khớp, chờ Giám đốc duyệt.</div>' : ''}
@@ -2385,26 +2385,26 @@ function gxDong(x, r) {
     ${x.n !== 'anh' && x.tn && x.l !== 'Sổ quỹ chưa khớp' ? `<div class="gxtn">${x.n === 'kho' ? 'Người liên quan' : 'Sale phụ trách'}: <b>${esc(x.tn)}</b>${mo && x.n === 'kho' && r.doi_nguoi ? ' <button class="btn nho" data-gn>Đổi người</button>' : ''}</div>` : ''}
     ${x.ly || x.gt ? `<div class="klgt">💬 <b>${esc(x.ly)}</b>${x.gt ? (x.ly ? ': ' : '') + esc(x.gt) : ''}${x.am ? ` · <a href="${esc(x.am)}" target="_blank" rel="noopener">Xem ảnh mới</a>` : ''}<div class="mut">${esc(x.gn)} · ${esc(x.gl)}</div></div>` : ''}
     ${x.hoi ? `<div class="klgt gxh">❓ Giám đốc hỏi: ${esc(x.hoi)}<div class="mut">${esc(x.hl)}</div></div>` : ''}
-    ${mo ? `<div class="hang" style="flex-wrap:wrap">${r.duyet ? '<button class="btn nho p" data-gd>Đóng dòng</button><button class="btn nho" data-gh>Hỏi thêm</button>' : ''}<button class="btn nho ${r.duyet ? '' : 'p'}" data-gt>${x.gt || x.ly ? 'Sửa trả lời' : x.n === 'anh' ? 'Gắn ảnh / ghi lý do' : 'Giải trình'}</button></div>` : ''}</div>`;
+    ${mo ? `<div class="hang" style="flex-wrap:wrap">${r.duyet ? '<button class="btn nho p" data-gd>Đóng dòng</button>' + (x.n === 'anh' ? '' : '<button class="btn nho" data-gh>Hỏi thêm</button>') : ''}<button class="btn nho ${r.duyet ? '' : 'p'}" data-gt>${x.n === 'anh' ? 'Bổ sung ảnh' : x.gt || x.ly ? 'Sửa trả lời' : 'Giải trình'}</button></div>` : ''}</div>`;
 }
 function veGiaiTrinh(body) {
-  const r = GX.r, ten = GX.chi ? 'Kho lệch · Hà Nội' : 'Cần giải trình', nhieu = r.nhom.length > 1, trong = r.dong.filter((x) => !GX.nhom || x.n === GX.nhom), dem = (t) => trong.filter((x) => gxTab(x) === t).length;
+  const r = GX.r, ten = GX.chi ? 'Kho lệch · Hà Nội' : r.nhom.join() === 'anh' ? 'Bổ sung ảnh hóa đơn' : 'Cần giải trình', nhieu = r.nhom.length > 1, trong = r.dong.filter((x) => !GX.nhom || x.n === GX.nhom), dem = (t) => trong.filter((x) => gxTab(x) === t).length;
   const tabs = trong.filter((x) => gxTab(x) === GX.tab), ngays = [...new Set(tabs.map((x) => x.ng))], loais = [...new Set(tabs.map((x) => x.l))];
   if (GX.ngay && !ngays.includes(GX.ngay)) ngays.unshift(GX.ngay); if (GX.loai && !loais.includes(GX.loai)) GX.loai = '';
   const ds = tabs.filter((x) => (!GX.ngay || x.ng === GX.ngay) && (!GX.loai || x.l === GX.loai)); [...GX.chon].forEach((k) => { if (!ds.some((x) => x.k === k)) GX.chon.delete(k); });
   const ve = () => veGiaiTrinh(body), co = new Map(r.dong.map((x) => [x.k, x])), tim = (e) => co.get(e.closest('[data-gx]').dataset.gx);
-  body.innerHTML = `<h2 class="t">${ten}</h2><p class="mut">${GX.nhom === 'kho' ? `Đơn vị: gói. Sổ kho so với vận đơn.${r.luc ? ' Kiểm lần cuối ' + esc(r.luc) + '.' : ''} ` : ''}${r.duyet ? 'Chỉ anh đóng được dòng.' : 'Trả lời trong 2 ngày. Giám đốc xem rồi đóng dòng.'}</p>
+  body.innerHTML = `<h2 class="t">${ten}</h2><p class="mut">${GX.nhom === 'kho' ? `Đơn vị: gói. Sổ kho so với vận đơn.${r.luc ? ' Kiểm lần cuối ' + esc(r.luc) + '.' : ''} ` : ''}${r.duyet ? 'Chỉ anh đóng được dòng.' : GX.nhom === 'anh' ? 'Bổ sung ảnh trong 2 ngày. Có ảnh là xong.' : 'Trả lời trong 2 ngày. Giám đốc xem rồi đóng dòng.'}</p>
     ${!r.mo && !GX.chi && r.duyet ? '<div class="panel ntthu">Đang chạy thử, bộ phận Thanh toán và Ảnh hóa đơn chưa thấy mục này.</div>' : ''}
     ${nhieu ? `<div class="gxb">${r.nhom.map((n) => { const a = r.dong.filter((x) => x.n === n), q = a.filter((x) => x.qua).length, c = a.filter((x) => gxTab(x) === 'mo').length, t = a.filter((x) => x.tt === 'tra').length; return `<button data-gn1="${n}" class="${GX.nhom === n ? 'on' : ''}" aria-pressed="${GX.nhom === n}"><b>${esc(r.ten[n])}</b><span>Chờ trả lời <b>${c}</b></span><span class="${q ? 'bad' : ''}">Quá hạn <b>${q}</b></span><span>Chờ duyệt <b>${t}</b></span></button>`; }).join('')}</div>` : ''}
     ${!GX.nhom || GX.nhom === 'kho' ? r.chua_so.map((c) => `<div class="klso">${esc(ddmmJ(c.ngay))}: ${c.ca_ngay ? 'chưa có sổ kho, chưa so được' : 'chưa có sổ kho của ' + esc(c.nv.join(', '))}</div>`).join('') : ''}
     <div class="seg">${[['mo', 'Chờ trả lời'], ['tra', 'Chờ duyệt'], ['xong', 'Đã xong']].map(([k, t]) => `<button data-gb="${k}" class="${GX.tab === k ? 'on' : ''}">${t} (${dem(k)})</button>`).join('')}</div>
     <div class="klloc">${loais.length > 1 ? loais.map((l) => `<button class="btn nho ${GX.loai === l ? 'p' : ''}" data-gl="${esc(l)}">${esc(l)} ${tabs.filter((x) => x.l === l).length}</button>`).join('') : ''}
       <select class="o" id="gxng" aria-label="Lọc theo ngày"><option value="">Mọi ngày</option>${ngays.map((d) => `<option value="${esc(d)}" ${d === GX.ngay ? 'selected' : ''}>${esc(ddmmJ(d))}</option>`).join('')}</select></div>
-    ${ds.length > 1 && GX.tab !== 'xong' ? `<label class="gxc gxall"><input type="checkbox" id="gxall"> Chọn cả ${ds.length} dòng</label>` : ''}
+    ${ds.length > 1 && GX.tab !== 'xong' && (r.duyet || GX.nhom !== 'anh') ? `<label class="gxc gxall"><input type="checkbox" id="gxall"> Chọn cả ${ds.length} dòng</label>` : ''}
     ${ds.map((x) => gxDong(x, r)).join('') || `<div class="panel mut">${{ mo: 'Không có dòng nào chờ trả lời.', tra: 'Không có dòng nào chờ duyệt.', xong: 'Chưa có dòng nào đóng trong 30 ngày qua.' }[GX.tab]}</div>`}<div id="gxtb"></div>`;
   const thanh = () => { const n = GX.chon.size, a = $('#gxall'); if (a) { a.checked = n === ds.length; a.indeterminate = n > 0 && n < ds.length; }
-    const c = [...GX.chon].map((k) => co.get(k)), mot = new Set(c.map((x) => x.n)).size === 1 && c[0].n !== 'anh';
-    $('#gxtb').innerHTML = n ? `<div class="gxbar"><b>${n} dòng</b>${r.duyet ? '<button class="btn nho p" id="gxd">Đóng dòng</button><button class="btn nho" id="gxh">Hỏi thêm</button>' : ''}${mot ? '<button class="btn nho" id="gxt">Giải trình chung</button>' : ''}</div>` : '';
+    const c = [...GX.chon].map((k) => co.get(k)), mot = new Set(c.map((x) => x.lg || x.n)).size === 1 && c[0].n !== 'anh';
+    $('#gxtb').innerHTML = n ? `<div class="gxbar"><b>${n} dòng</b>${r.duyet ? '<button class="btn nho p" id="gxd">Đóng dòng</button>' + (c.some((x) => x.n === 'anh') ? '' : '<button class="btn nho" id="gxh">Hỏi thêm</button>') : ''}${mot ? '<button class="btn nho" id="gxt">Giải trình chung</button>' : ''}</div>` : '';
     if ($('#gxd')) $('#gxd').onclick = () => gxHopDong(c, ve); if ($('#gxh')) $('#gxh').onclick = () => gxHopHoi(c, ve); if ($('#gxt')) $('#gxt').onclick = () => gxHopTra(c, ve); };
   const bam = (s, f) => body.querySelectorAll(s).forEach((b) => (b.onclick = () => f(b)));
   bam('[data-gn1]', (b) => { GX.nhom = GX.nhom === b.dataset.gn1 ? '' : b.dataset.gn1; GX.loai = GX.ngay = ''; ve(); });
@@ -2422,14 +2422,14 @@ async function gxGui(ds, p, ve) {
       const k = await api('gtr_ghi', { nhom, khoa: a.slice(i, i + 100).map((x) => x.k), ...p }); if (!k.ok) { loi = k.loi; break; }
       const m = k.moi; n += k.xong.length; chuaBao = chuaBao || k.chua_bao;
       a.filter((x) => k.xong.includes(x.k)).forEach((x) => { GX.chon.delete(x.k);
-        if (p.viec === 'tra') Object.assign(x, { tt: 'tra', qua: false, ly: m.ly_do, gt: m.giai_trinh, gn: m.gt_nguoi, gl: 'vừa xong' }, m.anh_moi ? { am: m.anh_moi } : {}); if (p.viec === 'hoi') Object.assign(x, { tt: 'hoi', qua: false, hoi: m.hoi_them, hl: 'vừa xong', han: m.han });
+        if (p.viec === 'tra') Object.assign(x, { tt: 'tra', qua: false, ly: m.ly_do, gt: m.giai_trinh, gn: m.gt_nguoi, gl: 'vừa xong' }, m.anh_moi ? { am: m.anh_moi } : {}, m.ket_qua ? { tt: 'xong', kq: m.ket_qua, dn: m.dong_nguoi } : {}); if (p.viec === 'hoi') Object.assign(x, { tt: 'hoi', qua: false, hoi: m.hoi_them, hl: 'vừa xong', han: m.han });
         if (p.viec === 'dong') Object.assign(x, { tt: 'xong', qua: false, kq: m.ket_qua, dn: m.dong_nguoi }); if (p.viec === 'nguoi') x.tn = m.trach_nhiem; });
       if (k.hong.length) loi = `${k.hong.length} dòng chưa đóng được vì Sheet vừa đổi. Mở lại mục này rồi thử tiếp.`;
     } }
   if (n && $('#body') === body && body.querySelector('#gxng')) ve();
   if (n) taiTB(true);
   if (loi) { bao(n ? `Xong ${n} dòng. ${loi}` : loi); return false; }
-  bao(chuaBao ? 'Đã lưu, nhưng chưa gửi được thông báo.' : { tra: 'Đã gửi trả lời', hoi: 'Đã hỏi lại bộ phận', dong: `Đã đóng ${n} dòng`, nguoi: 'Đã đổi người' }[p.viec]); return true;
+  bao(chuaBao ? 'Đã lưu, nhưng chưa gửi được thông báo.' : { tra: p.tep ? 'Đã bổ sung ảnh' : 'Đã gửi trả lời', hoi: 'Đã hỏi lại bộ phận', dong: `Đã đóng ${n} dòng`, nguoi: 'Đã đổi người' }[p.viec]); return true;
 }
 const gxDau = (ds) => (ds.length === 1 ? `<p><b>${esc(gxTen(ds[0]))}</b><br><span class="mut">${esc(ddmmJ(ds[0].ng))} · ${ds[0].so.map(([a, b]) => esc(a + ' ' + b)).join(' · ') || esc(ds[0].l)}</span></p>` : `<p class="mut">Áp cho ${ds.length} dòng đang chọn.</p>`);
 /** nut: id nút gửi. lam() trả true khi xong → đóng hộp. */
@@ -2446,15 +2446,15 @@ function gxHopHoi(ds, ve) {
 }
 function gxHopTra(ds, ve) {
   const x = ds[0], anh = x.n === 'anh', msk = Date.now().toString(36) + Math.random().toString(36).slice(2, 10), cu = ds.length === 1 && x.ly !== 'Đã gắn ảnh mới' ? x : {}; let tep = null;
-  hop(`<h3>${anh ? 'Ảnh hóa đơn' : 'Giải trình'}</h3>${gxDau(ds)}
-    ${anh ? '<label class="btn p" id="gxchon">📷 Chọn ảnh phiếu<input type="file" accept="image/*" id="gxf" hidden></label><div class="mut" id="gxft" style="margin:6px 0">Ảnh cũ vẫn giữ nguyên. Không có ảnh thì chọn lý do bên dưới.</div>' : ''}
-    <label>Lý do<select class="o" id="gxl"><option value="">Chọn lý do</option>${GX.r.ly[x.n].map((l) => `<option ${l === cu.ly ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
-    <label>Nói rõ thêm<textarea class="o" id="gxv" rows="3" maxlength="500" placeholder="Chuyện gì đã xảy ra?">${esc(cu.gt || '')}</textarea></label><div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="gxok">Gửi</button></div>`);
+  hop(`<h3>${anh ? 'Bổ sung ảnh hóa đơn' : 'Giải trình'}</h3>${gxDau(ds)}
+    ${anh ? '<label class="btn p" id="gxchon">📷 Chọn ảnh phiếu<input type="file" accept="image/*" id="gxf" hidden></label><div class="mut" id="gxft" style="margin:6px 0">Ảnh cũ vẫn giữ nguyên.</div>' : `
+    <label>Lý do<select class="o" id="gxl"><option value="">Chọn lý do</option>${GX.r.ly[x.lg || x.n].map((l) => `<option ${l === cu.ly ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+    <label>Nói rõ thêm<textarea class="o" id="gxv" rows="3" maxlength="500" placeholder="Chuyện gì đã xảy ra?">${esc(cu.gt || '')}</textarea></label>`}<div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="gxok">Gửi</button></div>`);
   if (anh) $('#gxf').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; tep = null;
     try { const t = await docTep(f); if (!/^image\/(jpeg|png|webp)$/.test(t.mime)) throw new Error('Chọn ảnh JPG hoặc PNG.'); const xau = await kiemAnh(t); if (xau && !confirm(`${NHAC_ANH[xau]}. Bấm "Hủy" để chọn ảnh khác, "OK" để vẫn dùng ảnh này.`)) { e.target.value = ''; return; } tep = t; if ($('#gxft')) $('#gxft').innerHTML = `✅ Đã chọn ${esc(f.name)}. Bấm Gửi.`; }
     catch (er) { bao(er.message || 'Không đọc được ảnh'); } };
-  gxNut('#gxok', () => { const l = $('#gxl').value, v = $('#gxv').value.trim();
-    if (!tep) { if (!l) { bao(anh ? 'Chọn ảnh, hoặc chọn lý do không có ảnh.' : 'Chọn lý do.'); return false; } if (v.length < 5) { bao('Nói rõ thêm (ít nhất 5 chữ).'); return false; } } else bao('Đang gửi ảnh…');
+  gxNut('#gxok', () => { if (anh && !tep) { bao('Chọn ảnh phiếu.'); return false; } const l = anh ? '' : $('#gxl').value, v = anh ? '' : $('#gxv').value.trim();
+    if (!tep) { if (!l) { bao('Chọn lý do.'); return false; } if (v.length < 5) { bao('Nói rõ thêm (ít nhất 5 chữ).'); return false; } } else bao('Đang gửi ảnh…');
     return gxGui(ds, { viec: 'tra', ly_do: l, noi_dung: v, ...(tep ? { tep, ma_su_kien: msk } : {}) }, ve); });
 }
 async function gxHopNguoi(x, ve) {
@@ -3128,7 +3128,7 @@ function veGTNhac() {
   const ds = (TB_S.cn || []).filter((x) => x.loai === 'gt'), so = (k) => ds.filter((x) => k === 'giai_trinh' || x.lien === k).reduce((a, x) => a + x.so, 0), m = S.dang && S.menuDang ? S.menuDang.menu[S.man] : null;
   document.querySelectorAll('[data-gts]').forEach((b) => { const n = so(b.dataset.gts); b.textContent = n || ''; b.hidden = !n; });
   document.querySelectorAll('.gtnhac').forEach((d) => { const an = !ds.length || (d.dataset.pb && m && /^(giai_trinh|kho_lech)$/.test(m[1])); d.hidden = an;
-    d.innerHTML = an ? '' : ds.map((x) => `<button type="button" class="${x.tre ? 'tre' : ''}" data-l="${esc(x.lien)}"><span><b>${esc(x.td)}</b>${x.nd ? `<small>${esc(x.nd)}</small>` : ''}</span><em>Trả lời →</em></button>`).join('');
+    d.innerHTML = an ? '' : ds.map((x) => `<button type="button" class="${x.tre ? 'tre' : ''}" data-l="${esc(x.lien)}"><span><b>${esc(x.td)}</b>${x.nd ? `<small>${esc(x.nd)}</small>` : ''}</span><em>${esc(x.nut || 'Trả lời')} →</em></button>`).join('');
     d.querySelectorAll('button').forEach((b) => (b.onclick = () => moLien(b.dataset.l))); });
 }
 async function taiTB(ep) {
