@@ -44,7 +44,7 @@ function cdGanGiong_(d, ch) {
 function cdXem_(nv) {
   if (!coSale_(nv)) return { ok: false, loi: 'Không có quyền.' };
   try {
-    var duyet = cdDuyet_(nv), all = cdDs_(), ch = docBang_('NT1', 'cua_hang'), co = {}, chon = cdChon_(); ch.forEach(function (r) { co[cdKhoa_(r.sieu_thi)] = 1; });
+    var duyet = cdDuyet_(nv), all = cdDs_(), co = {}, chon = cdChon_(), ch = all.some(function (r) { return r.trang_thai === CD.CHO; }) ? docBang_('NT1', 'cua_hang') : []; dsCuaHang_().forEach(function (t) { co[cdKhoa_(t)] = 1; });
     all.forEach(function (r) { if (r.trang_thai !== CD.HUY) co[cdKhoa_(r.ten)] = 1; });
     var ds = all.filter(function (r) { return duyet || r.nv_id === nv.id; }).reverse().filter(function (r, i) { return i < 40 || r.trang_thai === CD.CHO || r.trang_thai === CD.TRA; }).map(function (r) {
       var gia = {}; try { gia = JSON.parse(r.gia || '{}'); } catch (e) {}

@@ -2225,7 +2225,7 @@ const cmSo = (v) => String(v == null ? '' : v).replace(/\D/g, '');
 function veChDM(o, body) {
   const r = CM.r, c = r.chon, f = CM.f || {}, msk = taoMsk(), g0 = f.gia, sel = (id, ds, v, dau) => `<select class="o" id="${id}">${dau ? `<option value="">${dau}</option>` : ''}${ds.map(([a, t]) => `<option value="${esc(a)}" ${a === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   const gia = (x) => { const v = g0 ? g0[x.sp] : x.gia; return `<div class="cmg"><label>${esc(x.sp)}</label><input class="o" data-sp="${esc(x.sp)}" inputmode="numeric" aria-label="Giá ${esc(x.sp)}" value="${v ? soVN(v) : ''}" placeholder="${x.goi_y ? 'Hay dùng ' + soVN(x.goi_y) : 'Không bán'}"></div>`; };
-  const chinh = c.sp.filter((x) => !x.san), phu = c.sp.filter((x) => x.san);
+  const la = (x) => !x.san && (x.gia || x.goi_y || (g0 && g0[x.sp])), chinh = c.sp.filter(la), phu = c.sp.filter((x) => x.san), it = c.sp.filter((x) => !x.san && !la(x));
   o.innerHTML = `<div class="panel">${f.ma ? `<p><b>Sửa phiếu của ${esc(f.nguoi)}</b>${f.ly_do ? `<br><span class="bad">Cần sửa: ${esc(f.ly_do)}</span>` : ''}</p>` : `<p class="mut">Dùng khi cửa hàng đồng ý lấy hàng. ${r.duyet ? 'Gửi xong bấm Duyệt ở mục bên cạnh.' : 'Trưởng phòng sale hoặc Giám đốc duyệt xong thì lên đơn được.'}</p>
     ${r.tiem_nang.length ? `<label for="cdtn">Lấy từ cửa hàng đã ghim</label>${sel('cdtn', r.tiem_nang.map((x, i) => [String(i), [x.ten, x.nguoi, x.kq].filter(Boolean).join(' · ')]), '', '— không chọn —')}` : ''}`}
     <label for="cdten">Tên cửa hàng *</label><input class="o" id="cdten" value="${esc(f.ten || '')}" maxlength="80" autocomplete="off">
@@ -2238,6 +2238,7 @@ function veChDM(o, body) {
     <label for="cdvat">Xuất VAT *</label>${sel('cdvat', c.vat.map((x) => [x, x]), f.vat, '— chọn —')}
     <h3>Giá bán (đ)</h3><p class="mut">Đã điền giá hay dùng. Cửa hàng không bán mã nào thì để trống.</p>${chinh.map(gia).join('')}
     <details><summary>${phu.length} mã khác theo giá chuẩn</summary>${phu.map(gia).join('')}</details>
+    ${it.length ? `<details><summary>${it.length} mã ít bán, chưa có giá</summary>${it.map(gia).join('')}</details>` : ''}
     <label for="cdgc">Ghi chú cho người duyệt</label><textarea class="o" id="cdgc" rows="2">${esc(f.ghi_chu || '')}</textarea>
     <div class="loi" id="cdl"></div><button class="btn p" id="cdok">${f.ma ? 'Lưu lại' : 'Gửi duyệt'}</button></div>`;
   let td = f.toa_do || '';
