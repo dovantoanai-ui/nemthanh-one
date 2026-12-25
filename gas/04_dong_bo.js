@@ -42,7 +42,7 @@ function chayDongBo(epTatCa) {
     }
   } finally {
     p.deleteProperty('ONE_DB_DANG_CHAY');
-    if (ketQua.length) { _memoBang = {}; try { homNayDH_(); } catch (e) {} } // tính sẵn màn Hôm nay; tổng quan + KPI tính ở lịch riêng tinhSanLich (V-261221-08)
+    if (ketQua.length) { _memoBang = {}; try { homNayDH_(); } catch (e) {} try { _bangNho = {}; gtrDong_(['tien', 'kho', 'anh']); } catch (e) {} } // tính sẵn màn Hôm nay + Cần giải trình; tổng quan + KPI tính ở lịch riêng tinhSanLich (V-261221-08)
     if (log.getLastRow() > 5000) log.deleteRows(2, log.getLastRow() - 4000);
   }
   return ketQua.length + ' việc';
