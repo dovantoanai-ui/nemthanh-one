@@ -2,11 +2,12 @@
  * THƯỞNG / TRỪ THƯỞNG (V-261223-16, anh OK code 23/12/2026). Áp dụng từ TT.TU; trước đó chỉ hiện để nhắc. Tháng trong TT.QUYET: duyệt đủ như thường, còn trừ thật hay không Giám đốc quyết cuối tháng (anh 23/12). Riêng việc giao theo 24_ky_luat.js từ 16/12.
  *  - Máy tìm lỗi CÒN TỒN TẠI (sửa xong trước khi duyệt thì tự rời danh sách) → nhân viên phản hồi → quản lý khối duyệt / bỏ. Việc giao: chỉ Giám đốc duyệt.
  *  - Trừ vào THƯỞNG, không phải phạt tiền / trừ lương (Điều 127 BLLĐ 2019). Máy không tự trừ, không ghi bảng lương.
+ *  - Chụp ảnh đối phó (V-261225-30, anh OK code 25/12/2026): ảnh không có tờ phiếu, lượt soát 2h ghi "ĐỐI PHÓ:" ở Ghi chú máy của LoiDoiChieu. Tính từ hóa đơn TT.DOI_PHO_TU, bổ sung ảnh sau vẫn giữ, chỉ rời khi đóng "Không phải lỗi". Tháng 12 trừ luôn, không theo TT.QUYET.
  *  - NT3.thuong_tru_one chỉ giữ khoản đã duyệt / bỏ / có phản hồi / nhập tay; khoản máy tìm được tính lại mỗi lần, máy chủ tự định mức tiền.
  */
-var TT = { TAB: 'thuong_tru_one', TU: '2026-12-01', QUYET: ['2026-12'], NGAY_TIEN: 2, ANH_GIO: 24,
-  LOAI: { muon: ['Đi muộn', -10000], gia: ['Nhập sai giá', -10000], thieu_anh: ['Thiếu ảnh hóa đơn quá 24 giờ', -10000], kho: ['Lệch kho', -10000], tien: ['Lệch thanh toán', -10000], viec: ['Việc được giao', 0], ghim: ['Ghim vị trí cửa hàng', 5000], tron: ['Cả tháng không muộn, không lỗi phiếu', 100000], anh_sai: ['Ảnh hóa đơn sai', -10000], qua_date: ['Nem quá date', -10000], khac: ['Khoản khác', 0] },
-  TAY: ['anh_sai', 'qua_date', 'khac'], MAT_TRON: ['muon', 'gia', 'thieu_anh', 'tien', 'anh_sai'],
+var TT = { TAB: 'thuong_tru_one', TU: '2026-12-01', QUYET: ['2026-12'], NGAY_TIEN: 2, ANH_GIO: 24, DOI_PHO_TU: '2026-12-25',
+  LOAI: { muon: ['Đi muộn', -10000], gia: ['Nhập sai giá', -10000], thieu_anh: ['Thiếu ảnh hóa đơn quá 24 giờ', -10000], kho: ['Lệch kho', -10000], tien: ['Lệch thanh toán', -10000], viec: ['Việc được giao', 0], ghim: ['Ghim vị trí cửa hàng', 5000], tron: ['Cả tháng không muộn, không lỗi phiếu', 100000], anh_sai: ['Ảnh hóa đơn sai', -10000], doi_pho: ['Chụp ảnh đối phó', -30000], qua_date: ['Nem quá date', -10000], khac: ['Khoản khác', 0] },
+  TAY: ['anh_sai', 'qua_date', 'khac'], MAT_TRON: ['muon', 'gia', 'thieu_anh', 'tien', 'anh_sai', 'doi_pho'],
   COT: ['khoa', 'thang', 'nv_id', 'ten', 'ngay', 'loai', 'noi_dung', 'tien', 'nguon', 'tao_boi', 'tao_luc', 'phan_hoi', 'phan_hoi_luc', 'trang_thai', 'ly_do', 'xu_ly_boi', 'xu_ly_luc'] };
 
 function ttNV_() { return docBang_('NT1', 'nhan_vien').filter(function (n) { return n.trang_thai !== 'nghi' && n.chuc_vu !== 'Nghỉ việc' && n.vai !== 'chu' && !sgRieng_(n); }); }
@@ -44,9 +45,14 @@ function ttTinh_(thang) {
     if (x.ngay <= ngayLui_(TT.NGAY_TIEN)) b.sai_thu.forEach(function (y) { if (y.sang) them('tien', tim(y.nv), x.ngay, y.hd, y.ch + ': ' + y.ly, { anh: y.anh }); });
     if (h) h.ds.forEach(function (y) { if (y.loai === 'Kho lệch') them('kho', tim(y.nv), x.ngay, bo_dau_(y.sp), y.sp + ': vận đơn ' + slSo_(y.vd) + ', kho ' + slSo_(y.kho) + (y.gt ? ' · giải trình: ' + String(y.gt).slice(0, 150) : '')); });
   });
+  var dp = {}, so = null; klDongTab_().forEach(function (x) {
+    if (x.loai !== GTR.ANH || !/^doi pho *:/.test(bo_dau_(x.ghi_chu)) || x.ngay < TT.DOI_PHO_TU || x.ngay.slice(0, 7) !== thang) return;
+    so = so || gtrSo_(); if (x.tt === 'Không phải lỗi' || (so[x.khoa] || {}).ket_qua === 'Không phải lỗi') return;
+    var hd = x.khoa.split('|')[2]; dp[hd] = 1; them('doi_pho', tim(x.nv), x.ngay, hd, x.ch + ': ' + (x.ghi_chu.replace(/^[^:]*: */, '') || 'ảnh không có tờ phiếu'), { anh: x.anh });
+  });
   var gio = function (s) { return s ? klNgay_(giaTri_(s)) : null; }, now = new Date();
   docBang_('NT3', 'loi_hoa_don').forEach(function (r) {
-    var d = ngayISO_(r.ngay) || ''; if (r.loai !== 'THIEU_ANH' || d.slice(0, 7) !== thang) return;
+    var d = ngayISO_(r.ngay) || ''; if (r.loai !== 'THIEU_ANH' || d.slice(0, 7) !== thang || dp[r.inv_id]) return;
     var a = gio(r.phat_hien_luc), b = gio(r.sua_luc) || now; if (a && (b - a) / 36e5 > TT.ANH_GIO) them('thieu_anh', tim(r.nv), d, r.inv_id || r.khoa, r.cua_hang + (r.sua_luc ? ': bổ sung sau ' + Math.round((b - a) / 36e5) + ' giờ' : ': chưa có ảnh'));
   });
   var gh = {}; docBangSheet_('NT1', 'toa_do_ch_one').forEach(function (r) { // lần ghim đầu của cửa hàng; ô sai số trống = sửa ghim sai, không tính
@@ -101,7 +107,10 @@ function ttQL_(n, loai) { // người duyệt được khoản của n; khối c
   return ql.length ? ql : ds.filter(function (q) { return q.vai === 'chu'; });
 }
 function ttBao_(gui, ds, td, nd) { if (!ds.length) return; try { tbThem_(vcTen_(gui), td, nd, 'nv', ds.map(function (n) { return n.id; }), ds.map(vcTen_).join(', '), 'thuong_tru'); } catch (e) {} }
-function ttQuyet_(thang) { return TT.QUYET.indexOf(thang) >= 0 ? '\nTháng ' + thang.slice(5) + ' trừ hay không do Giám đốc quyết cuối tháng.' : ''; }
+function ttQuyet_(thang, loai) { // loai: các loại trong tin; ảnh đối phó trừ luôn
+  var dp = loai.indexOf('doi_pho') >= 0, khac = loai.some(function (l) { return l !== 'doi_pho'; }); if (TT.QUYET.indexOf(thang) < 0 || !khac) return '';
+  return '\nTháng ' + thang.slice(5) + ' trừ hay không do Giám đốc quyết cuối tháng.' + (dp ? ' Riêng ảnh đối phó trừ luôn.' : '');
+}
 function ttTien_(t) { return (t > 0 ? '+' : '-') + slSo_(Math.abs(t)) + ' đ'; }
 
 /** p: thang, khoa: [..], kq 'duyet' | 'bo', ly_do */
@@ -124,7 +133,7 @@ function ttXuLy_(nv, p) {
     if (!Object.keys(m).length) return { ok: true, so: 0 };
     ttGhi_(m);
     Object.keys(bao).forEach(function (id) { var a = bao[id], t = a.reduce(function (s, x) { return s + x.t; }, 0);
-      ttBao_(nv, [nguoi[id]], p.kq === 'duyet' ? '📌 Thưởng / trừ thưởng: ' + a.length + ' khoản đã duyệt, ' + ttTien_(t) : '✅ Đã bỏ ' + a.length + ' khoản thưởng / trừ thưởng', a.slice(0, 8).map(function (x) { return '• ' + nhanNgay_(x.ngay) + ' · ' + TT.LOAI[x.l][0] + ' ' + ttTien_(x.t); }).join('\n') + (ly ? '\nLý do: ' + ly : '') + (p.kq === 'duyet' ? ttQuyet_(thang) + '\nChưa đồng ý thì bấm Phản hồi ở mục Thưởng / trừ.' : '')); });
+      ttBao_(nv, [nguoi[id]], p.kq === 'duyet' ? '📌 Thưởng / trừ thưởng: ' + a.length + ' khoản đã duyệt, ' + ttTien_(t) : '✅ Đã bỏ ' + a.length + ' khoản thưởng / trừ thưởng', a.slice(0, 8).map(function (x) { return '• ' + nhanNgay_(x.ngay) + ' · ' + TT.LOAI[x.l][0] + ' ' + ttTien_(x.t); }).join('\n') + (ly ? '\nLý do: ' + ly : '') + (p.kq === 'duyet' ? ttQuyet_(thang, a.map(function (x) { return x.l; })) + '\nChưa đồng ý thì bấm Phản hồi ở mục Thưởng / trừ.' : '')); });
     return { ok: true, so: Object.keys(m).length };
   });
 }
@@ -154,7 +163,7 @@ function ttThem_(nv, p) {
     var luon = ttDuyetDuoc_(nv, n, l), m = {}, luc = bayGio_();
     m[k] = { thang: ngay.slice(0, 7), nv_id: n.id, ten: vcTen_(n), ngay: ngay, loai: l, noi_dung: dlAnToan_(nd), tien: t, nguon: 'tay', tao_boi: vcTen_(nv), tao_luc: luc, trang_thai: luon ? 'duyet' : 'cho', xu_ly_boi: luon ? vcTen_(nv) : '', xu_ly_luc: luon ? luc : '' }; ttGhi_(m);
     var ct = nhanNgay_(ngay) + ' · ' + nd + ' · ' + ttTien_(t);
-    if (luon) ttBao_(nv, [n], '📌 Thưởng / trừ thưởng: ' + TT.LOAI[l][0].toLowerCase(), ct + ttQuyet_(ngay.slice(0, 7)) + '\nChưa đồng ý thì bấm Phản hồi ở mục Thưởng / trừ.'); else ttBao_(nv, ttQL_(n, l), '📌 Chờ duyệt: ' + TT.LOAI[l][0].toLowerCase() + ' của ' + vcTen_(n), ct);
+    if (luon) ttBao_(nv, [n], '📌 Thưởng / trừ thưởng: ' + TT.LOAI[l][0].toLowerCase(), ct + ttQuyet_(ngay.slice(0, 7), [l]) + '\nChưa đồng ý thì bấm Phản hồi ở mục Thưởng / trừ.'); else ttBao_(nv, ttQL_(n, l), '📌 Chờ duyệt: ' + TT.LOAI[l][0].toLowerCase() + ' của ' + vcTen_(n), ct);
     return { ok: true, duyet: luon };
   });
 }
