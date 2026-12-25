@@ -8,7 +8,7 @@
  *  - Doanh số = tiền hàng sau giảm giá, chưa VAT, đã trừ thu hồi.
  * Người chỉ có phòng Sài Gòn (sgRieng_) bị chặn mọi lệnh khác ở 09_web.js.
  */
-var SG = { PB: 'sai-gon', HSD: 15, LUI: 31, TT: ['Giao', 'Đổi', 'Tặng', 'Thu hồi'],
+var SG = { PB: 'sai-gon', HSD: 15, LUI: 31, ANH_LE: '2026-12-26', TT: ['Giao', 'Đổi', 'Tặng', 'Thu hồi'],
   MO: { ngay: 'Thu tiền ngay', sau: 'Thu sau', ct: 'Siêu thị trả thẳng công ty' },
   RIENG: ['toi', 'doi_pin', 'menu_luu', 'tb_ds', 'tb_doc', 'tb_xn'],
   COT: {
@@ -90,8 +90,8 @@ function sgXem_(nv, p) {
   var T = sgTien_(D);
   kq.gia = C.gia; kq.gia_le = C.gia_le; kq.giam = C.giam; if (q.ql) kq.dm = { loi: D.cua_hang.filter(function (r) { return r.loi; }).map(function (r) { return r.loi; }), url: q.chu ? 'https://docs.google.com/spreadsheets/d/' + ONE.SO.NT9 : '' };
   kq.ch = D.cua_hang.filter(function (r) { return r.ma && r.ten; }).map(function (r) { return { ma: r.ma, ten: r.ten, dc: r.dia_chi, sdt: r.sdt, chu: r.chu, vat: r.vat, tra: r.tra, giam: r.giam_pt === '' ? null : Number(r.giam_pt), gia: sgJ_(r.gia, {}), nghi: r.trang_thai === 'nghi' }; }).sort(function (a, b) { return a.ten.localeCompare(b.ten, 'vi'); });
-  kq.phieu = D.phieu.map(function (r) { var tong = Number(r.tong), da = T.da[r.ma] || 0; return { ma: r.ma, ngay: r.ngay, ch: r.ma_ch, ten: r.cua_hang, le: sgLe_(r), khach: r.khach || '', sdt: r.sdt || '', dc: r.dia_chi || '', lsdt: r.ly_do_sdt || '', ct: sgJ_(r.chi_tiet, []), hang: Number(r.tien_hang), gpt: Number(r.giam_pt), giam: Number(r.giam), vpt: Number(r.vat_pt), vat: Number(r.vat), tong: tong, da: da, no: r.trang_thai === 'huy' ? 0 : tong - da, tra: r.tra, gc: r.ghi_chu, anh: sgAnh_(r.anh), kanh: r.khong_anh, nv: r.nv_id, ai: r.nguoi, luc: r.luc, huy: r.trang_thai === 'huy', da_thu: !!T.cham[r.ma], nk: nk(r) }; })
-    .filter(function (r) { return trong(r.ngay) || r.no || (!r.huy && !r.le && !r.anh.length); }).sort(function (a, b) { return a.ngay < b.ngay ? 1 : a.ngay > b.ngay ? -1 : cu(a, b); });
+  kq.phieu = D.phieu.map(function (r) { var tong = Number(r.tong), da = T.da[r.ma] || 0; return { ma: r.ma, ngay: r.ngay, ch: r.ma_ch, ten: r.cua_hang, le: sgLe_(r), kx: sgKieu_(r), can_anh: sgCanAnh_(r), khach: r.khach || '', sdt: r.sdt || '', dc: r.dia_chi || '', lsdt: r.ly_do_sdt || '', ct: sgJ_(r.chi_tiet, []), hang: Number(r.tien_hang), gpt: Number(r.giam_pt), giam: Number(r.giam), vpt: Number(r.vat_pt), vat: Number(r.vat), tong: tong, da: da, no: r.trang_thai === 'huy' ? 0 : tong - da, tra: r.tra, gc: r.ghi_chu, anh: sgAnh_(r.anh), kanh: r.khong_anh, nv: r.nv_id, ai: r.nguoi, luc: r.luc, huy: r.trang_thai === 'huy', da_thu: !!T.cham[r.ma], nk: nk(r) }; })
+    .filter(function (r) { return trong(r.ngay) || r.no || (!r.huy && r.can_anh && !r.anh.length); }).sort(function (a, b) { return a.ngay < b.ngay ? 1 : a.ngay > b.ngay ? -1 : cu(a, b); });
   kq.thu = D.thu.filter(function (r) { return trong(r.ngay); }).map(function (r) { return { ma: r.ma, ngay: r.ngay, cach: r.cach, tien: Number(r.tien), ct: sgJ_(r.chi_tiet, []), ten: r.cua_hang, nv: r.nv_id, ai: r.nguoi, luc: r.luc, huy: r.trang_thai === 'huy', nk: nk(r) }; }).sort(cu);
   kq.nop = D.nop.filter(function (r) { return (r.trang_thai === 'cho' || trong(r.ngay)) && (q.ql || q.nhan_tien || r.nv_id === nv.id); }).map(function (r) { return { ma: r.ma, ngay: r.ngay, cach: r.cach, tien: Number(r.tien), anh: sgAnh_(r.anh), gc: r.ghi_chu, nv: r.nv_id, ai: r.nguoi, luc: r.luc, tt: r.trang_thai, nt: r.trang_thai === 'nhan' ? Number(r.nhan_tien) : null, nly: r.nhan_ly_do, nboi: r.nhan_boi, nluc: r.nhan_luc, nk: nk(r) }; }).sort(cu);
   kq.giu = Object.keys(T.giu).map(function (k) { return T.giu[k]; }).filter(function (x) { return (x.tien || x.cho) && (q.ql || q.nhan_tien || x.id === nv.id); });
@@ -240,35 +240,39 @@ function sgTinh_(ct, gpt, vpt, gd) { // gd: khách lẻ giảm thẳng bằng ti
   var giam = gd || Math.round(hang * gpt / 100), vat = Math.round((hang - giam) * vpt / 100); return { hang: hang, giam: giam, vat: vat, tong: hang - giam + vat };
 }
 /** Bán khách lẻ (V-261225-01): ma_ch = 'LE-' + SĐT (không có SĐT thì theo mã phiếu), nên cùng SĐT gộp chung nợ. */
-function sgLe_(r) { return String(r.ma_ch).indexOf('LE-') === 0; }
-function sgKhach_(p) {
-  var ten = ntChu_(p.khach, 80), sdt = String(p.sdt || '').replace(/[^\d+]/g, '').replace(/^\+?84(?=\d{9}$)/, '0'), ly = ntChu_(p.ly_do_sdt, 200); if (ten.length < 2) throw slLoi_('Nhập tên khách.');
-  if (sdt ? !/^0\d{9}$/.test(sdt) : ly.length < 5) throw slLoi_(sdt ? 'SĐT cần đủ 10 số.' : 'Nhập SĐT, hoặc ghi lý do không có (từ 5 chữ).'); return { khach: ten, sdt: sdt, dia_chi: ntChu_(p.dia_chi, 200), ly_do_sdt: sdt ? '' : ly };
+function sgLe_(r) { return /^(LE|CTV)-/.test(String(r.ma_ch)); }
+/** Xuất kho 3 loại (V-261225-31, anh OK code 26/12/2026), nhận theo đầu ma_ch: cửa hàng 'ch' | khách lẻ LE- | cộng tác viên CTV- | tặng đối tác TANG- (không tiền, không doanh số, lý do tặng nằm ở ghi_chu). */
+var SG_KIEU = { le: ['LE-', ' (khách lẻ)', 'tên khách'], ctv: ['CTV-', ' (CTV)', 'tên cộng tác viên'], tang: ['TANG-', ' (tặng đối tác)', 'tên đối tác'] };
+function sgKieu_(r) { var m = String(r.ma_ch); return Object.keys(SG_KIEU).filter(function (k) { return m.indexOf(SG_KIEU[k][0]) === 0; })[0] || 'ch'; }
+function sgCanAnh_(r) { var k = sgKieu_(r); return k === 'ch' || (k !== 'tang' && String(r.luc).slice(0, 10) >= SG.ANH_LE); } // đơn lẻ trước ngày này chưa bắt ảnh
+function sgKhach_(p, kx) {
+  var ten = ntChu_(p.khach, 80), sdt = String(p.sdt || '').replace(/[^\d+]/g, '').replace(/^\+?84(?=\d{9}$)/, '0'), ly = ntChu_(p.ly_do_sdt, 200); if (ten.length < 2) throw slLoi_('Nhập ' + SG_KIEU[kx][2] + '.');
+  if (sdt ? !/^0\d{9}$/.test(sdt) : kx !== 'tang' && ly.length < 5) throw slLoi_(sdt ? 'SĐT cần đủ 10 số.' : 'Nhập SĐT, hoặc ghi lý do không có (từ 5 chữ).'); return { khach: ten, sdt: sdt, dia_chi: ntChu_(p.dia_chi, 200), ly_do_sdt: sdt ? '' : ly };
 }
-/** Phiếu bán mới hoặc sửa (p.ma + ly_do). p: ngay, ma_ch (hoặc le + khach, sdt, dia_chi, ly_do_sdt, giam_tien), ct [{sp, tt, sl, gia, nk}], giam_pt, vat, tra, ghi_chu, anh, khong_anh, tong (app đang hiện), vuot, van_luu */
+/** Phiếu xuất mới hoặc sửa (p.ma + ly_do). p: ngay, ma_ch (hoặc kx 'le' | 'ctv' | 'tang' + khach, sdt, dia_chi, ly_do_sdt, giam_tien), ct [{sp, tt, sl, gia, nk}], giam_pt, vat, tra, ghi_chu, anh, khong_anh, tong (app đang hiện), vuot, van_luu */
 function sgBan_(nv, p) {
   var q = sgCan_(nv, 'ban');
   return sgGhi_(nv, p, 'phieu', function (D, msk) {
     var cu = p.ma ? sgLay_(D, 'phieu', p.ma) : null, T = sgTien_(D), ly = cu ? sgLy_(p) : '';
     if (cu) { if (cu.trang_thai === 'huy') throw slLoi_('Phiếu này đã hủy.'); if (!q.ql && (cu.nv_id !== nv.id || cu.luc.slice(0, 10) !== homNay_())) throw slLoi_('Phiếu của ngày khác hoặc người khác: nhờ quản lý sửa.'); if (T.cham[cu.ma]) throw slLoi_('Phiếu đã thu tiền. Hủy lượt thu trước rồi sửa.'); }
-    var le = cu ? sgLe_(cu) : !!p.le, K = le ? sgKhach_(p) : { khach: '', sdt: '', dia_chi: '', ly_do_sdt: '' }, maMoi = '';
-    var ngay = cu && p.ngay === cu.ngay ? cu.ngay : sgNgay_(p.ngay), ch = le ? { ten: K.khach + ' (khách lẻ)' } : D.cua_hang.filter(function (r) { return r.ma && r.ma === p.ma_ch; })[0]; if (!cu) maMoi = sgMa_(D, 'phieu', 'B' + sgNgan_(ngay)); if (le) ch.ma = 'LE-' + (K.sdt || (cu ? cu.ma : maMoi)); if (!ch || (ch.trang_thai === 'nghi' && !cu)) throw slLoi_('Chọn cửa hàng trong danh sách.');
+    var kx = cu ? sgKieu_(cu) : SG_KIEU[p.kx] ? p.kx : p.le ? 'le' : 'ch', le = kx !== 'ch', tang = kx === 'tang', K = le ? sgKhach_(p, kx) : { khach: '', sdt: '', dia_chi: '', ly_do_sdt: '' }, maMoi = '';
+    var ngay = cu && p.ngay === cu.ngay ? cu.ngay : sgNgay_(p.ngay), ch = le ? { ten: K.khach + SG_KIEU[kx][1] } : D.cua_hang.filter(function (r) { return r.ma && r.ma === p.ma_ch; })[0]; if (!cu) maMoi = sgMa_(D, 'phieu', 'B' + sgNgan_(ngay)); if (le) ch.ma = SG_KIEU[kx][0] + (K.sdt || (cu ? cu.ma : maMoi)); if (!ch || (ch.trang_thai === 'nghi' && !cu)) throw slLoi_('Chọn cửa hàng trong danh sách.');
     var ct = (Array.isArray(p.ct) ? p.ct : []).slice(0, 40).map(function (x) {
-      var sp = sgSP_(x.sp), n = sgInt_(x.sl, 'Số lượng'), tien = x.tt === 'Giao' || x.tt === 'Thu hồi', o; if (SG.TT.indexOf(x.tt) < 0) throw slLoi_('Chọn Giao, Đổi, Tặng hoặc Thu hồi.'); if (!n) throw slLoi_('Nhập số lượng ' + sp + '.');
+      var sp = sgSP_(x.sp), n = sgInt_(x.sl, 'Số lượng'), tien = x.tt === 'Giao' || x.tt === 'Thu hồi', o; if (SG.TT.indexOf(x.tt) < 0) throw slLoi_('Chọn Giao, Đổi, Tặng hoặc Thu hồi.'); if (tang && x.tt !== 'Tặng') throw slLoi_('Phiếu tặng đối tác chỉ ghi hàng tặng.'); if (!n) throw slLoi_('Nhập số lượng ' + sp + '.');
       o = { sp: sp, tt: x.tt, sl: n, gia: tien ? sgInt_(x.gia, 'Giá ' + sp, 5000000) : 0 }; if (tien && !o.gia) throw slLoi_('Nhập giá ' + sp + '.'); if (x.tt === 'Thu hồi' && x.nk) o.nk = 1; return o;
     });
-    if (!ct.length) throw slLoi_('Chọn ít nhất 1 sản phẩm.');
+    if (!ct.length) throw slLoi_('Chọn ít nhất 1 sản phẩm.'); if (tang) { if (ntChu_(p.ghi_chu, 300).length < 5) throw slLoi_('Ghi lý do tặng (từ 5 chữ).'); p = Object.assign({}, p, { giam_tien: '', giam_pt: 0, vat: '', tra: 'sau' }); }
     var gd = le && p.giam_tien ? sgInt_(p.giam_tien, 'Tiền giảm', 1e9) : 0, gpt = gd ? 0 : sgPt_(p.giam_pt), vpt = p.vat ? 8 : 0, M = sgTinh_(ct, gpt, vpt, gd), tra = p.tra; if (!SG.MO[tra]) throw slLoi_('Chọn cách thu tiền.'); if (M.tong <= 0 && tra === 'ngay') tra = 'sau';
     if (gd && gd > M.hang) throw slLoi_('Giảm nhiều hơn tiền hàng.');
     if (Number(p.tong) !== M.tong) throw slLoi_('Tổng tiền app hiện khác máy chủ. Tải lại màn rồi nhập lại.');
-    var ky = function (a) { return a.map(function (x) { return [x.sp, x.tt, x.sl].join('|'); }).sort().join('/'); }, trung = !cu && !p.van_luu && D.phieu.filter(function (r) { return r.trang_thai !== 'huy' && r.ma_ch === ch.ma && r.ngay === ngay && ky(sgJ_(r.chi_tiet, [])) === ky(ct); })[0];
-    if (trung) return { ok: false, trung: trung.ma, loi: (le ? 'Khách' : 'Cửa hàng') + ' này đã có phiếu ' + trung.ma + ' cùng ngày, cùng hàng (' + trung.nguoi + ' nhập).' };
+    var ky = function (a) { return a.map(function (x) { return [x.sp, x.tt, x.sl].join('|'); }).sort().join('/'); }, trung = !cu && !p.van_luu && D.phieu.filter(function (r) { return r.trang_thai !== 'huy' && (r.ma_ch === ch.ma || (tang && sgKieu_(r) === 'tang' && bo_dau_(r.cua_hang) === bo_dau_(ch.ten))) && r.ngay === ngay && ky(sgJ_(r.chi_tiet, [])) === ky(ct); })[0];
+    if (trung) return { ok: false, trung: trung.ma, loi: (tang ? 'Đối tác' : le ? 'Khách' : 'Cửa hàng') + ' này đã có phiếu ' + trung.ma + ' cùng ngày, cùng hàng (' + trung.nguoi + ' nhập).' };
     var r = cu ? Object.assign({}, cu) : { ma: maMoi, nv_id: nv.id, nguoi: vcTen_(nv), luc: bayGio_(), trang_thai: 'ok', anh: '', khong_anh: '' }, ka = ntChu_(p.khong_anh, 200);
     Object.assign(r, { ngay: ngay, ma_ch: ch.ma, cua_hang: ch.ten, chi_tiet: JSON.stringify(ct), tom_tat: ct.map(function (x) { return x.tt + ' ' + x.sp + ' ' + x.sl; }).join(', '), tien_hang: M.hang, giam_pt: gpt, giam: M.giam, vat_pt: vpt, vat: M.vat, tong: M.tong, tra: tra, ghi_chu: ntChu_(p.ghi_chu, 300), ma_su_kien: msk }, K);
     var D2 = Object.assign({}, D, { phieu: D.phieu.filter(function (x) { return x.ma !== r.ma; }).concat([r]) }), t0 = sgTon_(D), t1 = sgTon_(D2), am = Object.keys(t1).filter(function (sp) { return t1[sp] < 0 && t1[sp] < (t0[sp] || 0); });
     if (am.length && !p.vuot) return { ok: false, vuot: true, loi: 'Kho không đủ: ' + am.map(function (sp) { return sp + ' còn ' + (t0[sp] || 0); }).join(', ') + '. Kiểm lại chuyến đã nhận chưa, hoặc bấm Lưu lần nữa để vẫn ghi.' };
     if (cu && sgGiuAm_(D2, cu.nv_id)) throw slLoi_('Tiền của phiếu này đã nộp về công ty, không giảm được. Hủy lượt nộp trước.');
-    if (!cu && !le && !(p.anh || []).length && ka.length < 5) throw slLoi_('Chụp ảnh hóa đơn đã ký, hoặc ghi lý do không chụp được.');
+    if (!cu && !tang && !(p.anh || []).length && ka.length < 5) throw slLoi_('Chụp ảnh hóa đơn' + (le ? '' : ' đã ký') + ', hoặc ghi lý do không chụp được.');
     var anh = sgLuuAnh_(nv, p.anh, r.ma); if (anh.length) { r.anh = anh.join(','); r.khong_anh = ''; } else if (ka) r.khong_anh = ka;
     sgLuu_(nv, 'phieu', r, cu ? { viec: 'sửa', ly: ly, cu: { hang: cu.tom_tat, tong: Number(cu.tong), ch: cu.cua_hang, ngay: cu.ngay } } : { viec: 'ghi' }); return { ok: true, ma: r.ma, tong: M.tong, tra: tra };
   });

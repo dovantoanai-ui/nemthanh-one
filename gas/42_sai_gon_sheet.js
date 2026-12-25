@@ -2,14 +2,15 @@
  * SHEET NGƯỜI ĐỌC CỦA SÀI GÒN (V-261225-01, anh OK 25/12/2026), nằm trong NT9:
  *  - "Danh mục cửa hàng": cùng cột với DanhMucSieuThi của van-don-sale. LÀ NGUỒN: anh gõ / dán thẳng, app đọc theo TÊN CỘT (đổi thứ tự cột được).
  *    App chỉ ghi: thêm dòng mới, sửa đúng ô vừa đổi, điền "Mã app" còn trống. Cột có tên trùng tên sản phẩm = giá riêng của cửa hàng.
- *  - "Bán cửa hàng", "Bán khách lẻ", "Tồn kho": app tự ghi lại từ chứng từ, chỉ để xem. Mỗi lần có phiếu thì hẹn (SG_BANG_TU = ngày cũ nhất phải ghi lại),
+ *  - "Bán cửa hàng", "Bán khách lẻ" (gồm CTV), "Xuất tặng", "Tồn kho": app tự ghi lại từ chứng từ, chỉ để xem. Mỗi lần có phiếu thì hẹn (SG_BANG_TU = ngày cũ nhất phải ghi lại),
  *    app gọi sg_bang chạy nền; lỡ sót thì chayDongBo 10 phút ghi nốt.
  */
 var SGDM = { TAB: 'Danh mục cửa hàng', COT: ['Mã khách hàng', 'Siêu Thị', 'Tình trạng', 'QUẬN', 'Chuỗi', 'Tháng mở', 'SĐT', 'Tên chủ cửa hàng', 'ĐỊA CHỈ', 'NV Quản lý', 'Dùng PO/Không', 'NV Giao Hàng', 'Thanh toán', 'Sale', 'SL giao', 'Xuất VAT', 'CK Thương mại', 'Tên khách hàng'],
   CUOI: ['Tọa độ', 'Bản đồ', 'Người sửa cuối', 'Mã app'], TRA: { ngay: 'TT luôn', sau: 'Công nợ', ct: 'Trả công ty' } };
-var SGB = { CH: 'Bán cửa hàng', LE: 'Bán khách lẻ', TON: 'Tồn kho', HEN: 'SG_BANG_TU', KHO: '9999-12-31',
+var SGB = { CH: 'Bán cửa hàng', LE: 'Bán khách lẻ', TANG: 'Xuất tặng', TON: 'Tồn kho', HEN: 'SG_BANG_TU', KHO: '9999-12-31',
   COT_CH: ['Ngày', 'Mã phiếu', 'Siêu Thị', 'Sản phẩm', 'Loại', 'Số gói', 'Đơn giá', 'Tiền hàng', 'Giảm', 'VAT', 'Thành tiền', 'Thu tiền', 'Người nhập', 'Ghi chú', 'Trạng thái'],
-  COT_LE: ['Ngày', 'Mã phiếu', 'Tên khách', 'SĐT', 'Địa chỉ', 'Sản phẩm', 'Loại', 'Số gói', 'Đơn giá', 'Tiền hàng', 'Giảm', 'VAT', 'Thành tiền', 'Thu tiền', 'Người nhập', 'Ghi chú', 'Trạng thái'],
+  COT_LE: ['Ngày', 'Mã phiếu', 'Tên khách', 'SĐT', 'Địa chỉ', 'Sản phẩm', 'Loại', 'Số gói', 'Đơn giá', 'Tiền hàng', 'Giảm', 'VAT', 'Thành tiền', 'Thu tiền', 'Người nhập', 'Ghi chú', 'Trạng thái', 'Loại khách'],
+  COT_TANG: ['Ngày', 'Mã phiếu', 'Đối tác', 'SĐT', 'Địa chỉ', 'Sản phẩm', 'Số gói', 'Lý do tặng', 'Người nhập', 'Trạng thái'],
   THU_LE: { ngay: 'Nhân viên thu', sau: 'Chưa thu', ct: 'Khách chuyển khoản công ty' } };
 
 /* ---------- DANH MỤC CỬA HÀNG ---------- */
@@ -122,20 +123,21 @@ function sgCuaHangDS_(nv, p) {
   return dlKhoa_(function () { return lam(sgDoc_(true), true); });
 }
 
-/* ---------- 3 TAB THEO DÕI ---------- */
+/* ---------- 4 TAB THEO DÕI ---------- */
 function sgBangHen_(ngay) { var p = PropertiesService.getScriptProperties(), ds = ngay.concat(p.getProperty(SGB.HEN) || SGB.KHO).filter(String).filter(Boolean).sort(); p.setProperty(SGB.HEN, ds[0]); }
 /** 1 phiếu → các dòng sản phẩm; giảm và VAT chia theo tiền từng dòng, dòng tiền cuối nhận phần lẻ nên cộng lại đúng bằng phiếu. */
 function sgBangDong_(r) {
-  var ct = sgJ_(r.chi_tiet, []), le = sgLe_(r), huy = r.trang_thai === 'huy', hang = Number(r.tien_hang), con = { g: Number(r.giam), v: Number(r.vat) };
+  var ct = sgJ_(r.chi_tiet, []), kx = sgKieu_(r), le = kx !== 'ch', huy = r.trang_thai === 'huy', hang = Number(r.tien_hang), con = { g: Number(r.giam), v: Number(r.vat) };
+  if (kx === 'tang') return ct.map(function (x) { return [r.ngay, r.ma, r.khach, r.sdt, r.dia_chi, x.sp, huy ? '' : x.sl, (huy ? 'Tặng ' + x.sl + ' gói. ' : '') + r.ghi_chu, r.nguoi, huy ? 'Đã hủy' : '']; });
   var tien = ct.map(function (x) { return x.tt === 'Giao' ? x.sl * x.gia : x.tt === 'Thu hồi' ? -x.sl * x.gia : 0; }), cuoi = -1; tien.forEach(function (t, i) { if (t) cuoi = i; });
   return ct.map(function (x, i) {
     var t = tien[i], g = i === cuoi ? con.g : hang ? Math.round(Number(r.giam) * t / hang) : 0, v = i === cuoi ? con.v : hang ? Math.round(Number(r.vat) * t / hang) : 0; con.g -= g; con.v -= v;
     var so = huy ? ['', '', '', '', '', ''] : [x.sl, x.gia || 0, t, g, v, t - g + v];
-    return [r.ngay, r.ma].concat(le ? [r.khach, r.sdt, r.dia_chi] : [r.cua_hang], [x.sp, x.tt], so, [le ? SGB.THU_LE[r.tra] : SG.MO[r.tra], r.nguoi, (huy ? x.tt + ' ' + x.sl + ' gói. ' : '') + (r.ghi_chu || ''), huy ? 'Đã hủy' : '']);
+    return [r.ngay, r.ma].concat(le ? [r.khach, r.sdt, r.dia_chi] : [r.cua_hang], [x.sp, x.tt], so, [le ? SGB.THU_LE[r.tra] : SG.MO[r.tra], r.nguoi, (huy ? x.tt + ' ' + x.sl + ' gói. ' : '') + (r.ghi_chu || ''), huy ? 'Đã hủy' : ''], le ? [kx === 'ctv' ? 'CTV' : 'Khách lẻ'] : []);
   });
 }
 function sgBangGhi_(tab, cot, phieu, tu) {
-  var sh = tabMoi_('NT9', tab), n = sh.getLastRow(), k = 0, cu; if (!n) { sh.appendRow(cot); n = 1; }
+  var sh = tabMoi_('NT9', tab), n = sh.getLastRow(), k = 0, cu; if (!n) { sh.appendRow(cot); n = 1; } else if (String(sh.getRange(1, cot.length).getValues()[0][0]) !== cot[cot.length - 1]) { sh.getRange(1, 1, 1, cot.length).setValues([cot]); tu = ''; } // thêm cột: ghi lại cả tab
   cu = n > 1 ? sh.getRange(2, 1, n - 1, 1).getValues().map(function (r) { return ngayISO_(r[0]); }) : [];
   if (cu.some(function (d, i) { return !d || (i && d < cu[i - 1]); })) tu = ''; // có người xếp lại hay sửa tay: ghi lại cả tab
   while (tu && k < cu.length && cu[k] < tu) k++;
@@ -152,7 +154,7 @@ function sgBangLam_() {
   var p = PropertiesService.getScriptProperties(); if (!p.getProperty(SGB.HEN)) return { ok: true };
   return dlKhoa_(function () {
     var tu = p.getProperty(SGB.HEN); if (!tu) return { ok: true }; var D = sgDoc_(true);
-    if (tu < SGB.KHO) { sgBangGhi_(SGB.CH, SGB.COT_CH, D.phieu.filter(function (r) { return !sgLe_(r); }), tu); sgBangGhi_(SGB.LE, SGB.COT_LE, D.phieu.filter(sgLe_), tu); }
+    if (tu < SGB.KHO) { sgBangGhi_(SGB.CH, SGB.COT_CH, D.phieu.filter(function (r) { return sgKieu_(r) === 'ch'; }), tu); sgBangGhi_(SGB.LE, SGB.COT_LE, D.phieu.filter(sgLe_), tu); sgBangGhi_(SGB.TANG, SGB.COT_TANG, D.phieu.filter(function (r) { return sgKieu_(r) === 'tang'; }), tu); }
     var sh = tabMoi_('NT9', SGB.TON), n = sh.getLastRow(), luc = bayGio_(), ds = [['Sản phẩm', 'Tồn (gói)', 'Ngày sản xuất cũ nhất', 'Cập nhật lúc']].concat(sgKho_(D, '9999').map(function (x) { return [x.sp, String(x.ton), x.lo.length && x.lo[0].nsx ? nhanNgay_(x.lo[0].nsx) : '', luc.slice(8, 10) + '/' + luc.slice(5, 7) + ' ' + luc.slice(11, 16)]; }));
     sh.getRange(1, 1, ds.length, 4).setNumberFormats(ds.map(function () { return ['@', '#,##0', '@', '@']; })).setValues(ds.map(function (r, i) { return i ? [r[0], Number(r[1]), r[2], r[3]] : r; })); if (n > ds.length) sh.getRange(ds.length + 1, 1, n - ds.length, 4).clearContent();
     SpreadsheetApp.flush(); p.setProperty(SGB.HEN, ''); return { ok: true, ghi: 1 };
