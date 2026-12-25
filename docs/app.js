@@ -294,7 +294,7 @@ function manCong(cua) {
   $('#app').innerHTML = `<div class="pt"><div class="hd"><div class="row"><div class="logo"><i>NT</i>NemThanh One</div><span class="sp"></span>
       ${nutXemThay('hbtn')}${chuong('hbtn')}<button class="hbtn" onclick="doiPin()">Đổi PIN</button><button class="hbtn" onclick="thoat()">Thoát</button></div>
       <h1>${chao}, ${esc(S.toi.ten_goi)}</h1><p class="sub">${esc(vaiTen(S.toi.vai))} · chọn phòng ban để làm việc</p>
-      <p class="sub vmoi-p" ${S.viecMoi ? '' : 'hidden'}>🔔 Bạn có <b class="vmoi">${S.viecMoi || ''}</b> việc mới chờ nhận — mở phòng ban → "Việc"</p></div>
+      <p class="sub vmoi-p" ${S.viecMoi ? '' : 'hidden'}>🔔 Bạn có <b class="vmoi">${S.viecMoi || ''}</b> việc mới chờ nhận — mở phòng ban → "Việc"</p><div class="gtnhac" hidden></div></div>
     <div class="grid">${cua.map((p) => `<button class="card" onclick="moPB('${esc(p.id)}')"><div class="ic">${svg(p.id)}</div><b>${esc(p.ten)}</b><span>${esc(p.mo_ta || '')}</span></button>`).join('') || '<div class="panel">Tài khoản chưa được gán phòng ban. Nhờ anh Toàn gán ở Danh mục.</div>'}</div>
     ${S.toi.vai === 'chu' || S.toi.vai === 'ql' ? '<div id="ks" class="ks"><div class="tai">Đang tải bảng kiểm soát…</div></div>' : ''}
     <div class="chan">Dữ liệu đọc từ 8 sổ NemThanh One, đồng bộ từ hệ cũ mỗi 10–30 phút.</div></div>`;
@@ -360,7 +360,7 @@ function moPB(id, nhan) {
     menu = chinh.concat(goc.filter((m) => !chinh.includes(m)));
   }
   S.nChinh = chinh.length; S.menuDang = { id, ten: p.ten, menu, n: chinh.length };
-  const nutM = (m, i) => `<button data-i="${i}">${esc(m[0] === 'Chấm công & bảng công' ? 'Chấm công' : m[0] === 'KPI của tôi' ? 'KPI' : m[0])}${m[1] === 'viec_toi' ? ` <b class="vmoi bad-n" ${S.viecMoi ? '' : 'hidden'}>${S.viecMoi || ''}</b>` : ''}</button>`;
+  const nutM = (m, i) => `<button data-i="${i}">${esc(m[0] === 'Chấm công & bảng công' ? 'Chấm công' : m[0] === 'KPI của tôi' ? 'KPI' : m[0])}${m[1] === 'viec_toi' ? ` <b class="vmoi bad-n" ${S.viecMoi ? '' : 'hidden'}>${S.viecMoi || ''}</b>` : /^(giai_trinh|kho_lech)$/.test(m[1]) ? ` <b class="bad-n" data-gts="${m[1]}" hidden></b>` : ''}</button>`;
   const nhieu = S.toi.vai === 'chu' || S.toi.phong_ban.length > 1;
   $('#app').innerHTML = `<div class="sh"><nav class="side"><div class="logo"><i>NT</i>NemThanh One</div><h4>${esc(p.ten)}</h4>
       ${chinh.map(nutM).join('')}${menu.length > chinh.length ? `<button class="sthem" onclick="this.classList.toggle('mo');this.nextElementSibling.hidden=!this.nextElementSibling.hidden">Mục khác (${menu.length - chinh.length}) ▾</button><div class="sx" hidden>${menu.slice(chinh.length).map((m, j) => nutM(m, j + chinh.length)).join('')}</div>` : ''}
@@ -369,7 +369,7 @@ function moPB(id, nhan) {
       ${nutXemThay('btn')}${chuong('btn')}<span class="mut">${esc(S.toi.ten_goi)} · ${esc(vaiTen(S.toi.vai))}</span></div>
       <div class="tabs">${chinh.map(nutM).join('')}<button class="them" onclick="const x=document.querySelector('.tabsx');x.hidden=!x.hidden">Thêm ▾</button></div>
       <div class="tabsx" hidden>${menu.slice(chinh.length).map((m, j) => nutM(m, j + chinh.length)).join('')}<button class="xepm" onclick="xepMenu()">⚙ Sắp xếp menu</button></div>
-      <div class="body" id="body"></div></div></div>${nutNhanh()}`;
+      <div class="gtnhac" data-pb="1" hidden></div><div class="body" id="body"></div></div></div>${nutNhanh()}`;
   veNhacAnh(); taiThieuAnh();
   document.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => { if (VIEC_S.loc && VIEC_S.loc.ma) VIEC_S.loc = null; chonMan(menu, Number(b.dataset.i)); }));
   chonMan(menu, nhan ? Math.max(0, menu.findIndex((m) => m[0] === nhan)) : 0);
@@ -422,7 +422,7 @@ function chonMan(menu, i) {
   const th = document.querySelector('.tabs .them'); if (th) { th.classList.toggle('on', i >= S.nChinh); th.textContent = 'Thêm ▾'; }
   const tx = document.querySelector('.tabsx'); if (tx) tx.hidden = true;
   const sx = document.querySelector('.side .sx'); if (sx && i >= S.nChinh) { sx.hidden = false; }
-  nhoMan({ nv: S.toi.id, pb: S.dang, nhan: menu[i][0] });
+  nhoMan({ nv: S.toi.id, pb: S.dang, nhan: menu[i][0] }); veGTNhac();
   // Khung mới mỗi lần đổi mục: màn trước tải chậm không ghi đè lên màn vừa mở
   const m = menu[i], cu = $('#body'), body = cu.cloneNode(false); cu.replaceWith(body);
   body.innerHTML = '<div class="tai">Đang tải…</div>';
@@ -2427,6 +2427,7 @@ async function gxGui(ds, p, ve) {
       if (k.hong.length) loi = `${k.hong.length} dòng chưa đóng được vì Sheet vừa đổi. Mở lại mục này rồi thử tiếp.`;
     } }
   if (n && $('#body') === body && body.querySelector('#gxng')) ve();
+  if (n) taiTB(true);
   if (loi) { bao(n ? `Xong ${n} dòng. ${loi}` : loi); return false; }
   bao(chuaBao ? 'Đã lưu, nhưng chưa gửi được thông báo.' : { tra: 'Đã gửi trả lời', hoi: 'Đã hỏi lại bộ phận', dong: `Đã đóng ${n} dòng`, nguoi: 'Đã đổi người' }[p.viec]); return true;
 }
@@ -3121,7 +3122,15 @@ let TB_S = { ds: [], chua: 0, gui: false, luc: 0 };
 const kTB = () => 'one_dem|' + ((S.toi && S.toi.id) || '') + '|tb_ds'; // chuông nhớ trên máy: mở app là có số + mở chuông hiện ngay (V-261221-08)
 try { const c = JSON.parse(localStorage.getItem(kTB()) || 'null'); if (c) TB_S = Object.assign(TB_S, c, { luc: 1 }); } catch (e) {}
 function chuong(cls) { setTimeout(taiTB, 0); setTimeout(chuongKhoiDong, 1500); return `<button class="${cls} chuong ${TB_S.chua ? 'co' : ''}" onclick="moTB()" title="Thông báo">🔔 <span class="tbchu">Thông báo</span><b class="tbn" ${TB_S.chua ? '' : 'hidden'}>${TB_S.chua || ''}</b></button>`; }
-function veSoTB() { document.querySelectorAll('.tbn').forEach((b) => { b.textContent = TB_S.chua || ''; b.hidden = !TB_S.chua; }); document.querySelectorAll('.chuong').forEach((b) => b.classList.toggle('co', !!TB_S.chua)); }
+function veSoTB() { document.querySelectorAll('.tbn').forEach((b) => { b.textContent = TB_S.chua || ''; b.hidden = !TB_S.chua; }); document.querySelectorAll('.chuong').forEach((b) => b.classList.toggle('co', !!TB_S.chua)); veGTNhac(); }
+/* Dòng chờ giải trình của bộ phận mình: dải trên đầu mọi màn + số ở menu, còn tới khi trả lời hết (V-261225-24) */
+function veGTNhac() {
+  const ds = (TB_S.cn || []).filter((x) => x.loai === 'gt'), so = (k) => ds.filter((x) => k === 'giai_trinh' || x.lien === k).reduce((a, x) => a + x.so, 0), m = S.dang && S.menuDang ? S.menuDang.menu[S.man] : null;
+  document.querySelectorAll('[data-gts]').forEach((b) => { const n = so(b.dataset.gts); b.textContent = n || ''; b.hidden = !n; });
+  document.querySelectorAll('.gtnhac').forEach((d) => { const an = !ds.length || (d.dataset.pb && m && /^(giai_trinh|kho_lech)$/.test(m[1])); d.hidden = an;
+    d.innerHTML = an ? '' : ds.map((x) => `<button type="button" class="${x.tre ? 'tre' : ''}" data-l="${esc(x.lien)}"><span><b>${esc(x.td)}</b>${x.nd ? `<small>${esc(x.nd)}</small>` : ''}</span><em>Trả lời →</em></button>`).join('');
+    d.querySelectorAll('button').forEach((b) => (b.onclick = () => moLien(b.dataset.l))); });
+}
 async function taiTB(ep) {
   if (!S.tok || (!ep && Date.now() - TB_S.luc < 60000)) return veSoTB(); TB_S.luc = Date.now();
   const r = await api('tb_ds'); if (r.ok) { TB_S = Object.assign(TB_S, { ds: r.ds, cn: r.ca_nhan || [], chua: r.chua_doc, gui: r.gui_duoc }); veSoTB(); try { localStorage.setItem(kTB(), JSON.stringify({ ds: r.ds, cn: r.ca_nhan || [], chua: r.chua_doc, gui: r.gui_duoc })); } catch (e) {} }

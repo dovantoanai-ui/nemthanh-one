@@ -198,5 +198,15 @@ function gtrCuaChu_(k) {
   if (k.khoa.indexOf('hang|') === 0) return true; if (k.khoa.indexOf('thu|') !== 0) return false; var t = bo_dau_(k.cua_hang);
   return docBang_('NT1', 'cua_hang').some(function (r) { return bo_dau_(r.sieu_thi) === t && bo_dau_(r.thanh_toan).indexOf('luon') >= 0; });
 }
+/** Nhắc đứng ở đầu chuông và dải trên màn của bộ phận tới khi trả lời hết (anh 25/12: tin gửi 1 lần, mở chuông là tính đã đọc nên mất nhắc). */
+function gtrNhac_(nv) {
+  if (nv.vai === 'chu') return [];
+  return gtrNhom_(nv).map(function (n) {
+    var ds = gtrLoc_(nv, gtrDong_([n])).filter(function (x) { return x.tt === 'cho' || x.tt === 'hoi'; }); if (!ds.length) return null;
+    var qua = ds.filter(function (x) { return x.qua; }).length, hoi = ds.filter(function (x) { return x.tt === 'hoi'; }).length, han = ds.map(function (x) { return x.han; }).filter(String).sort()[0];
+    return { loai: 'gt', lien: n === 'kho' ? 'kho_lech' : 'giai_trinh:' + n, can: true, tre: qua > 0, so: ds.length, td: '📋 ' + GTR.TEN[n] + ': ' + ds.length + ' dòng cần giải trình',
+      nd: [qua ? qua + ' dòng quá hạn' : han ? 'Hạn trả lời: hết ngày ' + nhanNgay_(han) : '', hoi ? 'Giám đốc hỏi thêm ' + hoi + ' dòng' : ''].filter(String).join(' · ') };
+  }).filter(Boolean);
+}
 /** Số dòng đã trả lời chờ anh duyệt (chuông cá nhân của Giám đốc). */
 function gtrCho_() { return docBangSheet_('NT7', GTR.TAB).filter(function (r) { return r.trang_thai === GTR.TT.tra && !r.ket_qua; }).length; }

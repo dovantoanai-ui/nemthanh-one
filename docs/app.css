@@ -310,3 +310,6 @@ button.ctd{cursor:pointer}button.ctd:hover{background:var(--o1)}.ctd .so{text-al
 /* Sài Gòn: chọn cửa hàng / khách lẻ (V-261225-01) */
 .sgloai{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 8px}.sgloai .btn[aria-pressed="true"]{background:#1f7a3f;border-color:#1f7a3f;color:#fff}.hdtong select.o{width:auto;margin:0;display:inline-block;padding-right:6px}.hdtong input.o.sgd{width:104px}
 .sgdan{max-height:46vh;overflow:auto}.sgto+.sgto{margin-top:8px}#sd1{white-space:pre;overflow:auto;font-size:16px}
+.gtnhac{display:grid;gap:6px;margin:10px 0}.main>.gtnhac{margin:10px 14px 0}.gtnhac[hidden]{display:none}
+.gtnhac button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;color:#5b3a00;background:#fff4e0;border:1px solid #f0a020;border-radius:12px;padding:10px 12px;cursor:pointer}
+.gtnhac span{flex:1;min-width:0}.gtnhac small{display:block;font-size:13px}.gtnhac em{font-style:normal;font-weight:600;white-space:nowrap}.gtnhac .tre{color:#8f1d1d;background:#fdeaea;border-color:#d64545}
