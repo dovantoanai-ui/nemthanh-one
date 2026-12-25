@@ -1,0 +1,117 @@
+/**
+ * SHEET NGƯỜI ĐỌC CỦA SÀI GÒN (V-261225-01, anh OK 25/12/2026), nằm trong NT9:
+ *  - "Danh mục cửa hàng": cùng cột với DanhMucSieuThi của van-don-sale. LÀ NGUỒN: anh gõ / dán thẳng, app đọc theo TÊN CỘT (đổi thứ tự cột được).
+ *    App chỉ ghi: thêm dòng mới, sửa đúng ô vừa đổi, điền "Mã app" còn trống. Cột có tên trùng tên sản phẩm = giá riêng của cửa hàng.
+ *  - "Bán cửa hàng", "Bán khách lẻ", "Tồn kho": app tự ghi lại từ chứng từ, chỉ để xem. Mỗi lần có phiếu thì hẹn (SG_BANG_TU = ngày cũ nhất phải ghi lại),
+ *    app gọi sg_bang chạy nền; lỡ sót thì chayDongBo 10 phút ghi nốt.
+ */
+var SGDM = { TAB: 'Danh mục cửa hàng', COT: ['Mã khách hàng', 'Siêu Thị', 'Tình trạng', 'QUẬN', 'Chuỗi', 'Tháng mở', 'SĐT', 'Tên chủ cửa hàng', 'ĐỊA CHỈ', 'NV Quản lý', 'Dùng PO/Không', 'NV Giao Hàng', 'Thanh toán', 'Sale', 'SL giao', 'Xuất VAT', 'CK Thương mại', 'Tên khách hàng'],
+  CUOI: ['Tọa độ', 'Bản đồ', 'Người sửa cuối', 'Mã app'], TRA: { ngay: 'TT luôn', sau: 'Công nợ', ct: 'Trả công ty' } };
+var SGB = { CH: 'Bán cửa hàng', LE: 'Bán khách lẻ', TON: 'Tồn kho', HEN: 'SG_BANG_TU', KHO: '9999-12-31',
+  COT_CH: ['Ngày', 'Mã phiếu', 'Siêu Thị', 'Sản phẩm', 'Loại', 'Số gói', 'Đơn giá', 'Tiền hàng', 'Giảm', 'VAT', 'Thành tiền', 'Thu tiền', 'Người nhập', 'Ghi chú', 'Trạng thái'],
+  COT_LE: ['Ngày', 'Mã phiếu', 'Tên khách', 'SĐT', 'Địa chỉ', 'Sản phẩm', 'Loại', 'Số gói', 'Đơn giá', 'Tiền hàng', 'Giảm', 'VAT', 'Thành tiền', 'Thu tiền', 'Người nhập', 'Ghi chú', 'Trạng thái'],
+  THU_LE: { ngay: 'Nhân viên thu', sau: 'Chưa thu', ct: 'Khách chuyển khoản công ty' } };
+
+/* ---------- DANH MỤC CỬA HÀNG ---------- */
+function sgDMTab_() {
+  var sh = tabMoi_('NT9', SGDM.TAB); if (sh.getLastRow() > 0) return sh;
+  var cot = SGDM.COT.concat(dsSanPham_().filter(function (s) { return /^nem\b/.test(bo_dau_(s)); }), SGDM.CUOI); // sản phẩm khác: có giá thì app tự thêm cột
+  sh.getRange(1, 1, sh.getMaxRows(), cot.length).setNumberFormat('@'); sh.appendRow(cot); return sh;
+}
+/** Vị trí cột theo tên, cột giá theo sản phẩm. */
+function sgDMCot_(h) {
+  var o = { c: {}, sp: {} }, ds = {}; dsSanPham_().forEach(function (s) { ds[slug_(s)] = s; });
+  h.forEach(function (x, i) { var k = slug_(x); if (!k) return; if (ds[k]) { if (o.sp[ds[k]] == null) o.sp[ds[k]] = i; } else if (o.c[k] == null) o.c[k] = i; }); return o;
+}
+/** Cửa hàng đọc từ Sheet. moi = đang giữ khóa, đọc thẳng. Dòng có .loi là cảnh báo cho quản lý (không có ma thì chưa dùng được). */
+function sgDM_(moi) {
+  var k = 'sgdm|' + demBan_('NT9'), dem = moi ? null : demLay_(k); if (dem) return dem;
+  var sh = sgDMTab_(), v = sh.getDataRange().getValues(), H = sgDMCot_(v[0]), c = H.c, g = function (r, t) { return c[t] == null || r[c[t]] == null ? '' : giaTri_(r[c[t]]); };
+  if (c.sieu_thi == null || c.ma_app == null) return [{ ma: '', ten: '', loi: 'Tab "' + SGDM.TAB + '" thiếu cột "Siêu Thị" hoặc "Mã app". Trả lại đúng tên cột thì app mới đọc được.' }];
+  var maDung = {}, tenDung = {}, so = 0, thieu = [], ra = [];
+  v.forEach(function (r, i) { if (i) so = Math.max(so, Number((String(g(r, 'ma_app')).match(/^CH-(\d+)$/) || [])[1]) || 0); });
+  v.forEach(function (r, i) {
+    var ten = String(g(r, 'sieu_thi')).replace(/\s+/g, ' ').trim(), b = bo_dau_(ten), ma = String(g(r, 'ma_app')).trim(); if (!i || !ten) return;
+    if (tenDung[b]) return ra.push({ ma: '', ten: '', loi: 'Dòng ' + (i + 1) + ': "' + ten + '" trùng tên với dòng ' + tenDung[b] + ', app chỉ dùng dòng ' + tenDung[b] + '.' }); tenDung[b] = i + 1;
+    if (!ma || maDung[ma]) thieu.push({ h: i + 1, i: ra.length }); else maDung[ma] = 1;
+    var gia = {}, la = [], tt = bo_dau_(g(r, 'tinh_trang')), tra = bo_dau_(g(r, 'thanh_toan')), ck = g(r, 'ck_thuong_mai'), pt = typeof ck === 'number' ? (ck > 0 && ck < 1 ? Math.round(ck * 10000) / 100 : ck) : ck === '' ? '' : Number(String(ck).replace('%', '').replace(',', '.').trim());
+    Object.keys(H.sp).forEach(function (s) { var x = r[H.sp[s]], n; if (x === '' || x == null) return; n = soTien_(x); if (n >= 1000 && n <= 5000000 && n === Math.floor(n)) gia[s] = n; else la.push('giá ' + s + ' "' + x + '"'); });
+    if (pt !== '' && !(pt >= 0 && pt <= 100)) { la.push('CK "' + ck + '"'); pt = ''; }
+    ra.push({ ma: ma, ten: ten, dia_chi: String(g(r, 'dia_chi')), sdt: String(g(r, 'sdt')), chu: String(g(r, 'ten_chu_cua_hang')), tra: /^tt|ngay/.test(tra) ? 'ngay' : /cong ty/.test(tra) ? 'ct' : 'sau', giam_pt: pt, vat: /^xuat/.test(bo_dau_(g(r, 'xuat_vat'))),
+      gia: JSON.stringify(gia), trang_thai: !tt || tt === 'dang ban' ? 'ok' : 'nghi', h: i + 1, loi: la.length ? ten + ': ' + la.join(', ') + ' chưa đọc được.' : '' });
+  });
+  if (thieu.length) {
+    if (!moi) { var kq = dlKhoa_(function () { return { ok: true, ds: sgDM_(true) }; }); if (!kq.ok) return ra.map(function (r, i) { return thieu.some(function (t) { return t.i === i; }) ? Object.assign(r, { ma: '' }) : r; }); ra = kq.ds; } // đang có người ghi: lần sau cấp mã
+    else { thieu.forEach(function (t) { var ma = String(++so); while (ma.length < 2) ma = '0' + ma; ra[t.i].ma = 'CH-' + ma; sh.getRange(t.h, c.ma_app + 1, 1, 1).setNumberFormat('@').setValues([['CH-' + ma]]); }); SpreadsheetApp.flush(); }
+  }
+  if (!moi) demGhi_(k, ra, 60); return ra;
+}
+/** Ghi 1 cửa hàng. h = 0: thêm dòng. o: { slug cột: giá trị }, gia: { sp: số } (sp có trong bảng cũ mà không gửi = xóa ô). */
+function sgDMGhi_(h, o, gia) {
+  var sh = sgDMTab_(), v = sh.getDataRange().getValues(), H = sgDMCot_(v[0]);
+  Object.keys(gia).forEach(function (s) { // sản phẩm chưa có cột giá → chèn trước Tọa độ
+    if (H.sp[s] != null) return; var k = H.c.toa_do == null ? v[0].length : H.c.toa_do; if (H.c.toa_do != null) sh.insertColumnBefore(k + 1);
+    sh.getRange(1, k + 1, 1, 1).setNumberFormat('@').setValues([[s]]); v = sh.getDataRange().getValues(); H = sgDMCot_(v[0]);
+  });
+  var W = {}; Object.keys(o).forEach(function (t) { if (H.c[t] != null) W[H.c[t]] = String(o[t]); }); Object.keys(H.sp).forEach(function (s) { W[H.sp[s]] = gia[s] ? String(gia[s]) : ''; });
+  if (!h) { h = 1; v.forEach(function (r, i) { if (String(r[H.c.sieu_thi] || '').trim()) h = i + 1; }); h++; if (h > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 200); }
+  var cu = v[h - 1] || []; Object.keys(W).forEach(function (i) { var x = cu[i] == null ? '' : cu[i]; if (String(x) !== W[i] && !(typeof x === 'number' && W[i] !== '' && x === Number(W[i]))) sh.getRange(h, Number(i) + 1, 1, 1).setNumberFormat('@').setValues([[W[i]]]); });
+  SpreadsheetApp.flush(); demMoi_('NT9');
+}
+/** Mở mới: nhân viên cũng ghi được, chỉ gồm ten, dia_chi, sdt, chu, gia. Sửa (p.ma): quản lý, thêm tra, giam_pt, vat, nghi. */
+function sgCuaHang_(nv, p) {
+  var q = sgCan_(nv, p.ma ? 'ql' : 'ban');
+  var kq = dlKhoa_(function () {
+    var D = sgDoc_(true), cu = p.ma ? sgLay_(D, 'cua_hang', p.ma) : null, ten = ntChu_(p.ten, 120), dc = ntChu_(p.dia_chi, 200), sdt = ntChu_(p.sdt, 30), gia = sgGia_(p.gia), luc = bayGio_(), ai = vcTen_(nv) + ' ' + luc.slice(8, 10) + '/' + luc.slice(5, 7) + ' ' + luc.slice(11, 16);
+    if (ten.length < 2) throw slLoi_('Nhập tên cửa hàng.'); if (!cu && dc.length < 5) throw slLoi_('Nhập địa chỉ cửa hàng.'); if (sdt && !/^[\d\s.+\-\/]{8,30}$/.test(sdt)) throw slLoi_('SĐT chưa đúng.');
+    Object.keys(gia).forEach(function (s) { if (gia[s] < 1000) throw slLoi_('Giá ' + s + ' thấp quá, gõ đủ số (ví dụ 52.000).'); });
+    var tr = D.cua_hang.filter(function (r) { return r.ten && bo_dau_(r.ten) === bo_dau_(ten) && (!cu || r.ma !== cu.ma); })[0];
+    if (tr) { if (!cu && tr.dia_chi === dc && tr.gia === JSON.stringify(gia)) return { ok: true, ma: tr.ma, lap_lai: true }; throw slLoi_('Đã có cửa hàng "' + tr.ten + '".'); }
+    var o = { sieu_thi: ten, dia_chi: dc, sdt: sdt, ten_chu_cua_hang: ntChu_(p.chu, 80), nguoi_sua_cuoi: ai }, ma = cu ? cu.ma : sgMa_(D, 'cua_hang', 'CH-');
+    if (cu) {
+      if (!SGDM.TRA[p.tra]) throw slLoi_('Chọn cách thu tiền.'); var pt = p.giam_pt === '' || p.giam_pt == null ? '' : sgPt_(p.giam_pt);
+      if (p.tra !== cu.tra) o.thanh_toan = SGDM.TRA[p.tra]; if (pt !== cu.giam_pt) o.ck_thuong_mai = pt === '' ? '' : String(pt).replace('.', ',') + '%'; if (!!p.vat !== !!cu.vat) o.xuat_vat = p.vat ? 'Xuất Vat' : 'Không'; if (!!p.nghi !== (cu.trang_thai === 'nghi')) o.tinh_trang = p.nghi ? 'Dừng bán' : 'Đang bán';
+    } else Object.assign(o, { ma_khach_hang: ma, tinh_trang: 'Đang bán', thang_mo: 'T' + Number(luc.slice(5, 7)) + '/' + luc.slice(0, 4), nv_quan_ly: 'Sài Gòn', thanh_toan: SGDM.TRA.sau, ban_do: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(dc), ma_app: ma });
+    sgDMGhi_(cu ? cu.h : 0, o, gia); nhatKy_(nv.id, cu ? 'sg_sửa cửa hàng' : 'sg_thêm cửa hàng', 'NT9.' + SGDM.TAB, ma, cu || null, Object.assign({ gia: gia }, o)); return { ok: true, ma: ma, ten: ten, dc: dc };
+  });
+  if (kq.ok && !p.ma && !kq.lap_lai && !q.ql) sgBao_(nv, function (n, q2) { return n.vai === 'chu' || (q2 && q2.ql && q2.ban); }, 'Sài Gòn mở cửa hàng mới: ' + kq.ten, vcTen_(nv) + ' thêm. ' + kq.dc, 'sg_ch');
+  return kq;
+}
+
+/* ---------- 3 TAB THEO DÕI ---------- */
+function sgBangHen_(ngay) { var p = PropertiesService.getScriptProperties(), ds = ngay.concat(p.getProperty(SGB.HEN) || SGB.KHO).filter(String).filter(Boolean).sort(); p.setProperty(SGB.HEN, ds[0]); }
+/** 1 phiếu → các dòng sản phẩm; giảm và VAT chia theo tiền từng dòng, dòng tiền cuối nhận phần lẻ nên cộng lại đúng bằng phiếu. */
+function sgBangDong_(r) {
+  var ct = sgJ_(r.chi_tiet, []), le = sgLe_(r), huy = r.trang_thai === 'huy', hang = Number(r.tien_hang), con = { g: Number(r.giam), v: Number(r.vat) };
+  var tien = ct.map(function (x) { return x.tt === 'Giao' ? x.sl * x.gia : x.tt === 'Thu hồi' ? -x.sl * x.gia : 0; }), cuoi = -1; tien.forEach(function (t, i) { if (t) cuoi = i; });
+  return ct.map(function (x, i) {
+    var t = tien[i], g = i === cuoi ? con.g : hang ? Math.round(Number(r.giam) * t / hang) : 0, v = i === cuoi ? con.v : hang ? Math.round(Number(r.vat) * t / hang) : 0; con.g -= g; con.v -= v;
+    var so = huy ? ['', '', '', '', '', ''] : [x.sl, x.gia || 0, t, g, v, t - g + v];
+    return [r.ngay, r.ma].concat(le ? [r.khach, r.sdt, r.dia_chi] : [r.cua_hang], [x.sp, x.tt], so, [le ? SGB.THU_LE[r.tra] : SG.MO[r.tra], r.nguoi, (huy ? x.tt + ' ' + x.sl + ' gói. ' : '') + (r.ghi_chu || ''), huy ? 'Đã hủy' : '']);
+  });
+}
+function sgBangGhi_(tab, cot, phieu, tu) {
+  var sh = tabMoi_('NT9', tab), n = sh.getLastRow(), k = 0, cu; if (!n) { sh.appendRow(cot); n = 1; }
+  cu = n > 1 ? sh.getRange(2, 1, n - 1, 1).getValues().map(function (r) { return ngayISO_(r[0]); }) : [];
+  if (cu.some(function (d, i) { return !d || (i && d < cu[i - 1]); })) tu = ''; // có người xếp lại hay sửa tay: ghi lại cả tab
+  while (tu && k < cu.length && cu[k] < tu) k++;
+  var ds = []; phieu.filter(function (r) { return r.ngay >= tu; }).sort(function (a, b) { return a.ngay < b.ngay ? -1 : a.ngay > b.ngay ? 1 : a.luc < b.luc ? -1 : 1; }).forEach(function (r) { ds = ds.concat(sgBangDong_(r)); });
+  if (ds.length) {
+    if (k + 1 + ds.length > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), k + 1 + ds.length - sh.getMaxRows() + 200);
+    var dg = cot.map(function (c) { return c === 'Ngày' ? 'dd/MM/yyyy' : /^(Số gói|Đơn giá|Tiền hàng|Giảm|VAT|Thành tiền)$/.test(c) ? '#,##0' : '@'; });
+    sh.getRange(k + 2, 1, ds.length, cot.length).setNumberFormats(ds.map(function () { return dg; })).setValues(ds);
+  }
+  var du = cu.length - k - ds.length; if (du > 0) sh.getRange(k + 2 + ds.length, 1, du, cot.length).clearContent();
+}
+/** Ghi lại phần đã hẹn. Lỗi thì giữ hẹn cho lần sau. */
+function sgBangLam_() {
+  var p = PropertiesService.getScriptProperties(); if (!p.getProperty(SGB.HEN)) return { ok: true };
+  return dlKhoa_(function () {
+    var tu = p.getProperty(SGB.HEN); if (!tu) return { ok: true }; var D = sgDoc_(true);
+    if (tu < SGB.KHO) { sgBangGhi_(SGB.CH, SGB.COT_CH, D.phieu.filter(function (r) { return !sgLe_(r); }), tu); sgBangGhi_(SGB.LE, SGB.COT_LE, D.phieu.filter(sgLe_), tu); }
+    var sh = tabMoi_('NT9', SGB.TON), n = sh.getLastRow(), luc = bayGio_(), ds = [['Sản phẩm', 'Tồn (gói)', 'Ngày sản xuất cũ nhất', 'Cập nhật lúc']].concat(sgKho_(D, '9999').map(function (x) { return [x.sp, String(x.ton), x.lo.length && x.lo[0].nsx ? nhanNgay_(x.lo[0].nsx) : '', luc.slice(8, 10) + '/' + luc.slice(5, 7) + ' ' + luc.slice(11, 16)]; }));
+    sh.getRange(1, 1, ds.length, 4).setNumberFormats(ds.map(function () { return ['@', '#,##0', '@', '@']; })).setValues(ds.map(function (r, i) { return i ? [r[0], Number(r[1]), r[2], r[3]] : r; })); if (n > ds.length) sh.getRange(ds.length + 1, 1, n - ds.length, 4).clearContent();
+    SpreadsheetApp.flush(); p.setProperty(SGB.HEN, ''); return { ok: true, ghi: 1 };
+  });
+}
+function sgBangGoi_(nv) { return sgBangLam_(); }

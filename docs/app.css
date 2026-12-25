@@ -301,3 +301,5 @@ button.ctd{cursor:pointer}button.ctd:hover{background:var(--o1)}.ctd .so{text-al
 .sgw{flex-wrap:wrap}.sgw .btn{min-height:36px}.sgbar i{display:block;height:4px;border-radius:2px;background:var(--g6);margin-top:5px}
 /* ảnh sổ quỹ trong Chốt ngày (V-261223-28) */
 .sqn{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 0}#sql:empty{display:none}.sqh,.ntn.sqr{display:grid;grid-template-columns:minmax(0,1fr) 92px 92px;gap:2px 8px;align-items:center}.sqh{padding:8px 0 4px}.sqh span+span,.sqr>b{text-align:right}.sqd{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;align-items:center;min-width:0}.sqd .mut{text-align:left;min-width:0;overflow-wrap:anywhere}.sqd .st{white-space:nowrap;margin-left:auto}.sqa{padding-bottom:12px;border-bottom:1px solid #efece6}
+/* Sài Gòn: chọn cửa hàng / khách lẻ (V-261225-01) */
+.sgloai{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 8px}.sgloai .btn[aria-pressed="true"]{background:#1f7a3f;border-color:#1f7a3f;color:#fff}.hdtong select.o{width:auto;margin:0;display:inline-block;padding-right:6px}.hdtong input.o.sgd{width:104px}
