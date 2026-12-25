@@ -6,7 +6,7 @@ function laCuaToi_(nv, ten) { var a = bo_dau_(ten); return !!a && (a === bo_dau_
 
 /** Gợi ý lên đơn cho 1 cửa hàng: lần giao gần nhất (SP + SL) + đơn One gần nhất + giá. */
 function ldGoiY_(nv, p) {
-  if (!coQuyenPB_(nv, 'kinh-doanh') && !coQuyenPB_(nv, 'giao-van')) return { ok: false, loi: 'Không có quyền.' };
+  if (!coSale_(nv)) return { ok: false, loi: 'Không có quyền.' };
   var ch = String(p.cua_hang || '').trim(), k = bo_dau_(ch); if (!k) return { ok: false, loi: 'Chọn cửa hàng.' };
   var theoNgay = {};
   docBang_('NT3', 'hoa_don_gan_day').forEach(function (r) {

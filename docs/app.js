@@ -45,11 +45,12 @@ MENU.kho.splice(MENU.kho.findIndex((m) => m[2] === 'phieu_kho_one') + 1, 0, ['Đ
 ['giao-van', 'kinh-doanh'].forEach((k) => MENU[k].splice(MENU[k].findIndex((m) => m[1] === 'luong') + 1, 0, ['Sản lượng lương', 'sl_luong'])); ['dieu-hanh', 'ke-toan'].forEach((k) => MENU[k].push(['Sản lượng lương', 'sl_luong'])); // V-261223-15
 MENU['dieu-hanh'].push(['Tổng quan kho', 'tong_quan_kho', null]); // quản lý + anh: hai kho, có nút chuyển (V-261223-05)
 const BANG_KHO = { kho_ha_noi: 'HN', kho_thanh_hoa: 'TH', san_luong: 'TH', ban_le_th: 'TH' }; // NV kho chỉ thấy bảng kho mình
-const xemMuc = (m) => (SG_MUC[m[1]] ? sgDuoc(m[1]) && (!m[2] || S.toi.kho === m[2]) : m[1] === 'nop_tien' ? !!S.toi.nop_tien : m[1] === 'sl_luong' ? !!S.toi.sl_luong : m[1] === 'don_le_hn' ? !!S.toi.don_le : m[1] === 'bang' && S.toi.kho && BANG_KHO[m[2]] ? BANG_KHO[m[2]] === S.toi.kho : m[1] === 'kho_lech' ? !!S.toi.kho_lech : m[1] === 'giai_trinh' ? !!S.toi.giai_trinh : m[1] !== 'tong_quan_kho' || ['chu', 'ql'].includes(S.toi.vai));
+const xemMuc = (m) => (SG_MUC[m[1]] ? sgDuoc(m[1]) && (!m[2] || S.toi.kho === m[2]) : m[1] === 'nop_tien' ? !!S.toi.nop_tien : m[1] === 'sl_luong' ? !!S.toi.sl_luong : m[1] === 'don_le_hn' ? !!S.toi.don_le : m[1] === 'bang' && S.toi.kho && BANG_KHO[m[2]] ? BANG_KHO[m[2]] === S.toi.kho : m[1] === 'len_don' ? !!S.toi.len_don || S.toi.vai === 'chu' || (S.toi.phong_ban || []).some((x) => x === 'kinh-doanh' || x === 'giao-van') : m[1] === 'kho_lech' ? !!S.toi.kho_lech : m[1] === 'giai_trinh' ? !!S.toi.giai_trinh : m[1] !== 'tong_quan_kho' || ['chu', 'ql'].includes(S.toi.vai));
 ['dieu-hanh', 'giao-van', 'kinh-doanh', 'kho', 'ke-toan'].forEach((k) => MENU[k].splice(1, 0, ['Quỹ tiền mặt', 'nop_tien'])); // V-261223-19, -21: gồm Thu chi + Nộp tiền
 Object.keys(MENU).forEach((k) => MENU[k].splice(MENU[k].findIndex((m) => m[1] === (k === 'giao-van' || k === 'kinh-doanh' ? 'sl_luong' : 'luong')) + 1, 0, ['Thưởng / trừ', 'thuong_tru'])); // V-261223-16
 Object.keys(MENU).forEach((k) => MENU[k].push(['Kỷ luật việc giao', 'ky_luat'])); /* anh chốt 15/12 (V-261215-06) */
 MENU.kho.push(['Gửi Sài Gòn', 'sg_nhap', 'TH']); // chỉ NV kho Thanh Hóa (anh chốt 23/12)
+MENU['dieu-hanh'].splice(2, 0, ['Lên đơn nhanh', 'len_don']); // trưởng phòng sale (anh 25/12)
 MENU['sai-gon'] = Object.keys(SG_MUC).map((k) => [SG_MUC[k], k]); // chi nhánh riêng (docs/saigon.js, V-261223-27): khai báo SAU các vòng lặp trên để không dính mục của Hà Nội
 const NHAN_COT = { cu_tt: 'Lên Sheet cũ', ma: 'Mã', nguoi_tao: 'Người nhập', tong_cuoi: 'Thành tiền (đ)', thanh_toan: 'Thanh toán', hinh_thuc: 'Hình thức', anh: 'Ảnh', ngay: 'Ngày', cua_hang: 'Cửa hàng', nguoi_giao: 'Người giao', san_pham: 'Sản phẩm', so_luong: 'SL', thanh_tien: 'Thành tiền',
   tinh_trang: 'Tình trạng', trang_thai: 'Trạng thái', ghi_chu: 'Ghi chú', nhan_vien: 'Nhân viên', nv: 'NV', sale: 'Sale', noi_dung: 'Nội dung' };
@@ -377,9 +378,9 @@ function moPB(id, nhan) {
 /* Nút nổi góc phải (anh 22/12, V-261222-01): nhập Hóa đơn + Kiểm tồn từ màn nào cũng được — người phòng kinh doanh / giao vận + chủ */
 function nutNhanh() {
   const ql = S.toi.vai === 'chu' || S.toi.vai === 'ql', ban = S.toi.vai === 'chu' || (S.toi.phong_ban || []).some((x) => x === 'kinh-doanh' || x === 'giao-van');
-  if ((!ql && !ban) || S.dang === 'sai-gon') return '';
+  const ld = ban || S.toi.len_don; if ((!ql && !ban) || S.dang === 'sai-gon') return '';
   // 2 nút riêng luôn hiện (anh 22/12: "tách 2 nút riêng, không cho vào chung")
-  return `<div class="fab" id="fab">${ql ? `<button type="button" onclick="moFormGhi('viec_one')">📝 Giao việc</button>` : ''}${ban ? `<button type="button" onclick="diMan('len_don')">🛒 Lên đơn</button><button type="button" onclick="vaoHoaDon()">🧾 Hóa đơn<b id="fabta" class="fabso" hidden></b></button><button type="button" onclick="moFormGhi('kiem_ton_one')">📦 Kiểm tồn</button>` : ''}</div>`;
+  return `<div class="fab" id="fab">${ql ? `<button type="button" onclick="moFormGhi('viec_one')">📝 Giao việc</button>` : ''}${ld ? `<button type="button" onclick="diMan('len_don')">🛒 Lên đơn</button>` : ''}${ban ? `<button type="button" onclick="vaoHoaDon()">🧾 Hóa đơn<b id="fabta" class="fabso" hidden></b></button><button type="button" onclick="moFormGhi('kiem_ton_one')">📦 Kiểm tồn</button>` : ''}</div>`;
 }
 /* Vào chức năng hóa đơn: còn phiếu thiếu ảnh thì nhắc trước rồi mới tới form (V-261222-04). */
 async function vaoHoaDon() {

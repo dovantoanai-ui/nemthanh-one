@@ -2,7 +2,7 @@
  * ĐƠN ĐẶT về kho · GHÉ THĂM có ảnh · CỬA HÀNG MỚI · GHI CHÚ cửa hàng (V-261222-06 đợt 2; anh duyệt "OK code" 22/12/2026).
  * Gửi qua ĐÚNG cửa app sale / giao hàng cũ đang dùng (vandon_ghi, vandon_len_don, ghe_tham, ch_moi, ch_note). Không ghi thẳng Sheet cũ.
  */
-function coSale_(nv) { return coQuyenPB_(nv, 'kinh-doanh') || coQuyenPB_(nv, 'giao-van'); }
+function coSale_(nv) { return coQuyenPB_(nv, 'kinh-doanh') || coQuyenPB_(nv, 'giao-van') || gtrTP_(nv); } // + trưởng phòng sale (anh 25/12/2026)
 
 /* Đơn đặt trên One → Don_phat_sinh. maDon 'ONE-<mã>' để app cũ chống ghi đôi khi gửi lại. */
 function donGui_(ma) {
