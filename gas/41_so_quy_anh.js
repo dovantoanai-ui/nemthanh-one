@@ -7,6 +7,7 @@
  *  - Không ghi MISA, không sửa vận đơn, không đụng QuyTienMat; có cả Nộp tiền lẫn sổ quỹ thì so riêng, không cộng dồn.
  */
 var SQ = { ANH: 'so_quy_anh_one', DOC: 'so_quy_doc_one', FOLDER: '1Jfckvv2cWSOdsYAyWfNq_RIlnERmxrUq', // Drive riêng tư, dưới 02_ke_toan_tai_chinh
+  CHO_LECH: 3000, // lệch tới 3.000 đ vẫn khớp: sổ ghi chẵn nghìn, VAT lẻ (anh 25/12/2026)
   COT: ['ma', 'ngay', 'stt', 'file_id', 'gui_boi', 'luc', 'trang_thai', 'ghi_chu', 'luc_doc'] };
 
 /** { anh: [ảnh gửi cho ngày này], nguoi: {id: {ten, tien, ck, chac, gc}}, co: sổ có ghi ngày này } */
@@ -25,7 +26,7 @@ function sqNgay_(ngay) {
 function sqSo_(k, sq) {
   var x = sq.nguoi[k.id], co = function (t) { return sq.anh.some(function (a) { return a.tt === t; }); };
   if (!x) { if (co('cho_doc')) return { tt: 'cho' }; if (co('khong_doc_duoc')) return { tt: 'loi' }; if (!sq.co) return { tt: sq.anh.length ? 'khong' : '' }; x = { tien: 0, ck: 0, chac: true, gc: '' }; }
-  var lech = x.tien - k.phai; return { tt: !x.chac ? 'nghi' : lech ? 'lech' : 'khop', tien: x.tien, ck: x.ck, lech: lech, gc: x.gc };
+  var lech = x.tien - k.phai; return { tt: !x.chac ? 'nghi' : Math.abs(lech) > SQ.CHO_LECH ? 'lech' : 'khop', tien: x.tien, ck: x.ck, lech: lech, gc: x.gc };
 }
 function sqTim_(ma) { var sh = ntTab_(SQ.ANH, SQ.COT), v = sh.getDataRange().getValues(); for (var h = v.length - 1; h > 0; h--) if (String(v[h][0]) === ma) { var r = {}; SQ.COT.forEach(function (c, i) { r[c] = giaTri_(v[h][i]); }); return { sh: sh, h: h + 1, r: r, v: v }; } return { sh: sh, h: 0, r: null, v: v }; }
 /** Gửi 1 ảnh (app gửi lần lượt từng ảnh). p: ngay, ma (app sinh, gửi lại không ghi đôi), tep {mime, b64} */
