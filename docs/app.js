@@ -274,6 +274,7 @@ function moLien(l) {
   if (k === 'viec') return moViec(l.slice(5));
   if (k === 'no_phieu') return moNoPhieu();
   if (k === 'kho_lech') { KL_S.ngay = a || ''; KL_S.loai = ''; KL_S.dong = false; }
+  if (k === 'chot_ngay') { S.cnNgay = a || ''; return diMan('hom_nay'); } // tin thu luôn mà ghi nợ (V-261225-05)
   if (k === 'bc') { BC_S.nv = ''; BC_S.xem = 'mot'; BC_S.loai = a || 'ngay'; if (a === 'tuan' && b) BC_S.kyT = b; if (a === 'thang' && b) BC_S.kyM = b; if (BC_S.loai === 'ngay') BC_S.ngay = b || homNay(); }
   diMan(k);
 }
@@ -493,7 +494,7 @@ function veBang(r, cu) {
 /* ---------- HÔM NAY (Điều hành) ---------- */
 async function manHomNay(body) {
   body.innerHTML = '<div id="cngay"><div class="panel"><div class="tai">Đang chốt số ngày…</div></div></div><div id="cthang"></div><div id="hnay"><div class="tai">Đang tải…</div></div>';
-  const cn = $('#cngay'), hn = $('#hnay'); taiChotNgay(cn, ''); taiChotThang($('#cthang'), '');
+  const cn = $('#cngay'), hn = $('#hnay'), ng = S.cnNgay || ''; S.cnNgay = ''; taiChotNgay(cn, ng); taiChotThang($('#cthang'), '');
   await apiDem('hom_nay', {}, (r, cu) => { if (hn.isConnected && S.dang === 'dieu-hanh') veHomNay(hn, r, cu); });
 }
 /* ---------- CHỐT NGÀY (V-261223-07): doanh số · hàng · đổi trả · đủ số liệu ---------- */

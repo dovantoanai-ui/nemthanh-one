@@ -1,6 +1,6 @@
 /**
  * CHỐT NGÀY (anh OK code 23/12/2026, V-261223-07) — màn Hôm nay: 1 ngày có trọn vẹn không.
- * 1 Doanh số: giá trên phiếu = bảng giá cửa hàng; cửa hàng công nợ / thu luôn = chữ đã thu / chưa thu trên phiếu.
+ * 1 Doanh số: giá trên phiếu = bảng giá cửa hàng; cửa hàng thu luôn thì phiếu phải ghi đã thu (công nợ mà trả luôn vẫn được, anh 25/12/2026).
  * 2 Hàng: giao, đổi, thu hồi trên vận đơn = sổ kho Hà Nội, khớp TỪNG GÓI (mục Kho lệch + thông báo vẫn giữ mức đổi từ 3 gói).
  * 3 Tỷ lệ đổi / giao. 4 Đủ số liệu. File này CHỈ ĐỌC; sửa chỗ lệch ở 34_sua_lech.js.
  */
@@ -68,9 +68,9 @@ function cnTinh_(ngay, nay, H, kho, S) {
     if (!x.giao) return;
     var khai = ch[bo_dau_(x.ch)] || '', loai = khai.indexOf('cong no') >= 0 ? 'Công nợ' : khai.indexOf('luon') >= 0 ? 'Thu luôn' : '', ghi = bo_dau_(x.tt);
     var da = ghi.indexOf('da thanh') === 0, phan = ghi.indexOf('mot phan') === 0;
-    var ly = !loai ? 'chưa khai công nợ hay thu luôn' : loai === 'Thu luôn' && !da ? 'thu luôn, phiếu ghi ' + (phan ? 'thu một phần' : 'chưa thu') : loai === 'Công nợ' && (da || phan) ? 'công nợ, phiếu ghi ' + (phan ? 'thu một phần' : 'đã thu') : '';
+    var ly = !loai ? 'chưa khai công nợ hay thu luôn' : loai === 'Thu luôn' && !da ? 'thu luôn, phiếu ghi ' + (phan ? 'thu một phần' : 'chưa thu') : ''; // công nợ mà trả luôn: được (anh 25/12/2026)
     if (ly && S.sua.bo['thu|' + x.hd]) boQua++;
-    else if (ly) saiThu.push({ hd: x.hd, anh: x.anh, sang: loai === 'Thu luôn' ? 'da' : loai ? 'chua' : '', nv: x.nv, ch: x.ch, ly: ly, tien: Math.round(x.tien) });
+    else if (ly) saiThu.push({ hd: x.hd, anh: x.anh, sang: loai ? 'da' : '', nv: x.nv, ch: x.ch, ly: ly, tien: Math.round(x.tien) });
   });
   // hàng: dòng quản lý đã đóng "Không phải lỗi" thì không tính lệch nữa
   var hang = null;
