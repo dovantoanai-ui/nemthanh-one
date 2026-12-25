@@ -46,13 +46,17 @@ function sgDM_(moi) {
   }
   if (!moi) demGhi_(k, ra, 60); return ra;
 }
-/** Ghi 1 cửa hàng. h = 0: thêm dòng. o: { slug cột: giá trị }, gia: { sp: số } (sp có trong bảng cũ mà không gửi = xóa ô). */
-function sgDMGhi_(h, o, gia) {
-  var sh = sgDMTab_(), v = sh.getDataRange().getValues(), H = sgDMCot_(v[0]);
-  Object.keys(gia).forEach(function (s) { // sản phẩm chưa có cột giá → chèn trước Tọa độ
+/** Sản phẩm chưa có cột giá → chèn trước Tọa độ. Trả { v: dữ liệu, H: vị trí cột }. */
+function sgDMCotGia_(sh, ds) {
+  var v = sh.getDataRange().getValues(), H = sgDMCot_(v[0]);
+  ds.forEach(function (s) {
     if (H.sp[s] != null) return; var k = H.c.toa_do == null ? v[0].length : H.c.toa_do; if (H.c.toa_do != null) sh.insertColumnBefore(k + 1);
     sh.getRange(1, k + 1, 1, 1).setNumberFormat('@').setValues([[s]]); v = sh.getDataRange().getValues(); H = sgDMCot_(v[0]);
-  });
+  }); return { v: v, H: H };
+}
+/** Ghi 1 cửa hàng. h = 0: thêm dòng. o: { slug cột: giá trị }, gia: { sp: số } (sp có trong bảng cũ mà không gửi = xóa ô). */
+function sgDMGhi_(h, o, gia) {
+  var sh = sgDMTab_(), x0 = sgDMCotGia_(sh, Object.keys(gia)), v = x0.v, H = x0.H;
   var W = {}; Object.keys(o).forEach(function (t) { if (H.c[t] != null) W[H.c[t]] = String(o[t]); }); Object.keys(H.sp).forEach(function (s) { W[H.sp[s]] = gia[s] ? String(gia[s]) : ''; });
   if (!h) { h = 1; v.forEach(function (r, i) { if (String(r[H.c.sieu_thi] || '').trim()) h = i + 1; }); h++; if (h > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 200); }
   var cu = v[h - 1] || []; Object.keys(W).forEach(function (i) { var x = cu[i] == null ? '' : cu[i]; if (String(x) !== W[i] && !(typeof x === 'number' && W[i] !== '' && x === Number(W[i]))) sh.getRange(h, Number(i) + 1, 1, 1).setNumberFormat('@').setValues([[W[i]]]); });
@@ -76,6 +80,46 @@ function sgCuaHang_(nv, p) {
   });
   if (kq.ok && !p.ma && !kq.lap_lai && !q.ql) sgBao_(nv, function (n, q2) { return n.vai === 'chu' || (q2 && q2.ql && q2.ban); }, 'Sài Gòn mở cửa hàng mới: ' + kq.ten, vcTen_(nv) + ' thêm. ' + kq.dc, 'sg_ch');
   return kq;
+}
+
+/** Dán cả danh sách trên app (anh yêu cầu 25/12). p.bang = [[ô]], dòng đầu là tên cột thì đọc theo tên, không có thì hiểu là Tên | Địa chỉ | SĐT | Tên chủ.
+ *  p.ghi trống = chỉ xem trước; có = thêm các dòng đọc được (dòng trùng tên / sai thì bỏ qua và báo). Không sửa cửa hàng đã có. */
+var SGDS = { MAX: 500, TEN: { ten_cua_hang: 'sieu_thi', cua_hang: 'sieu_thi', ten: 'sieu_thi', ten_sieu_thi: 'sieu_thi', dia_chi_cua_hang: 'dia_chi', dien_thoai: 'sdt', so_dien_thoai: 'sdt', ten_chu: 'ten_chu_cua_hang', chu: 'ten_chu_cua_hang', chu_cua_hang: 'ten_chu_cua_hang', chiet_khau: 'ck_thuong_mai', vat: 'xuat_vat' },
+  NHAN: ['ma_khach_hang', 'sieu_thi', 'tinh_trang', 'quan', 'chuoi', 'thang_mo', 'sdt', 'ten_chu_cua_hang', 'dia_chi', 'dung_po_khong', 'nv_giao_hang', 'thanh_toan', 'sale', 'sl_giao', 'xuat_vat', 'ck_thuong_mai', 'ten_khach_hang', 'toa_do', 'ban_do'] };
+function sgCuaHangDS_(nv, p) {
+  sgCan_(nv, 'ql');
+  var B = (Array.isArray(p.bang) ? p.bang : []).map(function (r) { return (Array.isArray(r) ? r : []).slice(0, 120).map(function (x) { return String(x == null ? '' : x).replace(/\s+/g, ' ').trim(); }); }).filter(function (r) { return r.some(String); });
+  if (!B.length) throw slLoi_('Chưa có dòng nào.'); if (B.length > SGDS.MAX + 1) throw slLoi_('Mỗi lần dán tối đa ' + SGDS.MAX + ' cửa hàng.');
+  var lam = function (D, ghi) {
+    var ten = {}, spMap = {}, bo = [], cot; dsSanPham_().forEach(function (s) { spMap[slug_(s)] = s; });
+    var dau = B[0].map(function (x) { var k = slug_(x); return SGDS.TEN[k] || k; }), coDau = dau.indexOf('sieu_thi') >= 0;
+    if (coDau) cot = dau.map(function (k, i) { if (spMap[k]) return { sp: spMap[k] }; if (SGDS.NHAN.indexOf(k) >= 0 && dau.indexOf(k) === i) return { c: k }; if (B[0][i] && !/^(nv_quan_ly|ma_app|nguoi_sua_cuoi|stt)$/.test(k)) bo.push(B[0][i]); return {}; });
+    else { if (B.some(function (r) { return r.slice(4).some(String); })) throw slLoi_('Danh sách có hơn 4 cột thì dòng đầu phải là tên cột (Siêu Thị, Địa chỉ, SĐT, tên các mã…).'); cot = ['sieu_thi', 'dia_chi', 'sdt', 'ten_chu_cua_hang'].map(function (k) { return { c: k }; }); }
+    D.cua_hang.forEach(function (r) { if (r.ten) ten[bo_dau_(r.ten)] = 'Đã có trong danh mục'; });
+    var luc = bayGio_(), so = Number(sgMa_(D, 'cua_hang', 'CH-').slice(3)), them = [], ds = [];
+    B.slice(coDau ? 1 : 0).forEach(function (r) {
+      var o = {}, gia = {}, loi = [], b; cot.forEach(function (k, i) {
+        var x = r[i] || ''; if (!x) return; if (k.c) { o[k.c] = ntChu_(x, 200); return; } if (!k.sp) return;
+        var n = soTien_(x.replace(/ ?(vnđ|vnd|đ)$/i, '')); if (n >= 1000 && n <= 5000000 && n === Math.floor(n)) gia[k.sp] = n; else loi.push('giá ' + k.sp + ' "' + x + '" chưa đúng');
+      });
+      o.sieu_thi = (o.sieu_thi || '').slice(0, 120); b = bo_dau_(o.sieu_thi); if (o.sieu_thi.length < 2) loi.unshift('thiếu tên cửa hàng');
+      if (o.sdt) { var t = String(r[cot.map(function (k) { return k.c; }).indexOf('sdt')]).replace(/^\+?84(?=\d{9}$)/, '0'); if (/^[1-9]\d{8}$/.test(t)) t = '0' + t; if (/^[\d\s.+\-\/]{8,30}$/.test(t)) o.sdt = ntChu_(t, 30); else loi.push('SĐT "' + t + '" chưa đúng'); } // Excel hay làm mất số 0 đầu
+      if (o.ck_thuong_mai) { var ck = o.ck_thuong_mai, n = Number(ck.replace('%', '').replace(',', '.').trim()); if (!(n >= 0 && n <= 100)) loi.push('CK "' + ck + '" chưa đúng'); else o.ck_thuong_mai = String(ck.indexOf('%') < 0 && n < 1 ? Math.round(n * 10000) / 100 : n).replace('.', ',') + '%'; }
+      if (!loi.length && ten[b]) return ds.push({ ten: o.sieu_thi, tt: 'trung', ghi: ten[b] }); if (loi.length) return ds.push({ ten: o.sieu_thi, tt: 'loi', ghi: loi.join(', ') });
+      ten[b] = 'Trùng dòng khác trong danh sách dán'; var ma = String(so++); while (ma.length < 2) ma = '0' + ma; ma = 'CH-' + ma;
+      ds.push({ ten: o.sieu_thi, tt: 'moi', dc: o.dia_chi || '', gia: Object.keys(gia).length });
+      them.push({ o: Object.assign({ ma_khach_hang: ma, tinh_trang: 'Đang bán', thang_mo: 'T' + Number(luc.slice(5, 7)) + '/' + luc.slice(0, 4), thanh_toan: SGDM.TRA.sau }, o.dia_chi ? { ban_do: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(o.dia_chi) } : {}, o, { nv_quan_ly: 'Sài Gòn', nguoi_sua_cuoi: vcTen_(nv) + ' ' + luc.slice(8, 10) + '/' + luc.slice(5, 7) + ' ' + luc.slice(11, 16), ma_app: ma }), gia: gia });
+    });
+    var kq = { ok: true, ds: ds, moi: them.length, bo: bo }; if (!ghi) return kq; if (!them.length) throw slLoi_('Không còn dòng nào để thêm, các cửa hàng này đã có hoặc bị lỗi.');
+    var co = {}; them.forEach(function (x) { Object.keys(x.gia).forEach(function (s) { co[s] = 1; }); });
+    var sh = sgDMTab_(), x0 = sgDMCotGia_(sh, Object.keys(co)), H = x0.H, w = x0.v[0].length, h = sh.getLastRow() + 1;
+    var M = them.map(function (x) { var a = []; for (var i = 0; i < w; i++) a.push(''); Object.keys(x.o).forEach(function (k) { if (H.c[k] != null) a[H.c[k]] = String(x.o[k]); }); Object.keys(x.gia).forEach(function (s) { a[H.sp[s]] = String(x.gia[s]); }); return a; });
+    if (h + M.length > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), h + M.length - sh.getMaxRows() + 200);
+    sh.getRange(h, 1, M.length, w).setNumberFormat('@').setValues(M); SpreadsheetApp.flush(); demMoi_('NT9');
+    nhatKy_(nv.id, 'sg_dán danh sách cửa hàng', 'NT9.' + SGDM.TAB, them[0].o.ma_app + '..' + them[them.length - 1].o.ma_app, null, { so: them.length, ten: them.map(function (x) { return x.o.sieu_thi; }).join(' | ').slice(0, 5000) }); return kq;
+  };
+  if (!p.ghi) return lam(sgDoc_(), false);
+  return dlKhoa_(function () { return lam(sgDoc_(true), true); });
 }
 
 /* ---------- 3 TAB THEO DÕI ---------- */

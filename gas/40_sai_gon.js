@@ -32,7 +32,7 @@ function sgQ_(nv) {
 function sgCan_(nv, k) { var q = sgQ_(nv); if (!q || !q[k]) throw slLoi_('Không có quyền.'); return q; }
 function sgDinhTuyen_(nv, p) {
   var f = { sg_xem: sgXem_, sg_tep: sgTep_, sg_gui: sgGui_, sg_gui_huy: sgGuiHuy_, sg_nhan: sgNhan_, sg_nhap: sgTuNhap_, sg_doi: sgDoiChieu_, sg_ban: sgBan_, sg_ban_huy: sgBanHuy_, sg_ban_anh: sgBanAnh_, sg_thu: sgThu_, sg_thu_huy: sgThuHuy_,
-    sg_nop: sgNop_, sg_nop_nhan: sgNopNhan_, sg_nop_huy: sgNopHuy_, sg_kiem: sgKiem_, sg_ch: sgCuaHang_, sg_cai: sgCaiDat_, sg_bang: sgBangGoi_ }[p.loai];
+    sg_nop: sgNop_, sg_nop_nhan: sgNopNhan_, sg_nop_huy: sgNopHuy_, sg_kiem: sgKiem_, sg_ch: sgCuaHang_, sg_ch_ds: sgCuaHangDS_, sg_cai: sgCaiDat_, sg_bang: sgBangGoi_ }[p.loai];
   if (!f) return { ok: false, loi: 'Lệnh không hỗ trợ.' };
   if (!sgQ_(nv)) return { ok: false, loi: 'Không có quyền xem Sài Gòn.' };
   try { return f(nv, p); } catch (e) { if (e.sl) return { ok: false, loi: e.message }; throw e; }
