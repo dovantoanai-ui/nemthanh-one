@@ -368,7 +368,7 @@ function moPB(id, nhan) {
     <div class="main"><div class="top">${nhieu ? '<button class="btn" onclick="batDau()">← Phòng ban</button>' : ''}<span class="pill">${esc(p.ten)}</span><span class="sp"></span>
       ${nutXemThay('btn')}${chuong('btn')}<span class="mut">${esc(S.toi.ten_goi)} · ${esc(vaiTen(S.toi.vai))}</span></div>
       <div class="tabs">${chinh.map(nutM).join('')}<button class="them" onclick="const x=document.querySelector('.tabsx');x.hidden=!x.hidden">Thêm ▾</button></div>
-      <div class="tabsx" hidden>${menu.slice(chinh.length).map((m, j) => nutM(m, j + chinh.length)).join('')}<button class="xepm" onclick="xepMenu()">⚙ Sắp xếp menu</button></div>
+      <div class="tabsx" hidden>${menu.slice(chinh.length).map((m, j) => nutM(m, j + chinh.length)).join('')}<div class="tktk"><button class="xepm" onclick="xepMenu()">⚙ Sắp xếp menu</button><button class="xepm" onclick="doiPin()">🔑 Đổi PIN</button><button class="xepm ra" onclick="if (confirm('Đăng xuất khỏi NemThanh One?')) thoat()">Đăng xuất</button></div></div>
       <div class="gtnhac" data-pb="1" hidden></div><div class="body" id="body"></div></div></div>${nutNhanh()}`;
   veNhacAnh(); taiThieuAnh();
   document.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => { if (VIEC_S.loc && VIEC_S.loc.ma) VIEC_S.loc = null; chonMan(menu, Number(b.dataset.i)); }));

@@ -185,7 +185,7 @@ html,body,button,a,input,select,textarea,label{touch-action:manipulation}
 .xmi b{flex:1;font-weight:600}.xmi .btn{min-height:34px;padding:4px 12px}
 .xmv{padding:6px 8px;text-align:center;font-size:12px;color:var(--mute);border-top:2px dashed var(--o6);cursor:grab}
 .xm .keo{opacity:.4}.xm .tren{outline:2px solid var(--g6)}
-.tabsx .xepm{background:#fff;border:1px dashed var(--line);color:var(--mute)}
+.tabsx .xepm{background:#fff;border:1px dashed var(--line);color:var(--mute)}.tabsx .tktk{flex-basis:100%;display:flex;flex-wrap:wrap;gap:5px;border-top:1px solid var(--line);padding-top:8px;margin-top:3px}.tabsx .ra{border:1px solid #d64545;color:#c0392b}
 
 /* ---------- CHỮ TỐI GIẢN (anh chốt 18/12, V-261218-03): Inter, chữ nhỏ, đậm vừa. Ô nhập giữ 16px để iPhone không tự phóng to. ---------- */
 body{font:13.5px/1.5 "Inter","Segoe UI",system-ui,-apple-system,sans-serif;font-feature-settings:"cv11","ss01";color:#22302a}
