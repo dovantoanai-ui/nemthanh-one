@@ -386,7 +386,7 @@ function nutNhanh() {
   const ld = ban || S.toi.len_don; if ((!ql && !ban) || S.dang === 'sai-gon') return kho ? `<div class="fab" id="fab">${kho}</div>` : '';
   if (kho) return `<div class="fab" id="fab">${kho}${ql ? `<button type="button" onclick="moFormGhi('viec_one')">📝 Giao việc</button>` : ''}</div>`;
   // 2 nút riêng luôn hiện (anh 22/12: "tách 2 nút riêng, không cho vào chung")
-  return `<div class="fab" id="fab">${ql ? `<button type="button" onclick="moFormGhi('viec_one')">📝 Giao việc</button>` : ''}${ld ? `<button type="button" onclick="diMan('len_don')">🛒 Lên đơn</button>` : ''}${ban ? `<button type="button" onclick="vaoHoaDon()">🧾 Hóa đơn<b id="fabta" class="fabso" hidden></b></button><button type="button" onclick="moFormGhi('kiem_ton_one')">📦 Kiểm tồn</button>` : ''}</div>`;
+  return `<div class="fab" id="fab">${ql ? `<button type="button" onclick="moFormGhi('viec_one')">📝 Giao việc</button>` : ''}${ld ? `<button type="button" onclick="diMan('len_don')">🛒 Lên đơn</button>` : ''}${xemMuc(['', 'ch_moi']) && !chiXem() ? `<button type="button" onclick="CM.tab='dm';CM.f=null;diMan('ch_moi')">🏪 Cửa hàng mới</button>` : ''}${ban ? `<button type="button" onclick="vaoHoaDon()">🧾 Hóa đơn<b id="fabta" class="fabso" hidden></b></button><button type="button" onclick="moFormGhi('kiem_ton_one')">📦 Kiểm tồn</button>` : ''}</div>`;
 }
 /* Mở thẳng phiếu kho Hà Nội từ màn nào của phòng Kho cũng được; lưu xong vẫn ở màn đang xem */
 let nhanhDang = false;
@@ -2226,19 +2226,23 @@ async function manGheTham(body, chSan) {
 /* Cửa hàng mới (tiềm năng) → tab CH_TiemNang của app cũ. */
 const CM_LOAI = ['Tạp hóa', 'Siêu thị mini', 'Thực phẩm / đồ khô', 'Quán ăn / nhà hàng', 'Khác'];
 const CM_KQ = ['Đồng ý lấy thử', 'Hẹn quay lại', 'Đang cân nhắc', 'Từ chối'];
-/* Cửa hàng mới (V-261225-29, V-261226-25): nhập + ghim điểm → chống trùng → vào thẳng danh mục, báo trưởng phòng sale + kế toán tạo mã MISA. */
-const CM = { tab: '', f: null, r: null }, CM_MAU = { 'Đã vào danh mục': 'g', 'Chưa ghi xong': 'r' };
+/* Cửa hàng mới (V-261225-29, V-261226-26): nhập + ghim điểm → chống trùng → trưởng phòng sale duyệt → vào danh mục, báo kế toán tạo mã MISA + quản lý vận hành. */
+const CM = { tab: '', f: null, r: null }, CM_MAU = { 'Đã vào danh mục': 'g', 'Chưa ghi xong': 'r', 'Trả lại': 'r', 'Chờ duyệt': 'y' }, CM_THU = { 'TT luôn': ['Thu luôn', 'Người giao thu tiền ngay khi giao.'], 'Công nợ': ['Công nợ', 'Thu sau, ghi vào công nợ.'], 'Gối đơn': ['Gối đơn', 'Giao đơn sau thì thu tiền đơn trước.'] };
+/* Phiếu đang chờ người này làm gì đó */
+const cmCan = (r, x) => (r.duyet ? x.tt === 'Chờ duyệt' || x.tt === 'Chưa ghi xong' : x.cua_toi && x.tt === 'Trả lại');
+/* Nhóm sản phẩm trên bảng giá; tên mã lấy từ danh mục, mã lạ vào nhóm cuối */
+const CM_NHOM = [['', /^nem (?!tom)/], ['Mắm, nước mắm', /^(nuoc )?mam /], ['Bánh bao, há cảo, xíu mại', /^(banh bao|set banh bao|set ngoc|ha cao|xiu mai|nem tom)/], ['Nước ion kiềm', /ion kiem|binh 19l|5l kiem/], ['Bánh trung thu', /^(banh (nuong|deo|lava)|set hop)/], ['Mã khác', /./]];
 async function manChMoi(body) {
   body.innerHTML = '<h2 class="t">Cửa hàng mới</h2><div class="panel"><div class="tai">Đang tải…</div></div>';
   const r = await api('chdm_xem'); if (!body.isConnected || !body.querySelector('.tai')) return;
   if (!r.ok) { body.innerHTML = `<h2 class="t">Cửa hàng mới</h2><div class="panel"><p class="bad">${esc(r.loi)}</p><button class="btn" id="cmlai">Thử lại</button></div><h3>Ghim nơi chào</h3><div id="cmx"></div>`; $('#cmlai').onclick = () => manChMoi(body); veChGhim($('#cmx'), body); return; }
   CM.r = r; if (DS_CHON && r.ds.some((x) => x.tt === 'Đã vào danh mục' && !(DS_CHON.cua_hang || []).includes(x.ten))) DS_CHON = null; // cửa hàng vừa thêm phải hiện ở Lên đơn
-  if (!CM.tab) CM.tab = 'dm';
+  if (!CM.tab) CM.tab = r.ds.some((x) => cmCan(r, x)) ? 'ds' : 'dm';
   veChMoi(body);
 }
 function veChMoi(body) {
-  const r = CM.r, do_ = r.ds.filter((x) => x.tt === 'Chưa ghi xong').length;
-  body.innerHTML = `<h2 class="t">Cửa hàng mới</h2><div class="seg">${[['dm', '+ Thêm cửa hàng'], ['ds', `Đã thêm${do_ ? ` (${do_} dở)` : ''}`], ['ghim', 'Ghim nơi chào']].map(([k, t]) => `<button data-cm="${k}" class="${CM.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div><div id="cmx"></div>`;
+  const r = CM.r, can = r.ds.filter((x) => cmCan(r, x)).length;
+  body.innerHTML = `<h2 class="t">Cửa hàng mới</h2><div class="seg">${[['dm', '+ Thêm mới'], ['ds', can ? `${r.duyet ? 'Chờ duyệt' : 'Trả lại'} (${can})` : 'Đã gửi'], ['ghim', 'Ghim nơi chào']].map(([k, t]) => `<button data-cm="${k}" class="${CM.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div><div id="cmx"></div>`;
   body.querySelectorAll('[data-cm]').forEach((b) => (b.onclick = () => { CM.tab = b.dataset.cm; CM.f = null; veChMoi(body); }));
   ({ dm: veChDM, ds: veChDS, ghim: veChGhim })[CM.tab]($('#cmx'), body);
 }
@@ -2248,9 +2252,10 @@ const cmGon = (s) => boDauJ(s).replace(/(winmart|wm) ?\+/g, 'wm').replace(/[^a-z
 function cmToaDo(s) { const m = String(s).match(/!3d(\d{1,2}\.\d+)!4d(\d{2,3}\.\d+)/) || String(s).match(/(\d{1,2}\.\d{3,})\s*(?:,|%2C)\s*(\d{2,3}\.\d{3,})/i); return m && +m[1] >= 8 && +m[1] <= 24 && +m[2] >= 102 && +m[2] <= 110 ? `${(+m[1]).toFixed(6)},${(+m[2]).toFixed(6)}` : ''; }
 function veChDM(o, body) {
   const r = CM.r, c = r.chon, f = CM.f || {}, msk = taoMsk(), g0 = f.gia, sel = (id, ds, v, dau) => `<select class="o" id="${id}">${dau ? `<option value="">${dau}</option>` : ''}${ds.map(([a, t]) => `<option value="${esc(a)}" ${a === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
-  const gia = (x) => { const v = g0 ? g0[x.sp] : x.gia; return `<div class="cmg"><label>${esc(x.sp)}</label><input class="o" data-sp="${esc(x.sp)}" inputmode="numeric" aria-label="Giá ${esc(x.sp)}" value="${v ? soVN(v) : ''}" placeholder="${x.goi_y ? 'Hay dùng ' + soVN(x.goi_y) : 'Không bán'}"></div>`; };
-  const la = (x) => !x.san && (x.gia || x.goi_y || (g0 && g0[x.sp])), chinh = c.sp.filter(la), phu = c.sp.filter((x) => x.san), it = c.sp.filter((x) => !x.san && !la(x)), kSdt = !f.sdt && !!f.ly_sdt;
-  o.innerHTML = `<div class="panel">${f.ma ? `<p><b>Ghi tiếp phiếu của ${esc(f.nguoi)}</b></p>` : `<p class="mut">Lưu xong là lên đơn được ngay.</p>
+  const giaCo = (x) => (g0 ? g0[x.sp] : x.gia), gia = (x) => { const v = giaCo(x); return `<div class="cmg"><label>${esc(x.sp)}</label><input class="o" data-sp="${esc(x.sp)}" inputmode="numeric" aria-label="Giá ${esc(x.sp)}" value="${v ? soVN(v) : ''}" placeholder="${x.goi_y ? 'Hay dùng ' + soVN(x.goi_y) : 'Không bán'}"></div>`; };
+  const nhom = CM_NHOM.map(() => []); c.sp.forEach((x) => nhom[CM_NHOM.findIndex((n) => n[1].test(boDauJ(x.sp).trim()))].push(x));
+  const kSdt = !f.sdt && !!f.ly_sdt;
+  o.innerHTML = `<div class="panel">${f.ma ? `<p><b>${f.cua_toi ? 'Sửa phiếu' : `Phiếu của ${esc(f.nguoi)}`}</b></p>${f.ly_do ? `<p class="bad">Trả lại: ${esc(f.ly_do)}</p>` : ''}${f.khac ? `<div class="warn">${esc(f.khac)}</div>` : ''}` : `<p class="mut">${r.duyet ? 'Lưu xong là lên đơn được ngay.' : `${esc(r.ai_duyet)} duyệt xong là lên đơn được.`}</p>
     ${r.tiem_nang.length ? `<label for="cdtn">Lấy từ cửa hàng đã ghim</label>${sel('cdtn', r.tiem_nang.map((x, i) => [String(i), [x.ten, x.nguoi, x.kq].filter(Boolean).join(' · ')]), '', '— không chọn —')}` : ''}`}
     <label for="cdten">Tên cửa hàng *</label><input class="o" id="cdten" value="${esc(f.ten || '')}" maxlength="80" autocomplete="off"><div id="cdtrg"></div>
     <label for="cdchu">Tên chủ cửa hàng</label><input class="o" id="cdchu" value="${esc(f.chu || '')}" maxlength="80" autocomplete="off">
@@ -2259,16 +2264,15 @@ function veChDM(o, body) {
     <label for="cdq">Quận *</label>${sel('cdq', c.quan.map((x) => [x.ten, x.ten]), f.quan, '— chọn —')}
     <label for="cdkv">Sale và người giao *</label>${sel('cdkv', c.kv.map((x) => [x.ma, `Sale ${x.sale} · giao ${x.giao} · ${x.ten}`]), f.kv, '— chọn quận trước —')}
     <label>Ghim điểm *</label><div class="cmgh"><button class="btn" type="button" id="cdgps">Lấy vị trí tại cửa hàng</button><span class="mut" id="cdgt"></span></div><button class="ttten" type="button" id="cdtay">Không đứng ở cửa hàng</button><input class="o" id="cdtd" hidden aria-label="Tọa độ" placeholder="Dán tọa độ, ví dụ 21.0285, 105.8542" autocomplete="off">
-    <h3>Giá bán (đ)</h3><p class="mut">Đã điền giá hay dùng. Mã nào không bán thì để trống.</p>${chinh.map(gia).join('')}
-    <details><summary>${phu.length} mã khác theo giá chuẩn</summary>${phu.map(gia).join('')}</details>
-    ${it.length ? `<details><summary>${it.length} mã ít bán, chưa có giá</summary>${it.map(gia).join('')}</details>` : ''}
-    <label for="cdtt">Thanh toán *</label>${sel('cdtt', c.thu.map((x) => [x, x === 'TT luôn' ? 'Thu luôn' : x]), f.thanh_toan || 'TT luôn')}
+    <label id="cdttl">Thanh toán *</label><div class="cmtt" role="group" aria-labelledby="cdttl">${c.thu.map((x) => `<button class="btn" type="button" data-tt="${esc(x)}" aria-pressed="${x === f.thanh_toan}">${esc((CM_THU[x] || [x])[0])}</button>`).join('')}</div><p class="mut" id="cdttg" aria-live="polite">${esc((CM_THU[f.thanh_toan] || ['', ''])[1])}</p>
+    <h3>Giá các mã bán (đ)</h3><p class="mut">Đã điền giá hay dùng. Mã không bán thì xóa trống ô giá.</p>${nhom[0].map(gia).join('')}
+    ${nhom.map((ds, i) => { if (!i || !ds.length) return ''; const n = ds.filter(giaCo).length; return `<details><summary>${CM_NHOM[i][0]} (${ds.length} mã${n ? `, ${n} đã có giá` : ''})</summary>${ds.map(gia).join('')}</details>`; }).join('')}
     <label for="cdvat">Xuất VAT *</label>${sel('cdvat', c.vat.map((x) => [x, x]), f.vat || 'Không VAT')}
     <div id="cdvb"><label for="cdcty">Tên công ty *</label><input class="o" id="cdcty" maxlength="200" value="${esc(f.cty || '')}"><label for="cdmst">Mã số thuế *</label><input class="o" id="cdmst" maxlength="16" value="${esc(f.mst || '')}" autocomplete="off"><label for="cdem">Email nhận hóa đơn</label><input class="o" id="cdem" type="email" maxlength="120" value="${esc(f.email || '')}"></div>
     <label for="cdch">Chuỗi</label><input class="o" id="cdch" list="cdchl" value="${esc(f.chuoi || 'ST lẻ')}"><datalist id="cdchl">${c.chuoi.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>
     <label for="cdgc">Ghi chú</label><textarea class="o" id="cdgc" rows="2" maxlength="300">${esc(f.ghi_chu || '')}</textarea>
-    <div class="loi" id="cdl" role="alert"></div><button class="btn p" id="cdok">Lưu cửa hàng</button></div>`;
-  let td = '';
+    <div class="loi" id="cdl" role="alert"></div><button class="btn p" id="cdok">${r.duyet ? (f.ma ? 'Lưu và duyệt' : 'Lưu cửa hàng') : f.ma ? 'Gửi lại' : 'Gửi duyệt'}</button></div>`;
+  let td = '', tt = f.thanh_toan || ''; o.querySelectorAll('[data-tt]').forEach((b) => (b.onclick = () => { tt = b.dataset.tt; o.querySelectorAll('[data-tt]').forEach((x) => x.setAttribute('aria-pressed', x === b)); $('#cdttg').textContent = (CM_THU[tt] || ['', ''])[1]; }));
   const dat = (s, them) => { td = s; $('#cdgt').innerHTML = s ? `✅ Đã ghim${them || ''} · <a href="https://www.google.com/maps?q=${encodeURIComponent(s)}" target="_blank" rel="noopener">Xem bản đồ</a>` : ''; $('#cdgps').textContent = s ? 'Ghim lại' : 'Lấy vị trí tại cửa hàng'; };
   const vat = () => { $('#cdvb').hidden = $('#cdvat').value === 'Không VAT' || (c.chuoi_ma.includes(boDauJ($('#cdch').value).trim()) && !$('#cdcty').value && !$('#cdmst').value); };
   const tenCo = async () => { const t = cmGon($('#cdten').value), h = $('#cdtrg'); h.innerHTML = ''; if (t.length < 3 || f.ma) return; const ds = (await dsChon()).cua_hang || [], x = ds.find((y) => cmGon(y) === t); if (x && h.isConnected && cmGon($('#cdten').value) === t) { h.innerHTML = `<p class="bad">Danh mục đã có "${esc(x)}".${cmDon() ? ' <button class="btn nho" type="button">Lên đơn cửa hàng này</button>' : ''}</p>`; const n = h.querySelector('button'); if (n) n.onclick = () => cmLenDon(x); } };
@@ -2281,41 +2285,54 @@ function veChDM(o, body) {
   o.querySelectorAll('[data-sp]').forEach((i) => (i.onblur = () => { const s = cmSo(i.value); i.value = s ? soVN(+s) : ''; }));
   const gui = async (them) => {
     const v = (i) => $('#' + i).value.trim(), nut = $('#cdok'), loi = (t) => ($('#cdl').textContent = t), gia = {}; o.querySelectorAll('[data-sp]').forEach((i) => { const s = cmSo(i.value); if (s) gia[i.dataset.sp] = +s; });
-    if (v('cdten').length < 3) return loi('Nhập tên cửa hàng.'); if (!$('#cdks').checked && !v('cdsdt')) return loi('Nhập SĐT, hoặc tích "Không có SĐT".'); if ($('#cdks').checked && v('cdly').length < 5) return loi('Ghi lý do không có SĐT (từ 5 chữ).'); if (v('cddc').length < 5) return loi('Nhập địa chỉ.'); if (!v('cdq')) return loi('Chọn quận.'); if (!v('cdkv')) return loi('Chọn sale và người giao.'); if (!td) return loi('Ghim điểm cửa hàng trước.');
+    if (v('cdten').length < 3) return loi('Nhập tên cửa hàng.'); if (!$('#cdks').checked && !v('cdsdt')) return loi('Nhập SĐT, hoặc tích "Không có SĐT".'); if ($('#cdks').checked && v('cdly').length < 5) return loi('Ghi lý do không có SĐT (từ 5 chữ).'); if (v('cddc').length < 5) return loi('Nhập địa chỉ.'); if (!v('cdq')) return loi('Chọn quận.'); if (!v('cdkv')) return loi('Chọn sale và người giao.'); if (!td) return loi('Ghim điểm cửa hàng trước.'); if (!tt) return loi('Chọn cách thanh toán.');
     nut.disabled = true; loi('Đang lưu…'); const vb = !$('#cdvb').hidden;
-    const k = await api('chdm_gui', { ma: f.ma, msk, ten: v('cdten'), chu: v('cdchu'), sdt: v('cdsdt'), ly_sdt: $('#cdks').checked ? v('cdly') : '', dia_chi: v('cddc'), quan: v('cdq'), kv: v('cdkv'), chuoi: v('cdch'), thanh_toan: v('cdtt'), vat: v('cdvat'), cty: vb ? v('cdcty') : '', mst: vb ? v('cdmst') : '', email: vb ? v('cdem') : '', ghi_chu: v('cdgc'), toa_do: td, gia, ...them });
-    if (!nut.isConnected) { if (k.ok) bao(`Đã thêm ${k.ten}`); return; } nut.disabled = false; if (k.trung) { loi(''); return cmHopTrung(k, gui); } dongHop(); if (!k.ok) return loi(k.loi);
-    CM.f = null; CM.tab = 'ds'; DS_CHON = null; manChMoi(body);
-    hop(`<h3>Đã thêm ${esc(k.ten)}</h3><p>${k.cham ? 'Lên đơn được sau khoảng 10 phút.' : 'Lên đơn được ngay.'} Kế toán đã nhận tin tạo mã MISA.</p><div class="hang"><button class="btn" onclick="dongHop()">Đóng</button>${k.cham || !cmDon() ? '' : '<button class="btn p" id="cdld">Lên đơn</button>'}</div>`); if ($('#cdld')) $('#cdld').onclick = () => { dongHop(); cmLenDon(k.ten); };
+    const k = await api('chdm_gui', { ma: f.ma, ban: f.ban, msk, ten: v('cdten'), chu: v('cdchu'), sdt: v('cdsdt'), ly_sdt: $('#cdks').checked ? v('cdly') : '', dia_chi: v('cddc'), quan: v('cdq'), kv: v('cdkv'), chuoi: v('cdch'), thanh_toan: tt, vat: v('cdvat'), cty: vb ? v('cdcty') : '', mst: vb ? v('cdmst') : '', email: vb ? v('cdem') : '', ghi_chu: v('cdgc'), toa_do: td, gia, ...them });
+    if (!nut.isConnected) { if (k.ok) bao(k.cho ? `Đã gửi duyệt ${k.ten}` : `Đã thêm ${k.ten}`); return; } nut.disabled = false; if (k.trung) { loi(''); return cmHopTrung(k, gui); } dongHop(); if (!k.ok) return loi(k.loi);
+    CM.f = null; CM.tab = 'ds'; manChMoi(body); cmXong(k);
   };
   $('#cdok').onclick = () => gui();
+}
+function cmXong(k) {
+  DS_CHON = null; if (k.cho) return hop(`<h3>Đã gửi ${esc(k.ten)}</h3><p>${esc(CM.r.ai_duyet)} duyệt xong thì app báo bạn, lúc đó lên đơn được.</p><div class="hang"><button class="btn p" onclick="dongHop()">Đóng</button></div>`);
+  hop(`<h3>Đã thêm ${esc(k.ten)}</h3><p>${k.cham ? 'Lên đơn được sau khoảng 10 phút.' : 'Lên đơn được ngay.'} Kế toán đã nhận tin tạo mã MISA.</p><div class="hang"><button class="btn" onclick="dongHop()">Đóng</button>${k.cham || !cmDon() ? '' : '<button class="btn p" id="cdld">Lên đơn</button>'}</div>`); if ($('#cdld')) $('#cdld').onclick = () => { dongHop(); cmLenDon(k.ten); };
 }
 const cmDon = () => xemMuc(['', 'len_don']), cmLenDon = async (ten) => { if (!cmDon()) return bao('Tài khoản này không lên đơn.'); await diMan('len_don'); manLenDon($('#body'), ten); };
 /* Máy chủ thấy cửa hàng có thể trùng: trùng tên thì chỉ lên đơn được, còn lại xác nhận là chỗ khác + lý do */
 function cmHopTrung(k, gui) {
   hop(`<h3>${k.chan ? 'Cửa hàng này đã có' : 'Có phải cửa hàng dưới đây không?'}</h3>${k.trung.map((x, i) => `<div class="nti"><span><b>${esc(x.ten)}</b><span class="mut">${esc([x.dc, x.tt].filter(Boolean).join(' · '))}</span><span class="bad cmly">${esc(x.ly)}</span></span>${cmDon() && /^đang bán$/i.test(x.tt) ? `<button class="btn nho" type="button" data-ld="${i}">Lên đơn</button>` : ''}</div>`).join('')}
-    ${k.chan ? `<p class="mut">${/^đang bán$/i.test(k.trung[0].tt) ? 'Nếu là chỗ khác, thêm tên đường vào tên cửa hàng.' : 'Cửa hàng cũ đang "' + esc(k.trung[0].tt) + '". Muốn bán lại thì nhờ trưởng phòng sale mở, không thêm mới.'}</p>` : '<label for="cmlk">Nếu là cửa hàng khác, ghi vì sao *</label><input class="o" id="cmlk" maxlength="200" placeholder="Ví dụ: cùng tòa nhà, khác chủ">'}
+    ${k.chan ? `<p class="mut">${/^đang bán$/i.test(k.trung[0].tt) ? 'Nếu là chỗ khác, thêm tên đường vào tên cửa hàng.' : /chờ duyệt/.test(k.trung[0].tt) ? 'Phiếu này đang chờ duyệt, không cần nhập lại. Nếu là chỗ khác, thêm tên đường vào tên cửa hàng.' : 'Cửa hàng cũ đang "' + esc(k.trung[0].tt) + '". Muốn bán lại thì nhờ trưởng phòng sale mở, không thêm mới.'}</p>` : '<label for="cmlk">Nếu là cửa hàng khác, ghi vì sao *</label><input class="o" id="cmlk" maxlength="200" placeholder="Ví dụ: cùng tòa nhà, khác chủ">'}
     <div class="loi" id="hl" role="alert"></div><div class="hang"><button class="btn" onclick="dongHop()">${k.chan ? 'Đóng' : 'Quay lại sửa'}</button>${k.chan ? '' : '<button class="btn p" id="cmkh">Là cửa hàng khác, lưu</button>'}</div>`);
   if (!k.chan) $('#hop').onclick = null;
   $('#hop').querySelectorAll('[data-ld]').forEach((b) => (b.onclick = () => { dongHop(); cmLenDon(k.trung[b.dataset.ld].ten); }));
   if ($('#cmkh')) $('#cmkh').onclick = (e) => { const ly = $('#cmlk').value.trim(); if (ly.length < 5) return ($('#hl').textContent = 'Ghi vì sao là cửa hàng khác (từ 5 chữ).'); e.target.disabled = true; $('#hl').textContent = 'Đang lưu…'; gui({ khac: k.trung.map((x) => x.ten), ly_khac: ly }); };
 }
 function veChDS(o, body) {
-  const r = CM.r, c = r.chon, ds = r.ds.slice().sort((a, b) => (b.tt === 'Chưa ghi xong') - (a.tt === 'Chưa ghi xong'));
+  const r = CM.r, c = r.chon, ds = r.ds.slice().sort((a, b) => cmCan(r, b) - cmCan(r, a));
   o.innerHTML = ds.map((x) => {
-    const kv = c.kv.find((y) => y.ma === x.kv), mo = x.tt === 'Chưa ghi xong', nem = c.sp.filter((y) => !y.san && x.gia[y.sp]);
+    const kv = c.kv.find((y) => y.ma === x.kv), xong = x.tt === 'Đã vào danh mục', cho = x.tt === 'Chờ duyệt', dang = x.tt === 'Chưa ghi xong', nem = c.sp.filter((y) => x.gia[y.sp] && (!y.san || x.gia[y.sp] !== y.gia)), bo = c.sp.filter((y) => y.san && !x.gia[y.sp]), can = cmCan(r, x);
+    const nut = (r.duyet && (cho || dang) ? `<button class="btn nho p" data-v="duyet">${dang ? 'Ghi tiếp' : 'Duyệt'}</button>` : '') + ((r.duyet && cho) || (x.cua_toi && (cho || x.tt === 'Trả lại')) ? `<button class="btn nho${can && !r.duyet ? ' p' : ''}" data-v="sua">Sửa</button>` : '') + (r.duyet && cho && !x.cua_toi ? '<button class="btn nho" data-v="tra">Trả lại</button>' : '') + (x.cua_toi && (cho || x.tt === 'Trả lại') ? '<button class="btn nho" data-v="huy">Hủy</button>' : '') + (xong && cmDon() ? '<button class="btn nho p" data-v="don">Lên đơn</button>' : '');
     return `<div class="panel cmd" data-cd="${esc(x.ma)}"><div class="cmh"><b>${esc(x.ten)}</b><span class="cmt ${CM_MAU[x.tt] || ''}">${esc(x.tt)}</span></div><div class="mut">${esc([x.dia_chi, x.quan].join(', '))}</div>
-      <div>${esc([x.chu, x.sdt || 'Không có SĐT', x.chuoi, x.thanh_toan === 'TT luôn' ? 'Thu luôn' : x.thanh_toan, x.vat].filter(Boolean).join(' · '))}</div>${kv ? `<div>Sale <b>${esc(kv.sale)}</b> · giao <b>${esc(kv.giao)}</b></div>` : ''}
-      ${nem.length ? `<div>${nem.map((y) => `${esc(y.sp)} <b>${soVN(x.gia[y.sp])}</b>`).join(' · ')}</div>` : ''}
-      ${x.khac ? `<div class="warn">${esc(x.khac)}</div>` : ''}${x.ghi_chu ? `<div>💬 ${esc(x.ghi_chu)}</div>` : ''}${x.ly_do ? `<div class="bad">${esc(x.ly_do)}</div>` : ''}
-      <div class="mut">${esc(x.nguoi)} thêm ${esc(ddmmJ(x.luc.slice(0, 10)))}${x.tt === 'Đã vào danh mục' ? ` · ${x.co_ma ? 'đã có mã MISA' : 'chờ kế toán tạo mã MISA'}` : ''}</div>
-      <div class="loc">${mo ? '<button class="btn nho p" data-v="sua">Ghi tiếp</button><button class="btn nho" data-v="huy">Hủy</button>' : x.tt === 'Đã vào danh mục' && cmDon() ? '<button class="btn nho p" data-v="don">Lên đơn</button>' : ''}</div></div>`;
+      <div>${esc([x.chu, x.sdt || 'Không có SĐT', x.chuoi, x.vat].filter(Boolean).join(' · '))}</div><div>Thanh toán: <b>${esc((CM_THU[x.thanh_toan] || [x.thanh_toan])[0])}</b> · <a href="https://www.google.com/maps?q=${encodeURIComponent(x.toa_do)}" target="_blank" rel="noopener">Xem vị trí</a></div>${kv ? `<div>Sale <b>${esc(kv.sale)}</b> · giao <b>${esc(kv.giao)}</b></div>` : ''}
+      ${nem.length ? `<div>${nem.map((y) => `${esc(y.sp)} <b>${soVN(x.gia[y.sp])}</b>`).join(' · ')}</div>` : ''}${bo.length ? `<div class="mut">Không bán: ${esc(bo.map((y) => y.sp).join(', '))}</div>` : ''}
+      ${x.khac ? `<div class="warn">${esc(x.khac)}</div>` : ''}${x.ghi_chu ? `<div>💬 ${esc(x.ghi_chu)}</div>` : ''}${x.ly_do ? `<div class="bad">Lý do trả lại: ${esc(x.ly_do)}</div>` : ''}
+      <div class="mut">${esc(x.nguoi)} nhập ${esc(ddmmJ(x.luc.slice(0, 10)))}${x.tt === 'Đã vào danh mục' ? ` · ${x.co_ma ? 'đã có mã MISA' : 'chờ kế toán tạo mã MISA'}` : ''}</div>
+      ${nut ? `<div class="loc">${nut}</div>` : ''}</div>`;
   }).join('') || '<div class="panel mut">Chưa có cửa hàng nào.</div>';
   o.querySelectorAll('[data-v]').forEach((b) => (b.onclick = async () => {
     const x = ds.find((y) => y.ma === b.closest('[data-cd]').dataset.cd), v = b.dataset.v;
-    if (v === 'sua') { CM.f = x; CM.tab = 'dm'; veChMoi(body); return; } if (v === 'don') return cmLenDon(x.ten);
-    if (!confirm(`Hủy phiếu "${x.ten}"?`)) return; b.disabled = true; const k = await api('chdm_xl', { ma: x.ma, viec: 'huy' }); bao(k.ok ? 'Đã hủy.' : k.loi); if (k.ok && body.isConnected) manChMoi(body); else b.disabled = false;
+    if (v === 'sua') { CM.f = x; CM.tab = 'dm'; veChMoi(body); return; } if (v === 'don') return cmLenDon(x.ten); if (v === 'tra') return cmTra(x, body);
+    if (v === 'duyet') {
+      const gui = async (them) => { b.disabled = true; bao('Đang ghi vào danh mục…'); const k = await api('chdm_gui', { ...x, msk: taoMsk(), ...them, khac: (them && them.khac) || [] }); if (k.trung) { b.disabled = false; return cmHopTrung(k, gui); } if (!k.ok) { b.disabled = false; return hop(`<h3>Chưa duyệt được</h3><p>${esc(k.loi)}</p><div class="hang"><button class="btn p" onclick="dongHop()">Đóng</button></div>`); } if (body.isConnected) manChMoi(body); cmXong(k); };
+      return gui();
+    }
+    if (!confirm(`Hủy phiếu "${x.ten}"?`)) return; b.disabled = true; const k = await api('chdm_xl', { ma: x.ma, ban: x.ban, viec: 'huy' }); bao(k.ok ? 'Đã hủy.' : k.loi); if (k.ok && body.isConnected) manChMoi(body); else b.disabled = false;
   }));
+}
+/* Trả lại phiếu cho người nhập, phải ghi lý do */
+function cmTra(x, body) {
+  hop(`<h3>Trả lại ${esc(x.ten)}</h3><label for="cmly">${esc(x.nguoi)} cần sửa gì *</label><textarea class="o" id="cmly" rows="2" maxlength="300" placeholder="Ví dụ: giá nem chua chưa đúng"></textarea><div class="loi" id="hl" role="alert"></div><div class="hang"><button class="btn" onclick="dongHop()">Đóng</button><button class="btn p" id="cmtr">Trả lại</button></div>`); $('#hop').onclick = null;
+  $('#cmtr').onclick = async (e) => { const ly = $('#cmly').value.trim(); if (ly.length < 5) return ($('#hl').textContent = 'Ghi lý do (từ 5 chữ).'); e.target.disabled = true; $('#hl').textContent = 'Đang gửi…'; const k = await api('chdm_xl', { ma: x.ma, ban: x.ban, viec: 'tra', ly_do: ly }); if (!k.ok) { if (e.target.isConnected) { e.target.disabled = false; $('#hl').textContent = k.loi; } else bao(k.loi); return; } dongHop(); bao('Đã trả lại.'); if (body.isConnected) manChMoi(body); };
 }
 /* Kế toán: cửa hàng đang bán chưa có mã khách MISA (V-261226-25) */
 async function manChMisa(body) {

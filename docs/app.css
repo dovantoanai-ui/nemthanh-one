@@ -336,3 +336,6 @@ button.ctd{cursor:pointer}button.ctd:hover{background:var(--o1)}.ctd .so{text-al
 .cmgh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.cmly{display:block}.cmms{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px!important}.cmms .o{margin:0}.cmxs{display:flex;align-items:center;gap:8px;white-space:nowrap}
 .ktdh{color:var(--mute);font-size:12px;font-weight:600}.ktdh span+span{text-align:right}
 #app:has(.ktm) .fab{display:none}
+/* Cửa hàng mới: nút thanh toán (V-261226-26) */
+.cmtt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.cmtt .btn{min-height:44px;padding:8px 4px}.cmtt .btn[aria-pressed="true"]{background:#1f7a3f;border-color:#1f7a3f;color:#fff}
+#cdttl{margin-top:14px}#app:has(#cdok) .fab{display:none}
