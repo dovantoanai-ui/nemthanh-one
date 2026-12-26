@@ -22,7 +22,7 @@ function khoCua_(nv) {
 }
 function hoSo_(nv) {
   return { id: nv.id, ten: nv.ten, ten_goi: nv.ten_goi || nv.ten, chuc_vu: nv.chuc_vu, vai: nv.vai || 'nv',
-           phong_ban: nv.vai === 'chu' ? docPB_().map(function (p) { return p.id; }) : dsPB_(nv), menu: menuDoc_(nv.id), kho_lech: klXem_(nv), len_don: coSale_(nv), giai_trinh: gtrNhom_(nv).some(function (n) { return n !== 'kho'; }), kho: khoCua_(nv), don_le: !!dlQuyen_(nv), sl_luong: !!sllQuyen_(nv), nop_tien: ntQuyen_(nv), quy_tm: qtDuoc_(nv), sg: sgQ_(nv), sg_rieng: sgRieng_(nv) };
+           phong_ban: nv.vai === 'chu' ? docPB_().map(function (p) { return p.id; }) : dsPB_(nv), menu: menuDoc_(nv.id), kho_lech: klXem_(nv), len_don: coSale_(nv), giai_trinh: gtrNhom_(nv).some(function (n) { return n !== 'kho'; }), kho: khoCua_(nv), don_le: !!dlQuyen_(nv), kho_hn: !!khQuyen_(nv), sl_luong: !!sllQuyen_(nv), nop_tien: ntQuyen_(nv), quy_tm: qtDuoc_(nv), sg: sgQ_(nv), sg_rieng: sgRieng_(nv) };
 }
 /** Thứ tự menu mỗi người tự xếp (anh duyệt 15/12): { <phòng ban>: { o: [nhãn theo thứ tự], n: số mục trên thanh } }.
  *  Chỉ đổi thứ tự hiển thị — quyền xem từng mục vẫn do app + máy chủ chặn như cũ. Lưu Script Properties (nhỏ, không cần bảng). */
