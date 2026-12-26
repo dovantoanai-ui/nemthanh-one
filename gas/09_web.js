@@ -101,7 +101,7 @@ function chayLenh_(nv, p) {
     case 'nv_cu': return nvCu_(nv);
     case 'don_gui': return donGuiApp_(nv, p);
     case 'gt_gui': return gtGui_(nv, p);
-    case 'chdm_xem': return cdXem_(nv);
+    case 'chdm_xem': return cdXem_(nv, p);
     case 'chdm_gui': return cdGui_(nv, p);
     case 'chdm_xl': return cdXuLy_(nv, p);
     case 'ch_moi_gui': return chMoiGui_(nv, p);
