@@ -12,7 +12,7 @@ function chayDongBo(epTatCa) {
   p.setProperty('ONE_DB_DANG_CHAY', String(Date.now()));
   try { damBaoLichDoiChieu_(); } catch (e) {}
   try { damBaoLichTinhSan_(); } catch (e) {}
-  try { donGuiQuet_(); } catch (e) {} // đơn đặt One chưa về kho → gửi lại
+  try { donGuiQuet_(); } catch (e) {} // đơn đặt One chưa sang Sheet Lên đơn máy → gửi lại
   try { ccGuiCuQuet_(); } catch (e) {} // chấm công One chưa sang app cũ → gửi lại
   try { klHen_(); } catch (e) {} // kho lệch: 3 lượt so bù + thông báo mỗi ngày (V-261223-01)
   try { cnHen_(); } catch (e) {} // chốt ngày: sổ kho các ngày cũ trong tháng (V-261223-08)

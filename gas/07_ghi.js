@@ -263,7 +263,7 @@ function ghiMoi0_(nv, p) {
       return g.cot.map(function (k) { return y[k] == null ? '' : String(y[k]); }); });
     var r = sh.getLastRow() + 1;
     sh.getRange(r, 1, bang.length, g.cot.length).setNumberFormat('@').setValues(bang);
-    if (p.bang === 'don_dat_one') PropertiesService.getScriptProperties().setProperty('ONE_DON_GUI|' + o.ma, String(Date.now())); // chờ gửi về kho (29_sale_cu.js)
+    if (p.bang === 'don_dat_one') PropertiesService.getScriptProperties().setProperty('ONE_DON_GUI|' + o.ma, String(Date.now())); // chờ ghi sang Sheet Lên đơn máy (29_sale_cu.js)
     if (g.dongSP) o.chi_tiet = cacDong;
     c.put('trung|' + kt, '1', 60);
     demMoi_(g.so + '.' + g.tab);

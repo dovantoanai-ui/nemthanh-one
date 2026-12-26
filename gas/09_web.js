@@ -93,7 +93,6 @@ function xuLy_(p) {
     case 'cc_gui_cu': return String(p.ma || '').indexOf('CC') === 0 ? ccGuiCu_(String(p.ma)) : { ok: false, loi: 'Thiếu mã.' };
     case 'nv_cu': return nvCu_(nv);
     case 'don_gui': return donGuiApp_(nv, p);
-    case 'don_len': return donLenNgay_(nv);
     case 'gt_gui': return gtGui_(nv, p);
     case 'chdm_xem': return cdXem_(nv);
     case 'chdm_gui': return cdGui_(nv, p);

@@ -20,6 +20,7 @@ class Sheet {
     return {
       setValues(v) { for (let i = 0; i < v.length; i++) { s.rows[r - 1 + i] = s.rows[r - 1 + i] || []; for (let j = 0; j < v[i].length; j++) s.rows[r - 1 + i][c - 1 + j] = v[i][j]; } return this; },
       getValues() { const o = []; for (let i = 0; i < nr; i++) { const x = []; for (let j = 0; j < nc; j++) { const v = (s.rows[r - 1 + i] || [])[c - 1 + j]; x.push(v == null ? '' : v); } o.push(x); } return o; },
+      clearDataValidations() { return this; },
       setNumberFormat() { return this; }
     };
   }
@@ -32,7 +33,7 @@ function moiTruong(oLenDon) {
   const tab = (id, ten, tao) => { const k = id + '|' + ten; if (!kho[k] && tao) kho[k] = new Sheet(); return kho[k] || null; };
   const dem = { get: (k) => (nho.has(k) ? nho.get(k) : null), put: (k, v) => nho.set(k, String(v)), remove: (k) => nho.delete(k), getAll: () => ({}), putAll() {} };
   const Utilities = {
-    DigestAlgorithm: { SHA_256: 'sha256', MD5: 'md5' },
+    DigestAlgorithm: { SHA_256: 'sha256', MD5: 'md5' }, Charset: { UTF_8: 'utf8' },
     computeDigest: (alg, s) => Array.from(crypto.createHash(alg).update(String(s), 'utf8').digest()),
     base64EncodeWebSafe: (b) => Buffer.from(b.map((x) => x & 255)).toString('base64'),
     base64Decode: (s) => Array.from(Buffer.from(String(s), 'base64')),
@@ -47,7 +48,7 @@ function moiTruong(oLenDon) {
   const thuMuc = { createFile: (b) => { tep.push(b); return { getId: () => 'FAKE-TEP-' + tep.length, getMimeType: () => b.mime }; }, getId: () => 'FAKE-FOLDER' };
   const ctx = vm.createContext({
     Date: NgayGia, Logger: { log() {} }, Utilities,
-    SpreadsheetApp: { openById: (id) => { if (oLenDon === 'loi' && id === '1PBXxJdXkFZGzWp0G_Fog7S5nLPYm0NDl1uCG6CxxGbU') throw new Error('Không có quyền'); return { getSheetByName: (ten) => tab(id, ten, false), insertSheet: (ten) => tab(id, ten, true) }; } },
+    SpreadsheetApp: { flush() {}, openById: (id) => { if (oLenDon === 'loi' && id === '1PBXxJdXkFZGzWp0G_Fog7S5nLPYm0NDl1uCG6CxxGbU') throw new Error('Không có quyền'); return { getSheetByName: (ten) => tab(id, ten, false), insertSheet: (ten) => tab(id, ten, true) }; } },
     DriveApp: { getFolderById: () => ({ createFolder: () => thuMuc, createFile: thuMuc.createFile, getId: () => 'FAKE-FOLDER' }) },
     CacheService: { getScriptCache: () => dem },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in thuocTinh ? thuocTinh[k] : null), setProperty: (k, v) => { thuocTinh[k] = String(v); }, deleteProperty: (k) => { delete thuocTinh[k]; } }) },
@@ -120,11 +121,11 @@ t('7. NV phòng Kho không ghi được', () => {
   const e = moiTruong(); const r = JSON.parse(JSON.stringify(e.ctx.ghiMoi_(Object.assign({}, NV, { phong_ban: 'kho' }), { bang: 'kiem_ton_one', dong: DONG, tep: ANH })));
   assert.strictEqual(r.ok, false); assert.match(r.loi, /quyền/);
 });
-t('8. Luật "Sheet cũ chỉ đọc": chỉ 26_kiem_ton.js ghi ra ONE.LEN_DON_GHI (tab Kiem_ton), không xóa / dọn gì', () => {
+t('8. Luật "Sheet cũ chỉ đọc": chỉ 26_kiem_ton.js (tab Kiem_ton) + 29_sale_cu.js (tab Don_bo_sung) ghi ra ONE.LEN_DON_GHI, không xóa / dọn gì', () => {
   const dung = fs.readdirSync(GAS).filter((f) => /\.js$/.test(f) && /LEN_DON_GHI/.test(fs.readFileSync(path.join(GAS, f), 'utf8')));
-  assert.deepStrictEqual(dung.sort(), ['00_cau_hinh.js', '26_kiem_ton.js']);
+  assert.deepStrictEqual(dung.sort(), ['00_cau_hinh.js', '26_kiem_ton.js', '29_sale_cu.js']);
   const m = moiTruong(); assert.strictEqual(m.ctx.ONE.LEN_DON_GHI.tab, 'Kiem_ton');
-  assert.ok(!/deleteRow|deleteSheet|clearContents|clear\(/.test(fs.readFileSync(path.join(GAS, '26_kiem_ton.js'), 'utf8')));
+  ['26_kiem_ton.js', '29_sale_cu.js'].forEach((f) => assert.ok(!/deleteRow|deleteSheet|clearContents|clear\(/.test(fs.readFileSync(path.join(GAS, f), 'utf8')), f));
 });
 t('9. Check đơn: ld_goi_y trả mã gần nhất mỗi SP (chỉ dòng Giao, cộng SL cùng ngày, mới nhất trước)', () => {
   const e = moiTruong(), SO = e.ctx.ONE.SO, H = ['ngay', 'cua_hang', 'san_pham', 'tinh_trang', 'so_luong'];
@@ -140,4 +141,50 @@ t('9. Check đơn: ld_goi_y trả mã gần nhất mỗi SP (chỉ dòng Giao, c
   assert.deepStrictEqual(r.ma_gan_nhat, [{ sp: 'SP-TEST Nem chua', ngay: '2026-12-16', sl: 20 }, { sp: 'SP-TEST Cha', ngay: '2026-12-09', sl: 5 }]);
   assert.ok(Array.isArray(r.lan_giao) && r.lan_giao.length === 3, 'lan_giao (Lên đơn nhanh) giữ nguyên');
 });
-console.log(`\n${so}/9 ca đạt`);
+/* ---- Đơn đặt → Don_bo_sung (V-261226-15). Giờ giả: 19/12/2026 15:20 ---- */
+const LD_ID = '1PBXxJdXkFZGzWp0G_Fog7S5nLPYm0NDl1uCG6CxxGbU', BS_TD = ['Ngày giao', 'Cửa hàng', 'Sản phẩm', 'SL', 'NV giao', 'Ghi chú', 'Trạng thái (máy ghi)', 'Vào đơn lúc (máy ghi)'];
+const BS_CU = ['x', 'CH cũ', 'SP cũ', 5, 'Hải', '', '✅ đã giao 09/12', ''];
+function mtDon(tt, quan) {
+  const e = moiTruong(); e.post = [];
+  e.kho[LD_ID + '|Don_bo_sung'] = new Sheet([BS_TD.slice(), BS_CU.slice()]);
+  e.kho[e.ctx.ONE.SO.NT1 + '|cua_hang'] = new Sheet([['sieu_thi', 'tinh_trang', 'quan'], ['CH-TEST Kim Ma', tt || 'Đang bán', quan || 'Ba Đình']]);
+  e.ctx.hdcPost_ = (b) => { e.post.push(JSON.parse(JSON.stringify(b))); return e.traLoi || { ok: true, kq: { trangThai: 'OK', lenDon: '' } }; };
+  e.bs = () => e.kho[LD_ID + '|Don_bo_sung'].rows;
+  e.dat = (ngay) => JSON.parse(JSON.stringify(e.ctx.ghiMoi_(NV, { bang: 'don_dat_one', dong: { ngay_giao: ngay, cua_hang: 'CH-TEST Kim Ma', ghi_chu: 'gọi trước', chi_tiet: [{ san_pham: 'SP-TEST Nem chua', so_luong: '10', mo_moi: 'Không' }, { san_pham: 'SP-TEST Nem thinh', so_luong: '5', mo_moi: 'Có' }] } })));
+  e.gui = (ma) => JSON.parse(JSON.stringify(e.ctx.donGuiApp_(NV, { ma })));
+  return e;
+}
+t('10. Đơn hẹn mai → 2 dòng Don_bo_sung, không gửi app cũ, dòng cũ giữ nguyên, gửi lại không ghi đôi', () => {
+  const e = mtDon(), r = e.dat('2026-12-20'); assert.strictEqual(r.ok, true, r.loi);
+  const g = e.gui(r.ma); assert.deepStrictEqual(g, { ok: true, ngay_giao: '2026-12-20', can_bam: false, tinh: false });
+  const b = e.bs(); assert.strictEqual(b.length, 4); assert.deepStrictEqual(b[1], BS_CU); assert.strictEqual(e.post.length, 0);
+  assert.ok(b[2][0] instanceof Date); assert.strictEqual(e.ctx.ngayISO_(b[2][0]), '2026-12-20');
+  assert.deepStrictEqual(b[2].slice(1), ['CH-TEST Kim Ma', 'SP-TEST Nem chua', 10, '', 'gọi trước (sale_app: Test Giao · ' + r.ma + ')', '', '']);
+  assert.match(b[3][5], /\[mã mới\] \(sale_app/);
+  assert.strictEqual(e.gui(r.ma).da_gui, true); // khóa đã xóa
+  e.ctx.PropertiesService.getScriptProperties().setProperty('ONE_DON_GUI|' + r.ma, String(Date.now())); // lượt trước ghi xong rồi đứt mạng
+  assert.strictEqual(e.gui(r.ma).ok, true); assert.strictEqual(e.bs().length, 4);
+});
+t('11. Đơn giao hôm nay sau 5h30 → nhắc bấm Lên đơn bổ sung; CH tỉnh → nhắc CSKH', () => {
+  const e = mtDon('Đang bán', 'Tỉnh'), g = e.gui(e.dat('2026-12-19').ma); assert.strictEqual(g.can_bam, true); assert.strictEqual(g.tinh, true);
+});
+t('12. CH dừng bán / ngày đã qua / quá 7 ngày → từ chối, không ghi', () => {
+  const a = mtDon('Dừng bán'); assert.match(a.gui(a.dat('2026-12-20').ma).loi, /Dừng bán/); assert.strictEqual(a.bs().length, 2);
+  const b = mtDon(); assert.match(b.gui(b.dat('2026-12-18').ma).loi, /đã qua/); assert.match(b.gui(b.dat('2026-12-27').ma).loi, /7 ngày/); assert.strictEqual(b.bs().length, 2);
+});
+t('13. Sheet lỗi → báo tạm thời, giữ hàng chờ, lịch 10 phút gửi lại được', () => {
+  const e = mtDon(), k = LD_ID + '|Don_bo_sung', giu = e.kho[k]; delete e.kho[k];
+  const r = e.dat('2026-12-20'), g = e.gui(r.ma); assert.strictEqual(g.ok, false); assert.strictEqual(g.tam_thoi, true);
+  e.kho[k] = giu; assert.strictEqual(e.gui(r.ma).ok, true); assert.strictEqual(e.bs().length, 4);
+});
+t('14. Ghé thăm có SL đặt → app cũ nhận dat = 0, đơn vào Don_bo_sung; gửi lại không lên đôi; bị từ chối thì không có đơn', () => {
+  const e = mtDon(), p = { msk: 'M1', cua_hang: 'CH-TEST Kim Ma', items: [{ sp: 'SP-TEST Nem chua', ton: 2, dat: 10 }, { sp: 'SP-TEST Nem thinh', ton: 0, dat: 0 }], ket_qua: ['Bình thường'] };
+  const r = e.ctx.gtGui_(NV, p); assert.strictEqual(r.ok, true, r.loi); assert.match(r.len_don, /^DD261219-.*Lên đơn bổ sung/);
+  assert.ok(e.post[0].items.every((x) => x.dat === 0)); assert.strictEqual(e.post[0].items[0].ton, 2); assert.match(e.post[0].ghiChu, /Đặt: SP-TEST Nem chua 10/);
+  assert.strictEqual(e.bs().length, 3); assert.strictEqual(e.bs()[2][3], 10);
+  e.ctx.gtGui_(NV, p); assert.strictEqual(e.bs().length, 3);
+  const f = mtDon(); f.traLoi = { ok: true, kq: { trangThai: 'TU CHOI', lyDo: 'xa' } };
+  assert.strictEqual(f.ctx.gtGui_(NV, p).ok, false); assert.strictEqual(f.bs().length, 2);
+  const h = mtDon(); assert.match(h.ctx.gtGui_(NV, Object.assign({}, p, { cua_hang: 'CH-LA' })).loi, /danh mục/); assert.strictEqual(h.post.length, 0);
+});
+console.log(`\n${so}/14 ca đạt`);

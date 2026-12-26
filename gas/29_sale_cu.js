@@ -1,37 +1,51 @@
 /**
  * ĐƠN ĐẶT về kho · GHÉ THĂM có ảnh · CỬA HÀNG MỚI · GHI CHÚ cửa hàng (V-261222-06 đợt 2; anh duyệt "OK code" 22/12/2026).
- * Gửi qua ĐÚNG cửa app sale / giao hàng cũ đang dùng (vandon_ghi, vandon_len_don, ghe_tham, ch_moi, ch_note). Không ghi thẳng Sheet cũ.
+ * Ghé thăm / cửa hàng mới / ghi chú: gửi qua ĐÚNG cửa app cũ đang dùng (ghe_tham, ch_moi, ch_note). Đơn đặt: ghi Sheet "Lên đơn máy" (V-261226-15).
  */
 function ldTP_(nv) { return nv.vai === 'ql' && bo_dau_(nv.khoi) === 'kinh doanh'; } // trưởng phòng sale
 function coSale_(nv) { return coQuyenPB_(nv, 'kinh-doanh') || coQuyenPB_(nv, 'giao-van') || ldTP_(nv); } // + trưởng phòng sale (anh 25/12/2026)
 
-/* Đơn đặt trên One → Don_phat_sinh. maDon 'ONE-<mã>' để app cũ chống ghi đôi khi gửi lại. */
+/* Đơn đặt trên One → tab Don_bo_sung của Sheet "Lên đơn máy" (V-261226-15, anh "OK code" 26/12: bỏ lên đơn qua vận đơn sale).
+   Lượt 5h30 đúng ngày giao máy tự lấy; đơn giao trong ngày sau 5h30 phải có người bấm menu "Lên đơn bổ sung" ở Sheet đó.
+   Mã đơn nằm trong Ghi chú "(sale_app: <tên> · <mã>)" (phiếu in tự bỏ phần này) → gửi lại không ghi đôi. NV giao để trống: máy tự chọn. */
+var DON_COT = ['Ngày giao', 'Cửa hàng', 'Sản phẩm', 'SL', 'NV giao', 'Ghi chú'];
 function donGui_(ma) {
-  var p = PropertiesService.getScriptProperties(), k = 'ONE_DON_GUI|' + ma, lock = LockService.getScriptLock(), c = CacheService.getScriptCache();
+  var p = PropertiesService.getScriptProperties(), k = 'ONE_DON_GUI|' + ma;
   if (!p.getProperty(k)) return { ok: true, da_gui: true };
-  lock.waitLock(20000);
-  try { if (c.get(k)) return { ok: true, dang_gui: true }; c.put(k, '1', 120); } finally { lock.releaseLock(); }
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
+    if (!p.getProperty(k)) return { ok: true, da_gui: true };
     var ds = docBangSheet_('NT2', 'don_dat_one').filter(function (r) { return r.ma === ma && r.trang_thai !== 'Hủy'; });
-    if (!ds.length) { p.deleteProperty(k); return { ok: true }; }
-    var d0 = ds[0], gio = Date.now();
-    var rows = ds.map(function (r) { return ['', d0.cua_hang, r.san_pham, Number(r.so_luong) || 0, '', 'order', 0, d0.ghi_chu || '', '', 'Chua giao', '', gio, '', 'sale_app', 'normal', '']; });
-    var kq = hdcPost_({ loai: 'vandon_ghi', nv: '', sale: d0.nguoi_tao, maDon: 'ONE-' + ma, ngayGiao: ngayISO_(d0.ngay_giao),
-      maMoi: ds.filter(function (r) { return r.mo_moi === 'Có'; }).map(function (r) { return r.san_pham; }), rows: rows });
-    if (kq.ok) { p.deleteProperty(k); return { ok: true, nv_giao: kq.nv || '', ngay_giao: kq.ngayGiao || '', sale: d0.nguoi_tao }; }
-    if (!kq.tamThoi) p.deleteProperty(k); // app cũ từ chối (CH dừng bán, chưa có NV giao…) → báo người lên đơn, không gửi lại mãi
-    return { ok: false, tam_thoi: !!kq.tamThoi, loi: kq.msg || 'chưa ghi được sang kho' };
-  } finally { c.remove(k); }
+    if (!ds.length) { p.deleteProperty(k); return { ok: true, da_gui: true }; }
+    var d0 = ds[0], ngay = ngayISO_(d0.ngay_giao), nay = homNay_(), chk = bo_dau_(d0.cua_hang);
+    var tuChoi = function (loi) { p.deleteProperty(k); return { ok: false, loi: loi }; }; // sai thật → báo người lên đơn, không gửi lại mãi
+    var ch = docBang_('NT1', 'cua_hang').filter(function (r) { return bo_dau_(r.sieu_thi) === chk; })[0] || {};
+    if (/dung|dong cua/.test(bo_dau_(ch.tinh_trang))) return tuChoi('Cửa hàng đang "' + ch.tinh_trang + '" trong danh mục.');
+    if (Date.now() - Number(p.getProperty(k)) < 3600000 && ngay < nay) return tuChoi('Ngày giao đã qua.');
+    if (ngay && (ktNgay_(ngay) - ktNgay_(nay)) / 86400000 > 7) return tuChoi('Ngày giao xa quá 7 ngày.');
+    var sh = SpreadsheetApp.openById(ONE.LEN_DON_GHI.id).getSheetByName(ONE.LEN_DON_GHI.tab_don);
+    if (!sh) throw new Error('không thấy tab ' + ONE.LEN_DON_GHI.tab_don);
+    var v = sh.getDataRange().getValues(), h = v[0].map(function (x) { return String(x).trim(); }), cot = DON_COT.map(function (t) { return h.indexOf(t); });
+    if (cot.some(function (c) { return c < 0; })) throw new Error('tab ' + ONE.LEN_DON_GHI.tab_don + ' đổi tiêu đề cột');
+    if (!v.some(function (r) { return String(r[cot[5]]).indexOf(ma + ')') >= 0; })) {
+      var rows = ds.map(function (r) {
+        var o = h.map(function () { return ''; }), ghi = (d0.ghi_chu ? d0.ghi_chu + ' ' : '') + (r.mo_moi === 'Có' ? '[mã mới] ' : '') + '(sale_app: ' + d0.nguoi_tao + ' · ' + ma + ')';
+        [ktNgay_(ngay), d0.cua_hang, r.san_pham, Number(r.so_luong) || '', '', ghi].forEach(function (x, n) { o[cot[n]] = x; });
+        return o;
+      });
+      var o2 = sh.getRange(sh.getLastRow() + 1, 1, rows.length, h.length);
+      o2.clearDataValidations(); // ô chọn cấm giá trị ngoài danh sách: cửa hàng vừa thêm chưa có trong đó. Lượt sáng máy đặt lại ô chọn
+      o2.setValues(rows); SpreadsheetApp.flush();
+    }
+    p.deleteProperty(k);
+    var gio = Utilities.formatDate(new Date(), ONE_TZ_(), 'HH:mm');
+    return { ok: true, ngay_giao: ngay, can_bam: ngay <= nay && gio >= '05:30', tinh: bo_dau_(ch.quan) === 'tinh' };
+  } catch (e) { return { ok: false, tam_thoi: true, loi: String(e && e.message || e).slice(0, 150) }; } // còn khóa → lịch 10 phút gửi lại
+  finally { lock.releaseLock(); }
 }
 function donGuiApp_(nv, p) {
   if (!coSale_(nv)) return { ok: false, loi: 'Không có quyền.' };
   return donGui_(String(p.ma || ''));
-}
-/* Dựng lại "Đơn hôm nay" ngay (chạy 1–6 phút bên app cũ; nếu quá giờ chờ thì lịch 30 phút của app cũ vẫn làm). */
-function donLenNgay_(nv) {
-  if (!coSale_(nv)) return { ok: false, loi: 'Không có quyền.' };
-  hdcPost_({ loai: 'vandon_len_don', sale: vcTen_(nv) });
-  return { ok: true };
 }
 function donGuiQuet_() {
   var p = PropertiesService.getScriptProperties();
@@ -40,13 +54,20 @@ function donGuiQuet_() {
   });
 }
 
-/* Ghé thăm: ảnh kệ + tồn + SL đặt + kết quả, app cũ tự ghi tồn và lên đơn. */
+/* Ghé thăm: ảnh kệ + tồn + kết quả → app cũ (ghi tồn). SL đặt → đơn đặt One như Lên đơn nhanh (V-261226-15), app cũ không lên đơn nữa. */
 function gtGui_(nv, p) {
   if (!coSale_(nv)) return { ok: false, loi: 'Không có quyền.' };
   var msk = String(p.msk || ''), ch = String(p.cua_hang || '').trim();
   if (!msk || !ch) return { ok: false, loi: 'Thiếu cửa hàng.' };
+  var items = p.items || [], dat = items.filter(function (x) { return Number(x.dat) > 0; });
+  if (dat.length) { // kiểm trước khi gửi: đã ghi ghé thăm rồi thì đơn không được trượt vì sai tên
+    if (dsCuaHang_().indexOf(ch) < 0) return { ok: false, loi: 'Cửa hàng "' + ch + '" không có trong danh mục, chọn lại từ gợi ý.' };
+    var la = dat.filter(function (x) { return dsSanPham_().indexOf(x.sp) < 0; });
+    if (la.length) return { ok: false, loi: 'Sản phẩm "' + la[0].sp + '" không có trong danh mục, bỏ số đặt của dòng này.' };
+  }
+  var ghiChu = [p.ghi_chu || '', dat.length ? 'Đặt: ' + dat.map(function (x) { return x.sp + ' ' + x.dat; }).join(', ') : ''].filter(String).join(' · ');
   var kq = hdcPost_({ loai: 'ghe_tham', maSuKien: 'ONE-' + msk, sale: vcTen_(nv), tenCH: ch, lat: p.lat, lng: p.lng, saiSo: p.sai_so, anh: p.anh,
-    gioBam: Date.now(), items: p.items || [], ketQua: p.ket_qua || [], ghiChu: p.ghi_chu || '', nhom: '' });
+    gioBam: Date.now(), items: items.map(function (x) { return { sp: x.sp, ton: x.ton, dat: 0 }; }), ketQua: p.ket_qua || [], ghiChu: ghiChu, nhom: '' });
   if (!kq.ok) return { ok: false, loi: 'Chưa gửi được: ' + (kq.msg || '') + '. Bấm Gửi lại (không bị ghi đôi).' };
   var k = kq.kq || {};
   if (k.trangThai === 'TU CHOI') return { ok: false, tu_choi: true, loi: 'Bị từ chối: ' + (k.lyDo || '') };
@@ -58,7 +79,13 @@ function gtGui_(nv, p) {
     sh.getRange(sh.getLastRow() + 1, 1, 1, dong.length).setNumberFormat('@').setValues([dong]);
     demMoi_('NT2.ghe_tham_one');
   }
-  return { ok: true, len_don: k.lenDon || '' };
+  var don = '';
+  if (dat.length) { // gửi lại cùng mã ghé thăm → ghiMoi_ trả đúng đơn cũ, không lên đôi
+    var d = ghiMoi_(nv, { bang: 'don_dat_one', ma_su_kien: 'GT' + msk, dong: { ngay_giao: homNay_(), cua_hang: ch, ghi_chu: 'Ghé thăm', chi_tiet: dat.map(function (x) { return { san_pham: x.sp, so_luong: x.dat }; }) } });
+    if (d.ok) { var g = donGui_(d.ma); don = d.ma + (g.ok ? (g.can_bam ? ' (giao hôm nay: báo vận đơn bấm "Lên đơn bổ sung")' : '') : g.tam_thoi ? ' (chưa sang Sheet Lên đơn máy, máy tự gửi lại)' : ' KHÔNG lên được: ' + g.loi); }
+    else don = 'CHƯA lên được đơn (' + d.loi + '), vào Lên đơn nhanh lên lại';
+  }
+  return { ok: true, len_don: don };
 }
 
 /* Cửa hàng mới (tiềm năng). Trả nguyên câu trả lời của app cũ: trùng tên / gần cửa hàng khác. */

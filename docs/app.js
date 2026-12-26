@@ -65,7 +65,7 @@ async function api(loai, d = {}) {
   const lanToiDa = DOC_LAI_DUOC.has(loai) ? 3 : 1;
   for (let lan = 1; lan <= lanToiDa && !r; lan++) {
     try {
-      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), loai === 'don_len' ? 400000 : ['ghi', 'gtr_ghi', 'sq_gui', 'hd_anh', 'gt_gui', 'ch_moi_gui', 'don_gui', 'td_gui', 'vd_hoan', 'ghim_toa_do', 'ghim_sai', 'ghim_sai_duyet', 'sl_sua', 'dl_ghi', 'dl_sua', 'sll_bao', 'sll_xl', 'tt_xl', 'tt_ph', 'tt_them', 'nt_nop', 'nt_nhan', 'nt_huy', 'qt_ghi', 'qt_dem', 'qt_huy'].includes(loai) || /^(sg_(?!xem)|chdm_)/.test(loai) ? 90000 : 30000); // không chờ mãi khi mạng / máy chủ treo
+      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), ['ghi', 'gtr_ghi', 'sq_gui', 'hd_anh', 'gt_gui', 'ch_moi_gui', 'don_gui', 'td_gui', 'vd_hoan', 'ghim_toa_do', 'ghim_sai', 'ghim_sai_duyet', 'sl_sua', 'dl_ghi', 'dl_sua', 'sll_bao', 'sll_xl', 'tt_xl', 'tt_ph', 'tt_them', 'nt_nop', 'nt_nhan', 'nt_huy', 'qt_ghi', 'qt_dem', 'qt_huy'].includes(loai) || /^(sg_(?!xem)|chdm_)/.test(loai) ? 90000 : 30000); // không chờ mãi khi mạng / máy chủ treo
       try { const res = await fetch(API_URL, { method: 'POST', redirect: 'follow', signal: ac.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ loai, token: S.tok, ...d }) });
         r = await res.json(); } finally { clearTimeout(hen); }
     } catch (e) { if (lan < lanToiDa) await new Promise((ok) => setTimeout(ok, 500 * lan)); }
@@ -944,12 +944,12 @@ async function giaoNhieu(dong, ds, msk, tep, gt, xong) {
   bao(ds.length > 1 ? `Đã giao việc cho ${ds.length} người: ${ds.join(', ')}` : `Đã giao việc cho ${ds[0]}`);
   if (xong) xong({ ok: true });
 }
-/* Đơn đặt → về kho (app cũ), rồi dựng lại đơn hôm nay ngầm. */
+/* Đơn đặt → tab Don_bo_sung Sheet "Lên đơn máy" (V-261226-15). */
 async function guiDonKho(ma) {
   const k = await api('don_gui', { ma });
-  if (!k.ok) return bao(k.tam_thoi || k.loi.startsWith('Không kết nối') ? `${ma} chưa về kho, máy sẽ tự gửi lại.` : `⚠️ ${ma} KHÔNG về kho: ${k.loi}`);
-  if (k.dang_gui || k.da_gui) return;
-  bao(`${ma} đã về kho ✅${k.nv_giao ? ' · NV giao ' + k.nv_giao : ''}`); api('don_len');
+  if (!k.ok) return bao(k.tam_thoi || k.loi.startsWith('Không kết nối') ? `${ma} chưa sang Sheet Lên đơn máy, máy sẽ tự gửi lại.` : `⚠️ ${ma} KHÔNG lên được: ${k.loi}`);
+  if (k.da_gui) return;
+  bao(`${ma} đã vào Sheet Lên đơn máy ✅ ${k.tinh ? '· cửa hàng tỉnh: báo CSKH gửi xe' : k.can_bam ? '· giao hôm nay: báo vận đơn bấm "Lên đơn bổ sung"' : `· vào phiếu sáng ${ddmmJ(k.ngay_giao)}`}`);
 }
 /* ---------- HÓA ĐƠN GIAO: form như app giao hàng cũ (V-261221-09) ----------
    Cửa hàng · dòng SP (SL · Giá · KL · Giao/Đổi/Tặng/Thu hồi/Hủy, cảnh báo lệch giá danh mục) · Tổng SP · CK % · VAT % · Thành tiền
@@ -2115,7 +2115,7 @@ async function veBangCong() {
 async function manLenDon(body, chSan) {
   await dsChon();
   body.innerHTML = `<h2 class="t">Lên đơn nhanh</h2><div class="panel"><label for="ldch">Cửa hàng</label><input class="o" id="ldch" data-gych="1" autocomplete="off" placeholder="Gõ vài chữ tên cửa hàng, không cần dấu…" value="${esc(chSan || '')}">
-    <p class="mut">Chọn cửa hàng → xem lần giao gần nhất → bấm "Lên đơn như lần này" (sửa SL nếu cần) → Lưu. Đơn được gửi thẳng về kho, như app sale cũ.</p><button class="btn nho" id="ldmoi">Không thấy cửa hàng? Đưa vào danh mục</button></div><div id="ldgy"></div>`;
+    <p class="mut">Chọn cửa hàng → xem lần giao gần nhất → bấm "Lên đơn như lần này" (sửa SL nếu cần) → Lưu. Đơn vào Sheet Lên đơn máy; đơn hẹn ngày sau tự vào phiếu 5h30 sáng hôm đó.</p><button class="btn nho" id="ldmoi">Không thấy cửa hàng? Đưa vào danh mục</button></div><div id="ldgy"></div>`;
   const xem = async () => {
     const ch = $('#ldch').value.trim(); if (!ch) return;
     $('#ldgy').innerHTML = '<div class="panel"><div class="tai">Đang tải…</div></div>';

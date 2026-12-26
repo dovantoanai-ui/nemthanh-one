@@ -3,7 +3,7 @@
  * NGUYÊN TẮC: Sheet CŨ chỉ ĐỌC (openById + getValues). Mọi ghi chỉ vào 8 sổ NT mới.
  */
 var ONE = {
-  PHIEN_BAN: '0.70.0',
+  PHIEN_BAN: '0.71.0',
   SO: {            // 9 sổ mới (Drive "NemThanh One — Dữ liệu")
     NT1: '1zBmuqX3sWTAXopc05IHxMz05I9FfrqkA4jz56U7ptWU', // danh mục
     NT2: '1x3_FNwkOJ27bvIqPsbesrHYrug1sS-SeJpupPySkWSQ', // bán hàng
@@ -31,7 +31,8 @@ var ONE = {
   },
   // NGOẠI LỆ DUY NHẤT của luật "Sheet cũ chỉ đọc" (anh duyệt 19/12/2026, V-261219-07): Kiểm tồn chỉ THÊM dòng vào tab Kiem_ton
   // của Sheet "Lên đơn máy" (26_kiem_ton.js; chưa có tab thì tạo). Không sửa / xóa dòng có sẵn, không đụng tab khác.
-  LEN_DON_GHI: { id: '1PBXxJdXkFZGzWp0G_Fog7S5nLPYm0NDl1uCG6CxxGbU', tab: 'Kiem_ton' },
+  // Từ 26/12 (V-261226-15, anh "OK code"): đơn đặt cũng THÊM dòng vào tab Don_bo_sung cùng Sheet (29_sale_cu.js donGui_).
+  LEN_DON_GHI: { id: '1PBXxJdXkFZGzWp0G_Fog7S5nLPYm0NDl1uCG6CxxGbU', tab: 'Kiem_ton', tab_don: 'Don_bo_sung' },
   // NGOẠI LỆ 2 (anh duyệt 21/12/2026, V-261221-03): hóa đơn giao nhập trên One GỬI QUA CỬA của app giao hàng cũ (web app van-don-sale,
   // lệnh 'hoadon' + 'anh_hoadon') → tab HoaDon. Không ghi thẳng Sheet, không sửa code hệ cũ (27_hoa_don_cu.js).
   // NGOẠI LỆ 3 (anh duyệt 23/12/2026, V-261223-01): màn Kho lệch ghi cột "Tình trạng" tab LoiDoiChieu khi Giám đốc đóng dòng (43_giai_trinh.js).
