@@ -21,10 +21,10 @@ function khDuocSua_(nv, r) { var q = khQuyen_(nv), nay = homNay_(); return r.tra
 /* ---------- Đọc sổ ---------- */
 function khSo_() { var K = slKho_(''); ['inv_id', 'kho', 'ghi_chu', 'sync_time'].forEach(function (c) { if (!K.cot[c]) throw slLoi_('Sổ kho đổi cột, không thấy "' + c + '". Chưa ghi gì.'); }); return K; }
 /** Dòng HangGiao / NhapXuat cuối sổ, bỏ dòng trùng row_id (kho cũ có lúc ghi 2 lần). loc(v) chọn dòng. */
-function khDoc_(K, loc) {
-  var cuoi = K.sh.getLastRow(), dau = Math.max(2, cuoi - KH.DONG + 1), co = {}, ra = []; if (cuoi < 2) return ra;
+function khDoc_(K, loc, le) { // le: đọc cả dòng bán lẻ (tính tồn)
+  var cuoi = K.sh.getLastRow(), dau = Math.max(2, cuoi - KH.DONG + 1), co = {}, ra = []; ra.du = dau === 2; if (cuoi < 2) return ra; // du: đã đọc từ đầu sổ
   K.sh.getRange(dau, 1, cuoi - dau + 1, K.ten.length).getValues().forEach(function (d, i) {
-    var g = function (c) { return d[K.cot[c] - 1]; }, l = bo_dau_(g('loai')); if (l !== 'hanggiao' && l !== 'nhapxuat') return;
+    var g = function (c) { return d[K.cot[c] - 1]; }, l = bo_dau_(g('loai')); if (l !== 'hanggiao' && l !== 'nhapxuat' && !(le && l === 'donle')) return;
     var v = { h: dau + i, inv: String(g('inv_id')), id: String(g('row_id')), ngay: ngayISO_(g('ngay')), giao: l === 'hanggiao', nguoi: String(g('nhan_vien_nguoi_giao')), sp: String(g('san_pham')), tt: bo_dau_(g('tinh_trang')), mc: bo_dau_(g('moi_cu')), sl: soTien_(g('so_luong')), ghi: String(g('ghi_chu') || '') };
     if (!loc(v) || (v.id && co[v.id])) return; if (v.id) co[v.id] = 1; ra.push(v);
   });

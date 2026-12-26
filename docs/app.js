@@ -60,13 +60,13 @@ const S = { tok: localStorage.getItem(K.tok) || '', toi: JSON.parse(localStorage
 
 /* Apps Script MỚI "NemThanh-One-API" (URL công khai; quyền kiểm bằng phiên PIN). text/plain để trình duyệt không chặn CORS. */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzFxzRhl-Iw9CXEjLWrj80L5tDj1VVOfVZjJb11BA-E39fwcrph4JVk_SWYmuJuAhBabQ/exec';
-const DOC_LAI_DUOC = new Set(['ping', 'gtr_ds', 'sg_xem', 'sg_tep', 'dl_ds', 'kh_ds', 'nt_xem', 'nt_anh', 'sq_anh', 'qt_xem', 'qt_anh', 'tt_xem', 'sll_thang', 'sll_ngay', 'ds_dang_nhap', 'toi', 'bang', 'hom_nay', 'chot_ngay', 'chot_thang', 'dm_doc', 'luong_cua_toi', 'vd_hom_nay', 'nv_cu', 'ch_note_doc', 'ho_so_cu', 'chdm_xem']);
+const DOC_LAI_DUOC = new Set(['ping', 'gtr_ds', 'sg_xem', 'sg_tep', 'dl_ds', 'kh_ds', 'kng_xem', 'kng_lech', 'nt_xem', 'nt_anh', 'sq_anh', 'qt_xem', 'qt_anh', 'tt_xem', 'sll_thang', 'sll_ngay', 'ds_dang_nhap', 'toi', 'bang', 'hom_nay', 'chot_ngay', 'chot_thang', 'dm_doc', 'luong_cua_toi', 'vd_hom_nay', 'nv_cu', 'ch_note_doc', 'ho_so_cu', 'chdm_xem']);
 async function api(loai, d = {}) {
   let r = null;
   const lanToiDa = DOC_LAI_DUOC.has(loai) ? 3 : 1;
   for (let lan = 1; lan <= lanToiDa && !r; lan++) {
     try {
-      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), ['ghi', 'kh_ghi', 'kh_huy', 'gtr_ghi', 'sq_gui', 'hd_anh', 'gt_gui', 'ch_moi_gui', 'don_gui', 'td_gui', 'vd_hoan', 'ghim_toa_do', 'ghim_sai', 'ghim_sai_duyet', 'sl_sua', 'dl_ghi', 'dl_sua', 'sll_bao', 'sll_xl', 'tt_xl', 'tt_ph', 'tt_them', 'nt_nop', 'nt_nhan', 'nt_huy', 'qt_ghi', 'qt_dem', 'qt_huy'].includes(loai) || /^(sg_(?!xem)|chdm_)/.test(loai) ? 90000 : 30000); // không chờ mãi khi mạng / máy chủ treo
+      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), ['ghi', 'kh_ghi', 'kh_huy', 'kng_kiem', 'kng_lech', 'gtr_ghi', 'sq_gui', 'hd_anh', 'gt_gui', 'ch_moi_gui', 'don_gui', 'td_gui', 'vd_hoan', 'ghim_toa_do', 'ghim_sai', 'ghim_sai_duyet', 'sl_sua', 'dl_ghi', 'dl_sua', 'sll_bao', 'sll_xl', 'tt_xl', 'tt_ph', 'tt_them', 'nt_nop', 'nt_nhan', 'nt_huy', 'qt_ghi', 'qt_dem', 'qt_huy'].includes(loai) || /^(sg_(?!xem)|chdm_)/.test(loai) ? 90000 : 30000); // không chờ mãi khi mạng / máy chủ treo
       try { const res = await fetch(API_URL, { method: 'POST', redirect: 'follow', signal: ac.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ loai, token: S.tok, ...d }) });
         r = await res.json(); } finally { clearTimeout(hen); }
     } catch (e) { if (lan < lanToiDa) await new Promise((ok) => setTimeout(ok, 500 * lan)); }
@@ -3026,7 +3026,7 @@ async function manKhoHN(body) {
   body.innerHTML = '<h2 class="t">Nhập kho Hà Nội</h2><div class="panel"><div class="tai">Đang tải…</div></div>'; dsChon();
   await apiDem('kh_ds', { ngay }, (r, cu) => { if ($('#body') !== body || KH_S.ngay !== ngay) return;
     if (!r.ok) { body.innerHTML = `<h2 class="t">Nhập kho Hà Nội</h2><div class="panel bad">${esc(r.loi)}</div>`; return; }
-    KH_S.r = r; veKhoHN(body, cu); });
+    KH_S.r = r; veKhoHN(body, cu); if (!cu) napKhoNgay(body, ngay); });
 }
 function veKhoHN(body, cu) { // cu: đang hiện số lần trước, chờ số mới mới cho sửa
   const r = KH_S.r, ghi = r.ghi && !S.toi.xem_thay && !cu;
@@ -3039,8 +3039,9 @@ function veKhoHN(body, cu) { // cu: đang hiện số lần trước, chờ số
   const giao = r.ds.filter((x) => x.kieu === 'giao'), nx = r.ds.filter((x) => x.kieu !== 'giao');
   body.innerHTML = `<div class="loc" style="margin-top:0"><h2 class="t" style="margin:0">Nhập kho Hà Nội</h2></div>
     <div class="klloc"><input type="date" class="o" id="khng" value="${r.ngay}" max="${homNay()}" aria-label="Ngày">${ghi ? '<button class="btn p" id="khg">+ Hàng giao</button><button class="btn p" id="khn">+ Nhập, hủy, tặng</button>' : ''}</div>
-    <h3 class="slde">Hàng giao</h3>${giao.map(the).join('') || '<div class="panel mut">Chưa có phiếu.</div>'}
-    <h3 class="slde">Nhập, hủy, tặng</h3>${nx.map(the).join('') || '<div class="panel mut">Chưa có phiếu.</div>'}
+    <div id="knkhung"></div>
+    <h3 class="slde">Phiếu hàng giao</h3>${giao.map(the).join('') || '<div class="panel mut">Chưa có phiếu.</div>'}
+    <h3 class="slde">Phiếu nhập, hủy, tặng</h3>${nx.map(the).join('') || '<div class="panel mut">Chưa có phiếu.</div>'}
     <p class="mut">Gồm cả phiếu nhập ở app kho cũ (chỉ xem). Đơn lẻ nhập ở mục Đơn lẻ Hà Nội.</p>`;
   $('#khng').onchange = (e) => { if (!e.target.value) return; KH_S.ngay = e.target.value; manKhoHN(body); };
   if ($('#khg')) { $('#khg').onclick = () => moKhoHN(body, null, 'giao'); $('#khn').onclick = () => moKhoHN(body, null, 'nhap'); }
@@ -3052,7 +3053,7 @@ function veKhoHN(body, cu) { // cu: đang hiện số lần trước, chờ số
       if (!k.ok) { if (nut.isConnected) { nut.disabled = false; $('#hl').textContent = k.loi; } else bao(k.loi); return; }
       if (nut.isConnected) dongHop(); bao('Đã hủy phiếu'); if ($('#body') === body) manKhoHN(body); }; }));
 }
-async function moKhoHN(body, x, kieu0) {
+async function moKhoHN(body, x, kieu0, san) { // san: số điền sẵn cho phiếu mới (nhận hàng Thanh Hóa gửi)
   await dsChon(); const ct = (DS_CHON && DS_CHON.nguoi_ct) || [], sps = (DS_CHON && DS_CHON.san_pham) || [], msk = taoMsk(), toi = S.toi.ten_goi, giao = kieu0 === 'giao';
   if (!sps.length || !ct.length) return bao('Chưa tải được danh mục. Thử lại sau vài giây.');
   const gv = ct.filter((n) => boDauJ(n.cv).includes('giao van')).map((n) => n.g), khac = ct.map((n) => n.g).filter((g) => !gv.includes(g));
@@ -3065,7 +3066,7 @@ async function moKhoHN(body, x, kieu0) {
     ${x ? `<p class="mut">Ngày ${esc(ddmmJ(KH_S.r.ngay))} · ${esc(x.nhap)} nhập</p>` : `${giao ? '' : `<div class="seg khseg" id="khk">${['nhap', 'huy', 'tang'].map((k) => `<button type="button" data-k="${k}" class="${k === kieu ? 'on' : ''}" aria-pressed="${k === kieu}">${KH_KIEU[k]}</button>`).join('')}</div>`}
     <label for="khd">Ngày *</label><input type="date" class="o" id="khd" value="${KH_S.r.ngay}" min="${KH_S.r.tu}" max="${homNay()}">
     <label for="khai" id="khail">${giao ? 'Người giao *' : 'Người nhập hàng *'}</label><select class="o" id="khai">${giao ? `<option value="">Chọn người giao</option><optgroup label="Giao vận">${dlOpt(gv, '')}</optgroup><optgroup label="Người khác">${dlOpt(khac, '')}</optgroup>` : dlOpt(ct.map((n) => n.g), toi, 'Chọn người')}</select>`}
-    <label>Sản phẩm * <span class="mut">(nem chua, nem vuông, nem nướng nhập theo cái)</span></label><div id="khds">${(x && x.so.length ? x.so : [{ sp: macDinh }]).map(dong).join('')}</div>
+    <label>Sản phẩm * <span class="mut">(nem chua, nem vuông, nem nướng nhập theo cái)</span></label><div id="khds">${(x && x.so.length ? x.so : san || [{ sp: macDinh }]).map(dong).join('')}</div>
     <button class="btn nho" type="button" id="khthem">+ Thêm sản phẩm</button> ${giao ? `<button class="btn nho" type="button" id="khc2" ${chuyen2 ? 'hidden' : ''}>+ Lấy thêm chuyến 2</button>` : ''}
     <label for="khgc">Ghi chú</label><input class="o" id="khgc" maxlength="200" autocomplete="off" value="${x ? esc(x.ghi || '') : ''}">
     <div class="loi" id="hl" role="alert"></div><div class="hang"><button class="btn" type="button" id="khdong">Đóng</button><button class="btn p" id="hok">Lưu phiếu</button></div>`);
@@ -3097,6 +3098,67 @@ async function moKhoHN(body, x, kieu0) {
       return L(mang ? 'Mạng chậm, chưa rõ đã lưu chưa. Bấm Lưu phiếu lại, không bị ghi đôi.' : k.loi);
     }
     if (khung.isConnected) dongHop(); bao('Đã lưu phiếu vào sổ kho'); if ($('#body') !== body) return; if (!x) KH_S.ngay = d.ngay; manKhoHN(body);
+  };
+}
+/* ---------- KHO THEO NGÀY (V-261226-20): nhận hàng · kiểm tồn · lệch, nằm trên màn Nhập kho Hà Nội. Máy chủ tính theo cái, màn hình hiện theo gói. ---------- */
+const KN_S = { x: null, l: null, mo: {} };
+const knCpt = (sp) => ((KN_S.x && KN_S.x.cpt) || {})[boDauJ(sp)] || 1, knSo = (n) => soVN(Math.round(n * 100) / 100), knG = (sp, n) => knSo(n / knCpt(sp));
+const knLechO = (n) => (n ? `<b class="knx">${n > 0 ? '+' : '−'}${knSo(Math.abs(n))}</b>` : '<span class="knk">Đủ</span>');
+function knKhoi(id, ten, tt, xau, trong) { return `<details class="panel khthe knk0" data-kn="${id}" ${KN_S.mo[id] ? 'open' : ''}><summary><b>${ten}</b><span class="st ${xau === 2 ? 's3' : xau ? 's2' : 's1'}">${tt}</span></summary>${trong}</details>`; }
+async function napKhoNgay(body, ngay) {
+  const con = () => $('#body') === body && KH_S.ngay === ngay; KN_S.x = KN_S.l = null;
+  api('kng_xem', { ngay }).then((r) => { if (con()) { KN_S.x = r; veKhoNgay(body); } }); knSoLech(body, ngay);
+}
+async function knSoLech(body, ngay) { KN_S.l = null; veKhoNgay(body); const r = await api('kng_lech', { ngay }); if ($('#body') === body && KH_S.ngay === ngay) { KN_S.l = r; veKhoNgay(body); } }
+function veKhoNgay(body) {
+  const o = $('#knkhung'); if (!o || $('#body') !== body) return; const x = KN_S.x, l = KN_S.l, ghi = KH_S.r && KH_S.r.ghi && !S.toi.xem_thay, cho = '<div class="tai">Đang tải…</div>', loi = (r) => `<div class="mut">${esc(r.loi)}</div>`;
+  const TEN = { moi: 'mới', cu: 'cũ' }; let a, b, c;
+  if (!x || !x.ok) { const t = x ? loi(x) : cho, s = x ? 'Chưa đọc được' : 'Đang tải'; a = knKhoi('nhan', '1. Nhận hàng', s, 1, t); b = knKhoi('ton', '2. Kiểm tồn', s, 1, t); }
+  else {
+    const lech = x.nhan.filter((r) => r.gui !== r.nhan), thieu = x.nhan.filter((r) => r.gui > r.nhan), chua = x.nhan.length && x.nhan.every((r) => !r.nhan), coGui = x.nhan.some((r) => r.gui);
+    a = knKhoi('nhan', '1. Nhận hàng', x.loi_gui ? 'Chưa đọc được sổ Thanh Hóa' : !coGui ? (x.nhan.length ? 'Thanh Hóa chưa ghi gửi' : 'Chưa có hàng gửi') : chua ? 'Chưa nhận' : lech.length ? `Lệch ${lech.length} sản phẩm` : 'Đủ', x.loi_gui || !coGui || chua ? 1 : lech.length ? 2 : 0,
+      `${x.loi_gui ? `<div class="mut">${esc(x.loi_gui)}</div>` : ''}${x.nhan.length ? `<table class="khb"><tr><th>Sản phẩm</th><th>TH gửi</th><th>Đã nhận</th><th>Lệch</th></tr>${x.nhan.map((r) => `<tr><td>${esc(r.sp)}${r.la ? '<small>Tên Thanh Hóa ghi khác danh mục</small>' : ''}</td><td>${knG(r.sp, r.gui)}${knCpt(r.sp) > 1 ? `<small>${soVN(r.gui)} cái</small>` : ''}</td><td>${knG(r.sp, r.nhan)}</td><td>${knLechO((r.nhan - r.gui) / knCpt(r.sp))}</td></tr>`).join('')}</table>` : ''}
+      ${ghi && thieu.length ? `<div class="dlcuoi"><button class="btn p" id="knnhan">${chua ? 'Nhận hàng' : 'Nhận phần còn thiếu'}</button><span class="mut">Điền sẵn số Thanh Hóa gửi, đếm lại rồi lưu.</span></div>` : ''}`);
+    const dem = x.ton.filter((r) => r.dem != null), sai = dem.filter((r) => r.lech), moc = x.ton.some((r) => r.moc);
+    b = knKhoi('ton', '2. Kiểm tồn', !dem.length ? (moc ? 'Chưa kiểm' : 'Chưa có mốc đầu') : sai.length ? `Lệch ${sai.length} dòng` : moc ? 'Đủ' : 'Đã đếm mốc đầu', !dem.length ? 1 : sai.length ? 2 : 0,
+      `${moc || dem.length ? '' : '<p class="mut">Đếm toàn bộ kho một lần để làm mốc. Từ ngày sau app tự tính số phải còn.</p>'}<table class="khb"><tr><th>Sản phẩm</th><th>Sổ tính</th><th>Đếm được</th><th>Lệch</th></tr>${x.ton.map((r) => `<tr><td>${esc(r.sp)} <span class="mut">${TEN[r.loai]}</span></td><td>${r.tinh == null ? '<span class="mut">chưa có mốc</span>' : knG(r.sp, r.tinh)}</td><td>${r.dem == null ? '' : knG(r.sp, r.dem)}</td><td>${r.lech == null ? '' : knLechO(r.lech / knCpt(r.sp))}</td></tr>`).join('')}</table>
+      ${dem.length ? `<div class="mut">${esc(dem[0].nguoi)} kiểm lúc ${esc(dem[0].luc)}. Số tính theo gói.</div>` : ''}${x.kiem && !S.toi.xem_thay ? `<div class="dlcuoi"><button class="btn p" id="knkiem">${dem.length ? 'Sửa số đếm' : 'Kiểm tồn'}</button></div>` : ''}`);
+  }
+  const NH = { khop: ['Khớp', 'knk'], lech: ['Lệch', 'knx'], chua_ve: ['Chưa ghi hàng về', 'mut'], chua_kho: ['Kho chưa ghi phiếu', 'knx'], chua_vd: ['Chưa có vận đơn', 'mut'] };
+  if (!l || !l.ok) c = knKhoi('lech', '3. Lệch với vận đơn', l ? 'Chưa so được' : 'Đang so', 1, (l ? loi(l) : cho) + (l ? '<div class="dlcuoi"><button class="btn nho" id="knlai">So lại</button></div>' : ''));
+  else { const sai = l.ds.filter((r) => r.tt === 'lech' || r.tt === 'chua_kho'), treo = l.ds.filter((r) => /^chua_(ve|vd)$/.test(r.tt));
+    c = knKhoi('lech', '3. Lệch với vận đơn', !l.ds.length ? 'Chưa có hàng giao' : sai.length ? `Lệch ${sai.length} người` : treo.length ? `Chờ ${treo.length} người` : 'Khớp', !l.ds.length || (!sai.length && treo.length) ? 1 : sai.length ? 2 : 0,
+      `${l.ds.length ? `<table class="khb"><tr><th>Người giao</th><th>Kho xuất</th><th>Vận đơn</th><th>Kết quả</th></tr>${l.ds.map((r, i) => `<tr><td>${esc(r.nv)}</td><td>${knSo(r.kho)}</td><td>${knSo(r.vd)}</td><td>${r.ds.length ? `<button class="btn nho" data-knl="${i}">${NH[r.tt][0]}${r.tt === 'lech' && r.kho !== r.vd ? ' ' + (r.kho > r.vd ? '+' : '−') + knSo(Math.abs(r.kho - r.vd)) : ''}</button>` : `<span class="${NH[r.tt][1]}">${NH[r.tt][0]}</span>`}</td></tr>`).join('')}</table>` : ''}
+      <div class="dlcuoi"><span class="mut">So lúc ${esc(l.luc)}, tính theo gói.</span><button class="btn nho" id="knlai">So lại</button></div>`); }
+  o.innerHTML = a + b + c;
+  o.querySelectorAll('details').forEach((d) => (d.ontoggle = () => { if (d.isConnected) KN_S.mo[d.dataset.kn] = d.open; }));
+  if ($('#knlai')) $('#knlai').onclick = () => knSoLech(body, KH_S.ngay);
+  if ($('#knnhan')) $('#knnhan').onclick = () => moKhoHN(body, null, 'nhap', x.nhan.filter((r) => r.gui > r.nhan).map((r) => ({ sp: r.la ? '' : r.sp, sl: r.gui - r.nhan })));
+  if ($('#knkiem')) $('#knkiem').onclick = () => moKiemKho(body);
+  o.querySelectorAll('[data-knl]').forEach((n) => (n.onclick = () => { const r = l.ds[n.dataset.knl], ph = KH_S.r && KH_S.r.ds.find((y) => y.kieu === 'giao' && y.one && !y.huy && y.duoc_sua && boDauJ(y.nguoi) === boDauJ(r.nv));
+    hop(`<h3>${esc(r.nv)} · ngày ${esc(ddmmJ(l.ngay))}</h3><table class="khb"><tr><th>Sản phẩm</th><th>Kho</th><th>Vận đơn</th><th>Lệch</th></tr>${r.ds.map((d) => `<tr><td>${esc(d.sp)}<small>${esc({ 'Kho lệch': 'Hàng giao', 'Đổi khác kho': 'Hàng đổi', 'Thu hồi khác kho': 'Thu hồi' }[d.loai] || d.loai)}</small></td><td>${knSo(d.kho)}</td><td>${knSo(d.vd)}</td><td>${knLechO(d.chenh)}</td></tr>`).join('')}</table>
+      ${r.tt === 'chua_ve' ? '<p class="mut">Người này chưa ghi hàng về, ghi xong rồi so lại.</p>' : ''}<p class="mut">Đếm lại phiếu kho trước. Kho đúng mà vẫn lệch thì nhờ người giao xem lại vận đơn.</p><div class="hang"><button class="btn" onclick="dongHop()">Đóng</button>${ph && ghi ? '<button class="btn p" id="knmo">Mở phiếu kho</button>' : ''}</div>`);
+    if ($('#knmo')) $('#knmo').onclick = () => { dongHop(); moKhoHN(body, ph, 'giao'); }; }));
+}
+async function moKiemKho(body) {
+  await dsChon(); const x = KN_S.x, sps = (DS_CHON && DS_CHON.san_pham) || []; if (!x || !x.ok) return;
+  const dong = (r) => { const c = knCpt(r.sp); return `<div class="knd" data-sp="${esc(r.sp)}" data-l="${r.loai}"><div><b>${esc(r.sp)}</b> ${r.loai === 'cu' ? 'cũ' : 'mới'}<small class="mut">${r.tinh == null ? 'Chưa có mốc' : 'Sổ tính ' + knSo(r.tinh / c) + (c > 1 ? ' gói' : '')}</small></div><input class="o" inputmode="decimal" autocomplete="off" aria-label="Số đếm ${esc(r.sp)}" placeholder="${c > 1 ? 'gói' : 'SL'}" value="${r.dem == null ? '' : String(Math.round(r.dem / c * 100) / 100).replace('.', ',')}"><span class="knl" data-k></span></div>`; };
+  hop(`<h3>Kiểm tồn · cuối ngày ${esc(ddmmJ(x.ngay))}</h3><p class="mut">Đếm khi hàng đã về hết và trước khi xuất hàng ngày sau. Đếm theo gói, còn lẻ thì gõ số lẻ, ví dụ 41,5. Hết hàng gõ 0.</p>
+    ${x.chua_ve.length ? `<div class="dlkq no">${esc(x.chua_ve.join(', '))} chưa ghi hàng về. Đếm lúc này số sẽ lệch.</div>` : ''}
+    <div id="knds">${x.ton.map(dong).join('')}</div>
+    <div class="knt"><select class="o" id="knsp" aria-label="Thêm sản phẩm">${dlOpt(sps, '', '+ Thêm sản phẩm')}</select><select class="o" id="knlo" aria-label="Mới hay cũ"><option value="moi">mới</option><option value="cu">cũ</option></select><button class="btn nho" type="button" id="knthem">Thêm</button></div>
+    <div class="loi" id="hl" role="alert"></div><div class="hang"><button class="btn" type="button" onclick="dongHop()">Đóng</button><button class="btn p" id="hok">Lưu kiểm tồn</button></div>`);
+  $('#hop').onclick = null; const ds = $('#knds'), L = (s) => { $('#hl').textContent = s; };
+  const doc = () => [...ds.querySelectorAll('.knd')].map((r) => { const v = r.querySelector('input').value.trim(), sp = r.dataset.sp, t = x.ton.find((y) => y.sp === sp && y.loai === r.dataset.l); return { r, sp, loai: r.dataset.l, v, sai: v && !/^\d[\d.\s]*(,\d+)?$/.test(v), dem: Math.round(dlSoN(v) * knCpt(sp) * 100) / 100, tinh: t && t.tinh }; });
+  const tinh = () => doc().forEach((d) => { d.r.querySelector('[data-k]').innerHTML = d.v && !d.sai && d.tinh != null ? knLechO((d.dem - d.tinh) / knCpt(d.sp)) : ''; });
+  ds.oninput = tinh; tinh();
+  $('#knthem').onclick = () => { const sp = $('#knsp').value, loai = $('#knlo').value; if (!sp) return bao('Chọn sản phẩm'); if (doc().some((d) => d.sp === sp && d.loai === loai)) return bao('Sản phẩm này đã có trong danh sách'); ds.insertAdjacentHTML('beforeend', dong({ sp, loai })); $('#knsp').value = ''; ds.lastElementChild.querySelector('input').focus(); };
+  $('#hok').onclick = async (e) => {
+    const nut = e.target, d = doc(), co = d.filter((y) => y.v); if (d.some((y) => y.sai)) return L('Có ô gõ chưa đúng số.'); if (!co.length) return L('Gõ số đếm được của ít nhất 1 sản phẩm.');
+    const thieu = d.length - co.length; if (thieu && !nut.dataset.ok) { nut.dataset.ok = 1; nut.textContent = 'Vẫn lưu'; return L(`Còn ${thieu} dòng chưa đếm. Hết hàng thì gõ 0. Bấm Vẫn lưu nếu chưa đếm các dòng đó.`); }
+    nut.disabled = true; L('Đang lưu…'); const k = await api('kng_kiem', { ngay: x.ngay, dong: co.map((y) => ({ sp: y.sp, loai: y.loai, dem: y.dem })) });
+    if (!k.ok) { if (nut.isConnected) { nut.disabled = false; L(k.loi); } else bao('Chưa lưu kiểm tồn: ' + k.loi); return; }
+    if (nut.isConnected) dongHop(); bao('Đã lưu kiểm tồn'); x.ton = k.ton; KN_S.mo.ton = true; if (KN_S.x === x) veKhoNgay(body);
   };
 }
 async function manBanDo(body) {
