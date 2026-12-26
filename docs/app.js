@@ -229,7 +229,7 @@ async function batDau() {
   document.onkeydown = null;
   if (!S.tok) return manDangNhap();
   const pbLuu = JSON.parse(localStorage.getItem('one_pb') || 'null');
-  if (S.toi && pbLuu) { S.pb = pbLuu; veCong(); api('toi').then((r) => { if (r.ok) { giuPhien(r); S.toi = r.toi; S.pb = r.phong_ban || []; localStorage.setItem(K.toi, JSON.stringify(S.toi)); localStorage.setItem('one_pb', JSON.stringify(S.pb)); } }); return; }
+  if (S.toi && pbLuu) { S.pb = pbLuu; veCong(); api('toi').then((r) => { if (r.ok) { giuPhien(r); S.toi = r.toi; S.pb = r.phong_ban || []; localStorage.setItem(K.toi, JSON.stringify(S.toi)); localStorage.setItem('one_pb', JSON.stringify(S.pb)); if (S.dang && $('#body') && !$('#fab')) $('#app').insertAdjacentHTML('beforeend', nutNhanh()); } }); return; }
   const r = await api('toi');
   if (!r.ok) { if (S.tok) manLoiMo(r.loi); return; }
   giuPhien(r); S.toi = r.toi; S.pb = r.phong_ban || []; localStorage.setItem(K.toi, JSON.stringify(S.toi)); localStorage.setItem('one_pb', JSON.stringify(S.pb));
@@ -381,9 +381,25 @@ function moPB(id, nhan) {
 /* Nút nổi góc phải (anh 22/12, V-261222-01): nhập Hóa đơn + Kiểm tồn từ màn nào cũng được — người phòng kinh doanh / giao vận + chủ */
 function nutNhanh() {
   const ql = S.toi.vai === 'chu' || S.toi.vai === 'ql', ban = S.toi.vai === 'chu' || (S.toi.phong_ban || []).some((x) => x === 'kinh-doanh' || x === 'giao-van');
-  const ld = ban || S.toi.len_don; if ((!ql && !ban) || S.dang === 'sai-gon') return '';
+  // phòng Kho: 4 nút phiếu kho Hà Nội (V-261226-22)
+  const kho = S.dang === 'kho' && S.toi.kho_hn_ghi && !chiXem() ? [['giao', '🚚 Hàng giao'], ['nhap', '📦 Nhập kho, hủy'], ['le', '🛍️ Đơn lẻ'], ['tang', '🎁 Hàng tặng']].filter((x) => x[0] !== 'le' || S.toi.don_le).map((x) => `<button type="button" onclick="nhanhKho('${x[0]}')">${x[1]}</button>`).join('') : '';
+  const ld = ban || S.toi.len_don; if ((!ql && !ban) || S.dang === 'sai-gon') return kho ? `<div class="fab" id="fab">${kho}</div>` : '';
+  if (kho) return `<div class="fab" id="fab">${kho}${ql ? `<button type="button" onclick="moFormGhi('viec_one')">📝 Giao việc</button>` : ''}</div>`;
   // 2 nút riêng luôn hiện (anh 22/12: "tách 2 nút riêng, không cho vào chung")
   return `<div class="fab" id="fab">${ql ? `<button type="button" onclick="moFormGhi('viec_one')">📝 Giao việc</button>` : ''}${ld ? `<button type="button" onclick="diMan('len_don')">🛒 Lên đơn</button>` : ''}${ban ? `<button type="button" onclick="vaoHoaDon()">🧾 Hóa đơn<b id="fabta" class="fabso" hidden></b></button><button type="button" onclick="moFormGhi('kiem_ton_one')">📦 Kiểm tồn</button>` : ''}</div>`;
+}
+/* Mở thẳng phiếu kho Hà Nội từ màn nào của phòng Kho cũng được; lưu xong vẫn ở màn đang xem */
+let nhanhDang = false;
+async function nhanhKho(k) {
+  const body = $('#body'); if (!body || nhanhDang) return; nhanhDang = true;
+  try {
+    if (k === 'le') { if (!DL_S.r) { bao('Đang mở phiếu…'); const th = DL_S.thang || homNay().slice(0, 7), r = await api('dl_ds', { thang: th }); if (!r.ok) return bao(r.loi); DL_S.thang = th; DL_S.r = r; } if ($('#body') === body) await moDonLe(body); return; }
+    if (!body.querySelector('#khng')) { // hàng giao luôn đọc lại: cần biết ai đã có phiếu hôm nay
+      const nay = homNay(); if (k === 'giao' || !KH_S.r || KH_S.r.ngay !== nay) { bao('Đang mở phiếu…'); const r = await api('kh_ds', { ngay: nay }); if (!r.ok) return bao(r.loi); if ($('#body') !== body) return; KH_S.r = r; }
+      KH_S.ngay = nay;
+    }
+    await moKhoHN(body, null, k);
+  } finally { nhanhDang = false; }
 }
 /* Vào chức năng hóa đơn: còn phiếu thiếu ảnh thì nhắc trước rồi mới tới form (V-261222-04). */
 async function vaoHoaDon() {
@@ -3014,7 +3030,7 @@ async function moDonLe(body) {
     const o = [...khung.querySelectorAll('input,select,button')].filter((x) => !x.disabled && x.id !== 'dldong'); o.forEach((x) => (x.disabled = true)); dangLuu = true; L('Đang ghi vào sổ kho…');
     const k = await api('dl_ghi', { dong: d, ma_su_kien: msk }); dangLuu = false;
     if (!k.ok) { if (!khung.isConnected) return bao('Đơn lẻ chưa lưu xong: ' + k.loi); $('#hok').disabled = false; if (!k.dang_do && !/Không kết nối/.test(k.loi)) o.forEach((x) => (x.disabled = false)); return L(/Không kết nối/.test(k.loi) ? 'Mạng chậm, chưa rõ đã lưu chưa. Bấm Lưu đơn lại, không bị ghi đôi.' : k.loi); }
-    if (khung.isConnected) dongHop(); bao(`Đã lưu đơn ${dlTien(k.don.tong)}`); if ($('#body') !== body) return;
+    if (khung.isConnected) dongHop(); bao(`Đã lưu đơn ${dlTien(k.don.tong)}`); if ($('#body') !== body || !body.querySelector('#dlmoi')) { DL_S.r = null; return; }
     if (k.don.ngay.slice(0, 7) === DL_S.thang) { DL_S.r.ds = [k.don].concat(DL_S.r.ds.filter((x) => x.ma !== k.don.ma)); DL_S.loc = ''; veDonLe(body); } else { DL_S.thang = k.don.ngay.slice(0, 7); DL_S.loc = ''; manDonLe(body); }
   };
 }
@@ -3063,16 +3079,17 @@ async function moKhoHN(body, x, kieu0, san) { // san: số điền sẵn cho phi
   const dong = (s) => `<div class="hdr khsp"><div class="hdr1"><select class="o" data-c="sp" aria-label="Sản phẩm">${dlOpt(s.sp && !sps.includes(s.sp) ? [s.sp].concat(sps) : sps, s.sp, '— Chọn sản phẩm —')}</select><button class="btn nho" type="button" data-xoa aria-label="Bỏ sản phẩm">✕</button></div>
     <div class="${giao ? 'kh4' : 'dl2'}">${giao ? KH_O.map(([k, n]) => oSo(k, n, s[k])).join('') : oSo('sl', 'Số lượng', s.sl)}</div></div>`;
   const macDinh = sps.find((s) => boDauJ(s) === 'nem chua') || '';
-  hop(`<h3>${giao ? 'Phiếu hàng giao' : x ? KH_KIEU[kieu] : 'Nhập, hủy, tặng'}${x ? ' · ' + esc(x.nguoi) : ''}</h3>
+  hop(`<h3><span id="khtd">${giao ? 'Phiếu hàng giao' : x ? KH_KIEU[kieu] : 'Nhập, hủy, tặng'}</span>${x ? ' · ' + esc(x.nguoi) : ''}</h3>
     ${x ? `<p class="mut">Ngày ${esc(ddmmJ(KH_S.r.ngay))} · ${esc(x.nhap)} nhập</p>` : `${giao ? '' : `<div class="seg khseg" id="khk">${['nhap', 'huy', 'tang'].map((k) => `<button type="button" data-k="${k}" class="${k === kieu ? 'on' : ''}" aria-pressed="${k === kieu}">${KH_KIEU[k]}</button>`).join('')}</div>`}
     <label for="khd">Ngày *</label><input type="date" class="o" id="khd" value="${KH_S.r.ngay}" min="${KH_S.r.tu}" max="${homNay()}">
     <label for="khai" id="khail">${giao ? 'Người giao *' : 'Người nhập hàng *'}</label><select class="o" id="khai">${giao ? `<option value="">Chọn người giao</option><optgroup label="Giao vận">${dlOpt(gv, '')}</optgroup><optgroup label="Người khác">${dlOpt(khac, '')}</optgroup>` : dlOpt(ct.map((n) => n.g), toi, 'Chọn người')}</select>`}
     <label>Sản phẩm * <span class="mut">(nem chua, nem vuông, nem nướng nhập theo cái)</span></label><div id="khds">${(x && x.so.length ? x.so : san || [{ sp: macDinh }]).map(dong).join('')}</div>
     <button class="btn nho" type="button" id="khthem">+ Thêm sản phẩm</button> ${giao ? `<button class="btn nho" type="button" id="khc2" ${chuyen2 ? 'hidden' : ''}>+ Lấy thêm chuyến 2</button>` : ''}
-    <label for="khgc">Ghi chú</label><input class="o" id="khgc" maxlength="200" autocomplete="off" value="${x ? esc(x.ghi || '') : ''}">
+    <label for="khgc" id="khgcl">${kieu === 'tang' ? 'Tặng ai, lý do *' : 'Ghi chú'}</label><input class="o" id="khgc" maxlength="200" autocomplete="off" value="${x ? esc(x.ghi || '') : ''}">
     <div class="loi" id="hl" role="alert"></div><div class="hang"><button class="btn" type="button" id="khdong">Đóng</button><button class="btn p" id="hok">Lưu phiếu</button></div>`);
   const h = $('#hop'), ds = $('#khds'), khung = h.querySelector('.k2'), L = (s) => { $('#hl').textContent = s; };
   h.onclick = null; // chạm nhầm ra ngoài không mất phiếu đang nhập
+  const oMan = () => $('#body') === body && !!body.querySelector('#khng'); // mở từ nút nhập nhanh thì đứng nguyên màn đang xem
   const oThay = () => giao ? KH_O.map((o) => o[0]) : ['sl'];
   const doc = () => [...ds.querySelectorAll('.khsp')].map((r) => { const s = { sp: r.querySelector('[data-c=sp]').value }; oThay().forEach((k) => { const v = r.querySelector(`[data-c=${k}]`).value.trim(); s[k] = dlSoN(v); if (v && !/^[\d.\s]*(,\d+)?$/.test(v)) s.sai = 1; }); return s; });
   const tinh = () => [...ds.querySelectorAll('.khsp')].forEach((r) => { const sp = r.querySelector('[data-c=sp]').value; r.querySelectorAll('[data-o]').forEach((l) => { l.querySelector('[data-g]').textContent = khGoi(sp, dlSoN(l.querySelector('input').value)); }); });
@@ -3081,15 +3098,19 @@ async function moKhoHN(body, x, kieu0, san) { // san: số điền sẵn cho phi
   ds.onclick = (e) => { const b = e.target.closest('[data-xoa]'); if (!b) return; if (ds.children.length > 1) { b.closest('.khsp').remove(); doi(); } else bao('Cần ít nhất 1 sản phẩm'); };
   $('#khthem').onclick = () => { ds.insertAdjacentHTML('beforeend', dong({ sp: '' })); tinh(); };
   if ($('#khc2')) $('#khc2').onclick = (e) => { chuyen2 = true; e.target.hidden = true; ds.querySelectorAll('[data-o=di2]').forEach((l) => (l.hidden = false)); };
-  if ($('#khk')) $('#khk').onclick = (e) => { const b = e.target.closest('[data-k]'); if (!b) return; kieu = b.dataset.k; $('#khk').querySelectorAll('button').forEach((n) => { n.classList.toggle('on', n === b); n.setAttribute('aria-pressed', n === b); }); $('#khail').textContent = { nhap: 'Người nhập hàng *', huy: 'Hàng hủy của ai *', tang: 'Ai tặng *' }[kieu]; $('#khai').value = kieu === 'nhap' && ct.some((n) => n.g === toi) ? toi : ''; doi(); };
-  $('#khdong').onclick = () => { if (dangLuu) return bao('Đang ghi vào sổ kho, đợi vài giây.'); dongHop(); if ($('#body') === body) manKhoHN(body); };
+  const datKieu = (b) => { kieu = b.dataset.k; $('#khtd').textContent = { nhap: 'Nhập kho', huy: 'Hủy hàng', tang: 'Hàng tặng' }[kieu]; $('#khgcl').textContent = kieu === 'tang' ? 'Tặng ai, lý do *' : 'Ghi chú'; $('#khk').querySelectorAll('button').forEach((n) => { n.classList.toggle('on', n === b); n.setAttribute('aria-pressed', n === b); }); $('#khail').textContent = { nhap: 'Người nhập hàng *', huy: 'Hàng hủy của ai *', tang: 'Ai tặng *' }[kieu]; $('#khai').value = kieu === 'nhap' && ct.some((n) => n.g === toi) ? toi : ''; doi(); };
+  if ($('#khk')) { $('#khk').onclick = (e) => { const b = e.target.closest('[data-k]'); if (b) datKieu(b); }; datKieu($(`#khk [data-k=${kieu}]`)); }
+  if (giao && !x) $('#khai').onchange = () => { doi(); // người này đã có phiếu trong ngày: mở tiếp phiếu đó thay vì lập phiếu thứ hai
+    const r = KH_S.r, ph = $('#khd').value === r.ngay && r.ds.find((y) => y.kieu === 'giao' && y.one && !y.huy && y.duoc_sua && y.nguoi === $('#khai').value); if (!ph) return;
+    if (doc().some((s) => oThay().some((k) => s[k]))) return L(ph.nguoi + ' đã có phiếu hôm đó. Đóng phiếu này rồi mở phiếu cũ để ghi tiếp.'); moKhoHN(body, ph, 'giao'); bao('Mở phiếu đã có của ' + ph.nguoi); };
+  $('#khdong').onclick = () => { if (dangLuu) return bao('Đang ghi vào sổ kho, đợi vài giây.'); dongHop(); if (oMan()) manKhoHN(body); };
   tinh();
   $('#hok').onclick = async () => {
     if (dangLuu) return; const so = doc();
     if (!x && !$('#khd').value) return L('Chọn ngày.'); if (!x && !$('#khai').value) return L(giao ? 'Chọn người giao.' : 'Chọn người.');
     if (so.some((s) => s.sai)) return L('Có ô số lượng gõ chưa đúng.');
     const co = so.filter((s) => oThay().some((k) => s[k])); if (co.some((s) => !s.sp)) return L('Có dòng chưa chọn sản phẩm.'); if (!co.length) return L('Nhập ít nhất 1 số lượng.');
-    if (new Set(co.map((s) => s.sp)).size < co.length) return L('Một sản phẩm đang có 2 dòng, gộp lại 1 dòng.');
+    if (new Set(co.map((s) => s.sp)).size < co.length) return L('Một sản phẩm đang có 2 dòng, gộp lại 1 dòng.'); if (kieu === 'tang' && !$('#khgc').value.trim()) return L('Ghi tặng ai hoặc lý do tặng.');
     const d = { so: co, ghi_chu: $('#khgc').value }; if (!x) Object.assign(d, { ngay: $('#khd').value, kieu, nguoi: $('#khai').value });
     const o = [...khung.querySelectorAll('input,select,button')].filter((n) => !n.disabled && n.id !== 'khdong'); o.forEach((n) => (n.disabled = true)); dangLuu = true; L('Đang ghi vào sổ kho…');
     const k = await api('kh_ghi', Object.assign({ dong: d }, x ? { ma: x.ma, ky: x.ky } : { ma_su_kien: msk, van_luu: vanLuu })); dangLuu = false;
@@ -3098,7 +3119,7 @@ async function moKhoHN(body, x, kieu0, san) { // san: số điền sẵn cho phi
       if (!k.dang_do && !mang) o.forEach((n) => (n.disabled = false)); if (k.hoi) { vanLuu = true; $('#hok').textContent = 'Vẫn lưu thêm'; }
       return L(mang ? 'Mạng chậm, chưa rõ đã lưu chưa. Bấm Lưu phiếu lại, không bị ghi đôi.' : k.loi);
     }
-    if (khung.isConnected) dongHop(); bao('Đã lưu phiếu vào sổ kho'); if ($('#body') !== body) return; if (!x) KH_S.ngay = d.ngay; manKhoHN(body);
+    if (khung.isConnected) dongHop(); bao('Đã lưu phiếu vào sổ kho'); if (!oMan()) return; if (!x) KH_S.ngay = d.ngay; manKhoHN(body);
   };
 }
 /* ---------- KHO THEO NGÀY (V-261226-20): nhận hàng · kiểm tồn · lệch, nằm trên màn Nhập kho Hà Nội. Máy chủ tính theo cái, màn hình hiện theo gói. ---------- */

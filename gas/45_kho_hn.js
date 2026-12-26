@@ -108,6 +108,8 @@ function khTrung_(K, o, so, vanLuu) {
   } else if (!vanLuu && Object.keys(nhom).some(function (m) { return khKy_(khBang_(khO_(nhom[m]))) === khKy_(so); })) return { ok: false, hoi: true, loi: 'Ngày này đã có một phiếu giống hệt. Lưu thêm thì sổ cộng cả hai phiếu.' };
   return null;
 }
+/** Hàng tặng phải ghi tặng ai / lý do (V-261226-22). */
+function khLyDo_(kieu, gc) { if (kieu === 'tang' && !gc) throw slLoi_('Ghi tặng ai hoặc lý do tặng.'); }
 /** Lưu phiếu mới (p.dong, p.ma_su_kien) hoặc sửa số (p.ma, p.ky = chữ ký số lúc mở phiếu). Bấm lại thì ghi tiếp phần thiếu. */
 function khGhi_(nv, p) {
   var q = khQuyen_(nv); if (q !== 'het' && q !== 'ghi') return { ok: false, loi: 'Không có quyền nhập kho Hà Nội.' };
@@ -120,7 +122,7 @@ function khGhi_(nv, p) {
       var gc = dlChu_(d.ghi_chu, 200); if (r.trang_thai === 'ok' && khKy_(so) === khKy_(cuSo) && gc === r.ghi_chu) return { ok: true, phieu: khGon_(nv, r, dong) };
       if (r.trang_thai === 'ok' && khKy_(cuSo) !== String(p.ky || '')) throw slLoi_('Số trên phiếu vừa có người đổi. Đóng rồi mở lại phiếu để xem số mới.');
       if (!so.length) throw slLoi_('Phiếu không còn số nào. Muốn bỏ phiếu thì bấm Hủy phiếu.');
-      r.ghi_chu = gc; if (r.trang_thai === 'ok') { r.sua_boi = vcTen_(nv); r.sua_luc = bayGio_(); }
+      khLyDo_(r.kieu, gc); r.ghi_chu = gc; if (r.trang_thai === 'ok') { r.sua_boi = vcTen_(nv); r.sua_luc = bayGio_(); }
     } else {
       var msk = String(p.ma_su_kien || '').slice(0, 40); if (msk.length < 6) throw slLoi_('Mở lại phiếu rồi lưu.'); msk = nv.id + '|' + msk;
       t = khTim_(sh, 'msk', msk);
@@ -130,7 +132,7 @@ function khGhi_(nv, p) {
         var o = { ngay: String(d.ngay || ''), kieu: String(d.kieu || '') };
         if (!/^\d{4}-\d{2}-\d{2}$/.test(o.ngay) || isNaN(new Date(o.ngay + 'T00:00:00Z'))) throw slLoi_('Chọn ngày.'); if (o.ngay > homNay_()) throw slLoi_('Ngày chưa tới.'); if (o.ngay < ngayLui_(KH.LUI)) throw slLoi_('Chỉ nhập được trong ' + KH.LUI + ' ngày gần đây.');
         if (o.kieu !== 'giao' && !KH.NX[o.kieu]) throw slLoi_('Chọn loại phiếu.');
-        o.nguoi = dlNguoi_(d.nguoi, o.kieu === 'giao' ? 'Chọn người giao.' : 'Chọn người.'); so = khKiem_(o.kieu, d.so); if (!so.length) throw slLoi_('Nhập ít nhất 1 số lượng.');
+        o.nguoi = dlNguoi_(d.nguoi, o.kieu === 'giao' ? 'Chọn người giao.' : 'Chọn người.'); so = khKiem_(o.kieu, d.so); if (!so.length) throw slLoi_('Nhập ít nhất 1 số lượng.'); khLyDo_(o.kieu, dlChu_(d.ghi_chu, 200));
         var tr = khTrung_(K, o, so, p.van_luu); if (tr) return tr;
         r = Object.assign(o, { ma: 'ONEK-' + Date.now() + '-' + Utilities.getUuid().slice(0, 4), msk: msk, tao_luc: bayGio_(), nv_id: nv.id, nguoi_tao: vcTen_(nv), ghi_chu: dlChu_(d.ghi_chu, 200) }); h = sh.getLastRow() + 1;
       }
