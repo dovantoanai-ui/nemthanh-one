@@ -1,5 +1,5 @@
 /**
- * QUỸ TIỀN MẶT HÀ NỘI (V-261223-21, anh OK code 23/12/2026). Chỉ Giám đốc thấy và ghi.
+ * QUỸ TIỀN MẶT HÀ NỘI (V-261223-21, anh OK code 23/12/2026). Giám đốc, và kế toán khi Giám đốc mở (ntMo_).
  * Tiền phải có = số đếm gần nhất + thu − chi sau lần đếm đó.
  *  - Thu tự vào khi bấm Nhận ở Nộp tiền (chỉ phần tiền mặt, tính theo giờ nhận đầu tiên): KHÔNG chép dòng, đọc thẳng NT5.nop_tien_one nên sửa / hủy lượt nhận là sổ đổi theo.
  *  - Phiếu ghi bù cho ngày cũ xếp TRƯỚC lần kiểm quỹ của ngày đó: lần đếm đã gồm khoản ấy, tiền đang có không đổi.
@@ -12,7 +12,7 @@ var QTM = { TAB: 'quy_tm_one', ANH: 'quy_tm_anh_one',
   CAN_NV: ['Ứng lương', 'Thưởng', 'Nhân viên hoàn ứng'], CHUYEN: ['Nộp vào ngân hàng', 'Chuyển quỹ Thanh Hóa', 'Rút từ ngân hàng', 'Nhận từ quỹ Thanh Hóa'],
   COT: ['ma', 'ngay', 'loai', 'muc', 'so_tien', 'nv_id', 'nguoi', 'noi_dung', 'so_anh', 'so_theo_so', 'nguoi_ghi', 'luc', 'trang_thai', 'ma_su_kien', 'nhat_ky'] };
 
-function qtDuoc_(nv) { return nv.vai === 'chu'; }
+function qtDuoc_(nv) { return nv.vai === 'chu' || (!!ntMo_() && coQuyenPB_(nv, 'ke-toan')); }
 function qtNV_() { return docBang_('NT1', 'nhan_vien').filter(function (n) { return n.trang_thai !== 'nghi' && n.chuc_vu !== 'Nghỉ việc'; }); }
 function qtJ_(s) { try { return JSON.parse(s || '[]'); } catch (e) { return []; } }
 /** Giờ xếp trong sổ. Ghi bù cho ngày cũ: ngay trước lần kiểm quỹ cuối của ngày đó; ngày không kiểm (hoặc chỉ có số đầu kỳ) thì cuối ngày. dem: các lần đếm còn hiệu lực, cũ → mới */

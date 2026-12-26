@@ -21,7 +21,7 @@ function xuLy_(p) {
   var nv = kiemToken_(p.token);
   if (!nv) return { ok: false, can_dang_nhap: true, loi: 'Phiên hết hạn, đăng nhập lại.' };
   // Chủ xem thay nhân viên (anh giao 15/12): chỉ XEM — chặn mọi thao tác ghi để không ghi nhầm dưới tên người khác
-  var laGhi = nv._xem_thay && /^(qt_ghi|qt_dem|qt_huy|nt_nop|nt_nhan|nt_huy|sq_gui|sq_bo|tt_xl|tt_ph|tt_them|sll_bao|sll_xl|doi_pin|cc_cham|cc_ly_do|cc_duyet|tb_gui|tb_doc|tb_xn|bc_gui|bc_ky_gui|bc_gap|ghim_toa_do|ghim_sai|ghim_sai_duyet|vd_trang_thai|vd_hoan|vd_hoan_xong|cc_gui_cu|nv_cu_bam|don_gui|don_len|gt_gui|ch_moi_gui|ch_note_ghi|hd_anh|ghi|sua|xem_thay|dong_bo_ngay|menu_luu|viec_cu_sua|td_gui|viec_sua_nhieu|gtr_ghi|sl_sua|dl_ghi|dl_sua|kh_ghi|kh_huy|kng_kiem|hd_gui)$|^dm_|^chdm_(?!xem$)|^sg_(?!xem$|tep$)/.test(p.loai);
+  var laGhi = nv._xem_thay && /^(qt_ghi|qt_dem|qt_huy|nt_nop|nt_nhan|nt_huy|sq_gui|sq_bo|tt_xl|tt_ph|tt_them|sll_bao|sll_xl|doi_pin|cc_cham|cc_ly_do|cc_duyet|tb_gui|tb_doc|tb_xn|bc_gui|bc_ky_gui|bc_gap|ghim_toa_do|ghim_sai|ghim_sai_duyet|vd_trang_thai|vd_hoan|vd_hoan_xong|cc_gui_cu|nv_cu_bam|don_gui|don_len|gt_gui|ch_moi_gui|ch_note_ghi|hd_anh|ghi|sua|xem_thay|dong_bo_ngay|menu_luu|viec_cu_sua|td_gui|viec_sua_nhieu|gtr_ghi|sl_sua|dl_ghi|dl_sua|kh_ghi|kh_huy|kng_kiem|hd_gui)$|^dm_|^kt_(?!nay$|hd_xem$|soat$|cn$)|^chdm_(?!xem$)|^sg_(?!xem$|tep$)/.test(p.loai);
   if (laGhi) return thayGhi_(nv, p); // 47_thao_tac_thay.js: chỉ mở khi Chủ đã bấm "Cho thao tác"
   if (p.loai === 'xt_ds') return thayDs_(nv);
   return chayLenh_(nv, p);
@@ -32,6 +32,7 @@ function chayLenh_(nv, p) {
   // Chi nhánh Sài Gòn (V-261223-27): người chỉ thuộc Sài Gòn không gọi được lệnh nào khác
   if (sgRieng_(nv) && SG.RIENG.indexOf(p.loai) < 0 && !/^sg_/.test(p.loai)) return { ok: false, loi: 'Tài khoản Sài Gòn chỉ dùng phần Sài Gòn.' };
   if (/^sg_/.test(p.loai)) return sgDinhTuyen_(nv, p);
+  if (/^kt_/.test(p.loai)) return ktDinhTuyen_(nv, p); // 48_ke_toan.js
   if (p.loai === 'xem_thay') {
     if (nv.vai !== 'chu') return { ok: false, loi: 'Chỉ Chủ được xem thay nhân viên.' };
     var ng = timNV_(p.nv_id); if (!ng || ng.trang_thai === 'nghi') return { ok: false, loi: 'Không thấy nhân viên.' };

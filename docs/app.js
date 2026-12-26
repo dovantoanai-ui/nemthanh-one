@@ -29,8 +29,7 @@ const MENU = {
     ['Đơn phát sinh', 'bang', 'don_phat_sinh']],
   'kho': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Phiếu kho (nhập mới)', 'nhap', 'phieu_kho_one', 'phieu_kho_one'], ['Kho Hà Nội', 'bang', 'kho_ha_noi'], ['Kho Thanh Hóa', 'bang', 'kho_thanh_hoa'], ['Sản lượng', 'bang', 'san_luong'],
     ['Gửi Hà Nội', 'bang', 'gui_ha_noi'], ['Bán lẻ Thanh Hóa', 'bang', 'ban_le_th']],
-  'ke-toan': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Thu tiền CH (xác nhận)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đề xuất chi (duyệt)', 'nhap', 'de_xuat_chi_one', 'de_xuat_chi_one'], ['Hóa đơn giao trên One', 'nhap', 'hoa_don_one', 'hoa_don_one'], ['Công nợ – giao dịch', 'bang', 'cong_no_giao_dich'], ['Sổ quỹ HN', 'bang', 'so_quy_hn'], ['Quỹ tiền mặt', 'bang', 'quy_tien_mat'],
-    ['Đề xuất chi', 'bang', 'de_xuat_chi'], ['Hóa đơn', 'bang', 'hoa_don']],
+  'ke-toan': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Thu tiền CH (xác nhận)', 'nhap', 'thu_tien_ch_one', 'thu_tien_ch_one'], ['Đề xuất chi (duyệt)', 'nhap', 'de_xuat_chi_one', 'de_xuat_chi_one'], ['Xuất HĐ', 'kt_hd'], ['Sang MISA', 'kt_misa'], ['Công nợ', 'kt_cn'], ['Hóa đơn giao trên One', 'nhap', 'hoa_don_one', 'hoa_don_one'], ['Hóa đơn', 'bang', 'hoa_don']],
   'cskh': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Phản hồi khách (nhập mới)', 'nhap', 'phan_hoi_one', 'phan_hoi_one'], ['Nhật ký cửa hàng', 'bang', 'ch_nhat_ky'], ['Cửa hàng', 'bang', 'cua_hang']],
   'crm': [['Tổng quan', 'tong_quan'], ['Chấm công & bảng công', 'cham_cong'], ['Khách hàng', 'crm'], ['Việc chăm sóc', 'crm_viec'], ['Ghi chăm sóc (nhập mới)', 'nhap', 'cham_soc_one', 'cham_soc_one'], ['Đơn khách lẻ (nhập mới)', 'nhap', 'don_le_one', 'don_le_one'],
     ['Khách mới (nhập mới)', 'nhap', 'khach_one', 'khach_one'], ['Đơn khách lẻ (CRM)', 'bang', 'crm_don'], ['Lịch sử chăm sóc (CRM)', 'bang', 'crm_cham_soc'], ['Hàng chờ Messenger', 'bang', 'crm_hang_cho_mess']]
@@ -61,13 +60,13 @@ const S = { tok: localStorage.getItem(K.tok) || '', toi: JSON.parse(localStorage
 
 /* Apps Script MỚI "NemThanh-One-API" (URL công khai; quyền kiểm bằng phiên PIN). text/plain để trình duyệt không chặn CORS. */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzFxzRhl-Iw9CXEjLWrj80L5tDj1VVOfVZjJb11BA-E39fwcrph4JVk_SWYmuJuAhBabQ/exec';
-const DOC_LAI_DUOC = new Set(['ping', 'gtr_ds', 'sg_xem', 'sg_tep', 'dl_ds', 'kh_ds', 'kng_xem', 'kng_lech', 'nt_xem', 'nt_anh', 'sq_anh', 'qt_xem', 'qt_anh', 'tt_xem', 'sll_thang', 'sll_ngay', 'ds_dang_nhap', 'toi', 'bang', 'hom_nay', 'chot_ngay', 'chot_thang', 'dm_doc', 'luong_cua_toi', 'vd_hom_nay', 'nv_cu', 'ch_note_doc', 'ho_so_cu', 'chdm_xem']);
+const DOC_LAI_DUOC = new Set(['ping', 'gtr_ds', 'sg_xem', 'sg_tep', 'dl_ds', 'kh_ds', 'kng_xem', 'kng_lech', 'nt_xem', 'nt_anh', 'sq_anh', 'qt_xem', 'qt_anh', 'tt_xem', 'sll_thang', 'sll_ngay', 'ds_dang_nhap', 'toi', 'bang', 'hom_nay', 'chot_ngay', 'chot_thang', 'dm_doc', 'luong_cua_toi', 'vd_hom_nay', 'nv_cu', 'ch_note_doc', 'ho_so_cu', 'chdm_xem', 'kt_nay', 'kt_hd_xem', 'kt_soat', 'kt_cn']);
 async function api(loai, d = {}) {
   let r = null;
   const lanToiDa = DOC_LAI_DUOC.has(loai) ? 3 : 1;
   for (let lan = 1; lan <= lanToiDa && !r; lan++) {
     try {
-      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), ['ghi', 'kh_ghi', 'kh_huy', 'kng_kiem', 'kng_lech', 'gtr_ghi', 'sq_gui', 'hd_anh', 'gt_gui', 'ch_moi_gui', 'don_gui', 'td_gui', 'vd_hoan', 'ghim_toa_do', 'ghim_sai', 'ghim_sai_duyet', 'sl_sua', 'dl_ghi', 'dl_sua', 'sll_bao', 'sll_xl', 'tt_xl', 'tt_ph', 'tt_them', 'nt_nop', 'nt_nhan', 'nt_huy', 'qt_ghi', 'qt_dem', 'qt_huy'].includes(loai) || /^(sg_(?!xem)|chdm_)/.test(loai) ? 90000 : 30000); // không chờ mãi khi mạng / máy chủ treo
+      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), ['ghi', 'kh_ghi', 'kh_huy', 'kng_kiem', 'kng_lech', 'gtr_ghi', 'sq_gui', 'hd_anh', 'gt_gui', 'ch_moi_gui', 'don_gui', 'td_gui', 'vd_hoan', 'ghim_toa_do', 'ghim_sai', 'ghim_sai_duyet', 'sl_sua', 'dl_ghi', 'dl_sua', 'sll_bao', 'sll_xl', 'tt_xl', 'tt_ph', 'tt_them', 'nt_nop', 'nt_nhan', 'nt_huy', 'qt_ghi', 'qt_dem', 'qt_huy'].includes(loai) || /^(sg_(?!xem)|chdm_|kt_)/.test(loai) ? 90000 : 30000); // không chờ mãi khi mạng / máy chủ treo
       try { const res = await fetch(API_URL, { method: 'POST', redirect: 'follow', signal: ac.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ loai, token: S.tok, ...d }) });
         r = await res.json(); } finally { clearTimeout(hen); }
     } catch (e) { if (lan < lanToiDa) await new Promise((ok) => setTimeout(ok, 500 * lan)); }
@@ -345,7 +344,7 @@ function veKS(el, r, cu) {
 let _taiNgamLuc = 0;
 function taiNgam(cua) {
   if (Date.now() - _taiNgamLuc < 300000) return; _taiNgamLuc = Date.now();
-  cua.forEach((p) => { if (p.id === 'dieu-hanh') apiDem('hom_nay', {}, () => {}); else if ((MENU[p.id] || []).some((m) => m[1] === 'tong_quan')) apiDem('tong_quan', p.id === 'kho' ? { pb: 'kho', kho: S.toi.kho || KHO_XEM } : { pb: p.id }, () => {}); });
+  cua.forEach((p) => { if (p.id === 'dieu-hanh') apiDem('hom_nay', {}, () => {}); else if (p.id === 'ke-toan') apiDem('kt_nay', {}, () => {}); else if ((MENU[p.id] || []).some((m) => m[1] === 'tong_quan')) apiDem('tong_quan', p.id === 'kho' ? { pb: 'kho', kho: S.toi.kho || KHO_XEM } : { pb: p.id }, () => {}); });
 }
 const vaiTen = (v) => ({ chu: 'Chủ', ql: 'Quản lý', nv: 'Nhân viên' }[v] || 'Nhân viên');
 
@@ -361,7 +360,7 @@ function moPB(id, nhan) {
     const theo = []; xep.o.forEach((t) => { const m = goc.find((x) => x[0] === t && !theo.includes(x)); if (m) theo.push(m); });
     menu = theo.concat(goc.filter((m) => !theo.includes(m))); chinh = menu.slice(0, Math.min(xep.n || 5, theo.length) || 1);
   } else {
-    if (id === 'sai-gon') chinh = goc.slice(0, 6); else ['tong_quan', 'hom_nay', 'sg_nhap', 'bc', 'cham_cong', 'kpi', 'luong'].forEach((k) => { const m = goc.find((x) => x[1] === k && !chinh.includes(x)); if (m) chinh.push(m); });
+    if (id === 'sai-gon') chinh = goc.slice(0, 6); else if (id === 'ke-toan') ['tong_quan', 'kt_hd', 'kt_misa', 'kt_cn'].forEach((k) => { const m = goc.find((x) => x[1] === k); if (m) chinh.push(m); }); else ['tong_quan', 'hom_nay', 'sg_nhap', 'bc', 'cham_cong', 'kpi', 'luong'].forEach((k) => { const m = goc.find((x) => x[1] === k && !chinh.includes(x)); if (m) chinh.push(m); });
     menu = chinh.concat(goc.filter((m) => !chinh.includes(m)));
   }
   S.nChinh = chinh.length; S.menuDang = { id, ten: p.ten, menu, n: chinh.length };
@@ -450,6 +449,8 @@ function chonMan(menu, i) {
   if (SG_MUC[m[1]]) return manSaiGon(body, m[1]);
   if (m[1] === 'hom_nay') return manHomNay(body);
   if (m[1] === 'danh_muc') return manDanhMuc(body);
+  if (KT_MAN[m[1]]) return KT_MAN[m[1]](body);
+  if (m[1] === 'tong_quan' && S.dang === 'ke-toan') return manKtNay(body);
   if (m[1] === 'tong_quan') return S.dang === 'kho' ? manTQKho(body) : manTongQuan(body, S.dang);
   if (m[1] === 'tong_quan_kho') return manTQKho(body);
   if (m[1] === 'nhap') return manNhap(body, m[0], m[2], m[3]);
@@ -2607,7 +2608,7 @@ async function manNopTien(body, giu) {
   if (!r.ok) { body.innerHTML = `${qtDau()}<div class="panel"><p class="bad">${esc(r.loi)}</p><button class="btn" id="ntlai">Thử lại</button></div>`; qtNoi(body); $('#ntlai').onclick = () => manNopTien(body); return; }
   NT_S.r = r; NT_S.f = null; if (!r.het) NT_S.nv = r.ds[0].id; veNopTien(body);
 }
-function ntDau(r) { return `${qtDau()}${r.mo ? '' : '<div class="panel ntthu">Đang chạy thử, chỉ tài khoản của anh thấy mục này. Nhân viên chưa thấy.</div>'}<div class="klloc"><input class="o" type="date" id="ntd" aria-label="Ngày giao" value="${r.ngay}" min="${r.dau}" max="${r.nay}">`; }
+function ntDau(r) { return `${qtDau()}${ktMoQuyO(r.mo)}<div class="klloc"><input class="o" type="date" id="ntd" aria-label="Ngày giao" value="${r.ngay}" min="${r.dau}" max="${r.nay}">`; }
 function veNopTien(body) {
   const r = NT_S.r, k = NT_S.nv ? r.ds.find((x) => x.id === NT_S.nv) : null; if (NT_S.nv && !k) NT_S.nv = '';
   if (k) return veNopMot(body, k);

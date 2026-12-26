@@ -325,5 +325,14 @@ button.ctd{cursor:pointer}button.ctd:hover{background:var(--o1)}.ctd .so{text-al
 .gtnhac span{flex:1;min-width:0}.gtnhac small{display:block;font-size:13px}.gtnhac em{font-style:normal;font-weight:600;white-space:nowrap}.gtnhac .tre{color:#8f1d1d;background:#fdeaea;border-color:#d64545}
 /* Cửa hàng mới (V-261225-29) */
 .cmd>div{margin:4px 0}.cmh{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.cmt{white-space:nowrap;font-size:12px;font-weight:600;border-radius:99px;padding:3px 9px;background:var(--bg);color:var(--mute)}.cmt.y{background:#fff0dc;color:#9a5a00}.cmt.g{background:#e3f5ea;color:#12703d}.cmt.r{background:#fde8e6;color:#b3261e}.cmg{display:grid;grid-template-columns:1fr 150px;gap:10px;align-items:center;margin:5px 0}.cmg label{margin:0;overflow-wrap:anywhere}.cmg input{margin:0;text-align:right}
+/* Phòng kế toán (V-261226-24) */
+.ktn{display:block;font-size:13px;line-height:1.45}.ktx{opacity:.75}.ktkhac{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.ktkhac[hidden]{display:none}.ktkhac label{display:flex;align-items:center;gap:8px}.ktkhac .o{width:auto;margin:0}
+.ktdau{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.ktdau h3{overflow-wrap:anywhere}.ktdau .btn{min-width:40px}.ktck{display:flex;align-items:center;gap:8px;min-height:40px;cursor:pointer}.ktck input,.ktp>input{width:20px;height:20px;flex:none;accent-color:var(--g6)}.ktbo{color:var(--bad)}
+.ktl{margin:6px 0}.ktd{display:grid;grid-template-columns:minmax(0,1fr) 64px 96px 84px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #efece6}.ktd .o{margin:0;padding:8px}.ktd .o[inputmode]{text-align:right}.ktd b{text-align:right;white-space:nowrap}.ktd .mut{display:block;font-size:12px}
+.ktloc{display:flex;gap:8px;align-items:center;margin:0 0 8px}.ktloc .o{margin:0;flex:1}.ktloc .btn{min-height:44px;white-space:nowrap}.ktp{display:flex;align-items:center;gap:10px}.ktp .ntn{flex:1;min-width:0}.ktso{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}.ktso label{flex-basis:100%}.ktso .o{width:80px;margin:0}
+.ktk2{grid-template-columns:1fr 1fr}.ktk2 .k{font:inherit;text-align:left;cursor:pointer;color:inherit}.ktcong{border:0}.ktmo{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ktmo .o{width:auto;margin:0}#body details.panel>summary{cursor:pointer;min-height:28px}
+@media(max-width:560px){.ktd{grid-template-columns:1fr 1fr 1fr}.ktd>:first-child{grid-column:1/-1}}
 /* Cửa hàng mới: ghim điểm, mã MISA (V-261226-25) */
 .cmgh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.cmly{display:block}.cmms{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px!important}.cmms .o{margin:0}.cmxs{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.ktdh{color:var(--mute);font-size:12px;font-weight:600}.ktdh span+span{text-align:right}
+#app:has(.ktm) .fab{display:none}

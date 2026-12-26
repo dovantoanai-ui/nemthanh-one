@@ -3,18 +3,21 @@
  * Người giao khai tiền của NGÀY GIAO → thủ quỹ đếm, bấm nhận → ô Tiền trong Chốt ngày: chưa nộp / chờ nhận / khớp / lệch.
  *  - Phải nộp = đơn trả ngay (tổng cả phiếu sau chiết khấu, VAT) + đơn lẻ mình thu trong ngày + nợ cũ mình khai thu. LUÔN tính lại từ vận đơn: đơn sửa sau khi nộp thì hiện phần chênh.
  *  - Chuyển khoản chỉ là "đã khai" (cột ck_tt), chưa khớp sao kê. Không ghi MISA, không ghi sổ quỹ, không đổi kiểu thu trên vận đơn, không trừ lương.
- *  - NOP.MO = false: chỉ Giám đốc thấy và thử (nộp thay, nhận). Mở cho nhân viên: đổi true.
+ *  - Ai dùng được: Giám đốc chọn ngay trên màn (kt_mo_quy, V-261226-24), lưu ở ONE_NOP_MO: '' chỉ Giám đốc (mặc định) | 'kt' thêm kế toán | 'het' thêm người giao, sale, kho tự khai.
  * Bảng NT5.nop_tien_one: mỗi người mỗi ngày giao 1 dòng; số cũ → mới giữ ở nhat_ky. Ảnh ở NT5.nop_tien_anh_one.
  */
-var NOP = { MO: false, TAB: 'nop_tien_one', ANH: 'nop_tien_anh_one', HAN: '10:00',
+var NOP = { TAB: 'nop_tien_one', ANH: 'nop_tien_anh_one', HAN: '10:00',
   COT: ['khoa', 'ngay', 'nv_id', 'ten', 'trang_thai', 'phai_nop', 'don_tra_ngay', 'don_le', 'no_cu', 'chi_tiet', 'nop_tien_mat', 'nop_chuyen_khoan', 'khach_chuyen_khoan', 'chua_thu', 'chenh_khai', 'ly_do', 'so_anh', 'nop_boi', 'nop_luc', 'nhan_tien_mat', 'nhan_chuyen_khoan', 'ly_do_nhan', 'nhan_boi', 'nhan_luc', 'ck_tt', 'ma_su_kien', 'nhat_ky'] };
 
+var _ntMo = null;
+function ntMo_() { if (_ntMo === null) _ntMo = PropertiesService.getScriptProperties().getProperty('ONE_NOP_MO') || ''; return _ntMo; }
 function ntQuyen_(nv) {
-  if (nv.vai === 'chu') return 'het'; if (!NOP.MO) return '';
-  if (coQuyenPB_(nv, 'ke-toan') || (nv.vai === 'ql' && klVanHanh_(nv))) return 'het';
+  if (nv.vai === 'chu') return 'het'; if (!ntMo_()) return '';
+  if (coQuyenPB_(nv, 'ke-toan') || (ntMo_() === 'het' && nv.vai === 'ql' && klVanHanh_(nv))) return 'het';
+  if (ntMo_() !== 'het') return '';
   return ['giao-van', 'kinh-doanh', 'kho'].some(function (b) { return coQuyenPB_(nv, b); }) ? 'minh' : '';
 }
-function ntNhanDuoc_(nv, id) { return nv.vai === 'chu' || (NOP.MO && coQuyenPB_(nv, 'ke-toan') && nv.id !== id); }
+function ntNhanDuoc_(nv, id) { return nv.vai === 'chu' || (ntMo_() && coQuyenPB_(nv, 'ke-toan') && nv.id !== id); }
 function ntNV_() { return docBang_('NT1', 'nhan_vien').filter(function (n) { return n.vai !== 'chu' && n.trang_thai !== 'nghi' && n.chuc_vu !== 'Nghỉ việc' && !sgRieng_(n); }); }
 function ntKhoa_(ngay, id) { return ngay + '|' + id; }
 
@@ -69,9 +72,9 @@ function ntXem_(nv, p) {
   Object.keys(B).forEach(function (id) { if (!D[id] && B[id].trang_thai !== 'huy') D[id] = { id: id, ten: B[id].ten, hd: [], dl: [], phan: [] }; }); // đơn đã đổi hết nhưng đã nộp tiền
   var sq = nv.vai === 'chu' ? sqNgay_(ngay) : null; if (sq) Object.keys(sq.nguoi).forEach(function (id) { if (!D[id]) D[id] = { id: id, ten: sq.nguoi[id].ten, hd: [], dl: [], phan: [] }; }); // có trong sổ quỹ mà không có đơn trả ngay
   if (q === 'minh') { var t = D[nv.id]; D = {}; D[nv.id] = t || { id: nv.id, ten: vcTen_(nv), hd: [], dl: [], phan: [] }; }
-  Object.keys(D).forEach(function (id) { var k = ntTinh_(D[id], B[id], ngay); k.nhan = !!k.ban && ntNhanDuoc_(nv, id); k.nop = id.indexOf('ten:') !== 0 && (id === nv.id || nv.vai === 'chu'); if (sq) k.sq = sqSo_(k, sq); ds.push(k); });
+  Object.keys(D).forEach(function (id) { var k = ntTinh_(D[id], B[id], ngay); k.nhan = !!k.ban && ntNhanDuoc_(nv, id); k.nop = id.indexOf('ten:') !== 0 && (id === nv.id || ntNhanDuoc_(nv, id)); if (sq) k.sq = sqSo_(k, sq); ds.push(k); });
   ds.sort(function (a, b) { return a.ten < b.ten ? -1 : 1; });
-  return { ok: true, ngay: ngay, nay: homNay_(), dau: cnDau_(), het: q === 'het', mo: NOP.MO, han: NOP.HAN, ds: ds, sq: sq ? { anh: sq.anh, co: sq.co } : null, nguoi: nv.vai === 'chu' ? ntNV_().map(function (n) { return { id: n.id, ten: vcTen_(n) }; }).sort(function (a, b) { return a.ten < b.ten ? -1 : 1; }) : [] };
+  return { ok: true, ngay: ngay, nay: homNay_(), dau: cnDau_(), het: q === 'het', mo: ntMo_(), han: NOP.HAN, ds: ds, sq: sq ? { anh: sq.anh, co: sq.co } : null, nguoi: nv.vai === 'chu' ? ntNV_().map(function (n) { return { id: n.id, ten: vcTen_(n) }; }).sort(function (a, b) { return a.ten < b.ten ? -1 : 1; }) : [] };
 }
 
 /* ---------- GHI ---------- */
@@ -84,12 +87,12 @@ function ntLuu_(t, r, nk) {
   if (t.h > t.sh.getMaxRows()) t.sh.insertRowsAfter(t.sh.getMaxRows(), 200);
   t.sh.getRange(t.h, 1, 1, NOP.COT.length).setNumberFormat('@').setValues([NOP.COT.map(function (c) { return r[c] == null ? '' : String(r[c]); })]); SpreadsheetApp.flush(); demMoi_('NT5.' + NOP.TAB);
 }
-/** Người giao nộp (Giám đốc nộp thay được). p: ngay, nv_id, ma_su_kien, phai_don (tổng đơn app đang hiện), kieu {id: tm|ck|chua}, no [{ch,tien,kieu}], tm, ck, ly_do, anh [..] */
+/** Người giao nộp (Giám đốc, kế toán khai thay được). p: ngay, nv_id, ma_su_kien, phai_don (tổng đơn app đang hiện), kieu {id: tm|ck|chua}, no [{ch,tien,kieu}], tm, ck, ly_do, anh [..] */
 function ntNop_(nv, p) {
   if (!ntQuyen_(nv)) return { ok: false, loi: 'Không có quyền.' };
   return dlKhoa_(function () {
     var ngay = ntNgay_(p.ngay), id = String(p.nv_id || nv.id), msk = String(p.ma_su_kien || '').slice(0, 40), ng = ntNV_().filter(function (n) { return n.id === id; })[0];
-    if (!ng || (id !== nv.id && nv.vai !== 'chu')) throw slLoi_('Chỉ nộp được tiền của mình.'); if (msk.length < 6) throw slLoi_('Mở lại màn rồi nộp.');
+    if (!ng || (id !== nv.id && !ntNhanDuoc_(nv, id))) throw slLoi_('Chỉ nộp được tiền của mình.'); if (msk.length < 6) throw slLoi_('Mở lại màn rồi nộp.');
     var t = ntTim_(ntKhoa_(ngay, id)), cu = t.r; if (cu && cu.ma_su_kien === msk) return { ok: true, lap_lai: true }; if (cu && cu.trang_thai === 'da_nhan') throw slLoi_('Đã nhận tiền ngày này rồi. Cần sửa thì nhờ người nhận tiền.');
     var o = ntDon_(ngay)[id] || { hd: [], dl: [] }, hd = ntTong_(o.hd), dl = ntTong_(o.dl); if (Number(p.phai_don) !== hd + dl) throw slLoi_('Đơn vừa đổi số. Tải lại màn rồi nộp.');
     var K = p.kieu || {}, tong = { tm: 0, ck: 0, chua: 0 }, ct = o.hd.map(function (x) { var k = K[x.id] || 'tm'; if (!(k in tong)) throw slLoi_('Chọn cách thu của ' + x.ch + '.'); tong[k] += x.tien; return { l: 'hd', id: x.id, ch: x.ch, tien: x.tien, kieu: k }; });
@@ -105,7 +108,7 @@ function ntNop_(nv, p) {
     var luc = bayGio_(), r = { khoa: ntKhoa_(ngay, id), ngay: ngay, nv_id: id, ten: vcTen_(ng), trang_thai: 'cho_nhan', phai_nop: phai, don_tra_ngay: hd, don_le: dl, no_cu: tNo, chi_tiet: s, nop_tien_mat: tm, nop_chuyen_khoan: ck, khach_chuyen_khoan: tong.ck, chua_thu: tong.chua, chenh_khai: chenh, ly_do: ly, so_anh: anh.length || giu, nop_boi: vcTen_(nv), nop_luc: luc, ck_tt: ck + tong.ck ? 'đã khai' : '', ma_su_kien: msk, nhat_ky: cu ? cu.nhat_ky : '' };
     ntLuu_(t, r, { luc: luc, ai: vcTen_(nv), viec: cu && cu.trang_thai !== 'huy' ? 'nộp lại' : 'nộp', tm: tm, ck: ck + tong.ck, ly: ly });
     nhatKy_(nv.id, 'nop_tien', 'NT5.' + NOP.TAB, r.khoa, null, { tm: tm, ck: ck, khach_ck: tong.ck });
-    if (NOP.MO) try { var kt = docBang_('NT1', 'nhan_vien').filter(function (n) { return n.trang_thai !== 'nghi' && n.vai !== 'chu' && ntNhanDuoc_(n, id); }); if (kt.length) tbThem_(vcTen_(nv), '💵 ' + r.ten + ' đã nộp tiền ngày ' + nhanNgay_(ngay), 'Mở mục Nộp tiền để đếm và nhận.', 'nv', kt.map(function (n) { return n.id; }), kt.map(vcTen_).join(', '), 'nop_tien'); } catch (e) {}
+    if (ntMo_()) try { var kt = docBang_('NT1', 'nhan_vien').filter(function (n) { return n.trang_thai !== 'nghi' && n.vai !== 'chu' && ntNhanDuoc_(n, id); }); if (kt.length) tbThem_(vcTen_(nv), '💵 ' + r.ten + ' đã nộp tiền ngày ' + nhanNgay_(ngay), 'Mở mục Nộp tiền để đếm và nhận.', 'nv', kt.map(function (n) { return n.id; }), kt.map(vcTen_).join(', '), 'nop_tien'); } catch (e) {}
     return { ok: true };
   });
 }
@@ -119,7 +122,7 @@ function ntNhan_(nv, p) {
     var luc = bayGio_(), nk = { luc: luc, ai: vcTen_(nv), viec: sua ? 'sửa số nhận' : 'nhận', tm: tm, ck: ck, ly: ly }; if (sua) nk.cu = [soTien_(r.nhan_tien_mat), soTien_(r.nhan_chuyen_khoan)];
     r.trang_thai = 'da_nhan'; r.nhan_tien_mat = tm; r.nhan_chuyen_khoan = ck; r.ly_do_nhan = ly; r.nhan_boi = vcTen_(nv); r.nhan_luc = luc; ntLuu_(t, r, nk);
     nhatKy_(nv.id, 'nhan_tien', 'NT5.' + NOP.TAB, r.khoa, nk.cu || null, { tm: tm, ck: ck });
-    if (NOP.MO && id !== nv.id) try { tbThem_(vcTen_(nv), '💵 Đã nhận tiền ngày ' + nhanNgay_(ngay) + (tm !== khai.tm || ck !== khai.ck ? ', khác số bạn khai' : ''), 'Mở mục Nộp tiền để xem.', 'nv', [id], r.ten, 'nop_tien'); } catch (e) {}
+    if (ntMo_() === 'het' && id !== nv.id) try { tbThem_(vcTen_(nv), '💵 Đã nhận tiền ngày ' + nhanNgay_(ngay) + (tm !== khai.tm || ck !== khai.ck ? ', khác số bạn khai' : ''), 'Mở mục Nộp tiền để xem.', 'nv', [id], r.ten, 'nop_tien'); } catch (e) {}
     return { ok: true };
   });
 }
