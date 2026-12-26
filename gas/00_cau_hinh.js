@@ -3,7 +3,7 @@
  * NGUYÊN TẮC: Sheet CŨ chỉ ĐỌC (openById + getValues). Mọi ghi chỉ vào 8 sổ NT mới.
  */
 var ONE = {
-  PHIEN_BAN: '0.73.0',
+  PHIEN_BAN: '0.74.0',
   SO: {            // 9 sổ mới (Drive "NemThanh One — Dữ liệu")
     NT1: '1zBmuqX3sWTAXopc05IHxMz05I9FfrqkA4jz56U7ptWU', // danh mục
     NT2: '1x3_FNwkOJ27bvIqPsbesrHYrug1sS-SeJpupPySkWSQ', // bán hàng
@@ -42,6 +42,7 @@ var ONE = {
   // NGOẠI LỆ 6 (anh OK code 26/12/2026, V-261226-19): Nhập kho Hà Nội THÊM dòng HangGiao, NhapXuat vào KhoHaNoi; sửa / hủy chỉ sửa số trên dòng One đã thêm (45_kho_hn.js).
   // Địa chỉ web app van-don-sale KHÔNG để trong git (repo công khai): ONE.VDS_WEB gán ở gas/zz_rieng.js (đã .gitignore, clasp vẫn đẩy lên).
   PHIEN_GIO: 720,       // phiên đăng nhập 30 ngày (anh chốt 15/12); đổi PIN là phiên cũ mất hiệu lực
+  THAO_TAC_PHUT: 60,    // Chủ bấm "Cho thao tác" khi xem thay: tự khóa lại sau ngần này phút (V-261226-21)
   XEM_THAY_GIO: 12,     // phiên Chủ xem thay NV
   SAI_TOI_DA: 8,        // sai PIN 8 lần → khóa 10 phút
   KHOA_PHUT: 10,

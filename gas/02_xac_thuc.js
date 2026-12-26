@@ -17,10 +17,10 @@ function bamPin_(pin, muoi) {
   for (var i = 0; i < 300; i++) { d = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s); s = b64_(d) + muoi; }
   return b64_(d);
 }
-function taoToken_(nv, chuId) { // chuId: Chủ đang xem thay nhân viên này (phiên chỉ xem)
+function taoToken_(nv, chuId, ghiDen) { // chuId: Chủ đang xem thay nhân viên này (phiên chỉ xem); ghiDen: được thao tác thay tới lúc này (ms)
   // Phiên thường 30 ngày, gắn dấu PIN (v): đổi / đặt lại PIN là phiên cũ mất hiệu lực. Xem thay: 12 giờ.
   var o = { n: nv.id, e: Date.now() + (chuId ? ONE.XEM_THAY_GIO : ONE.PHIEN_GIO) * 3600 * 1000 };
-  if (chuId) o.x = chuId; else o.v = dauPin_(nv.id);
+  if (chuId) { o.x = chuId; if (ghiDen) o.w = ghiDen; } else o.v = dauPin_(nv.id);
   var pl = JSON.stringify(o);
   var sig = Utilities.computeHmacSha256Signature(pl, khoaKy_());
   return b64_(pl) + '.' + b64_(sig);
@@ -38,7 +38,7 @@ function kiemToken_(tok) {
   if (o.v && o.v !== dauPin_(o.n)) return null;
   var nv = timNV_(o.n);
   if (!nv || nv.trang_thai === 'nghi') return null;
-  if (o.x) { var chu = timNV_(o.x); if (!chu || chu.vai !== 'chu') return null; nv = JSON.parse(JSON.stringify(nv)); nv._xem_thay = o.x; }
+  if (o.x) { var chu = timNV_(o.x); if (!chu || chu.vai !== 'chu') return null; nv = JSON.parse(JSON.stringify(nv)); nv._xem_thay = o.x; if (o.w > Date.now()) nv._ghi_den = o.w; }
   return nv;
 }
 
