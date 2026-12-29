@@ -19,6 +19,7 @@ function chayDongBo(epTatCa) {
   try { tlQuet_(); } catch (e) {} // cửa hàng thu luôn mà phiếu ghi nợ → thông báo (V-261225-05)
   try { slBao_(); } catch (e) {} // quản lý sửa phiếu / giá trên app → 1 tin gộp cho kế toán (V-261223-10)
   try { sgBangLam_(); } catch (e) {} // Sheet theo dõi Sài Gòn còn sót thì ghi nốt (V-261225-01)
+  try { sgNhac_(); } catch (e) {} // Sài Gòn: nhắc kiểm kho 8h, nhắc chốt ngày 20h (V-261229-SG2)
   try { hdcQuet_(); } catch (e) {} // hóa đơn One chưa lên Sheet cũ → gửi lại (V-261221-03)
   var ketQua = [];
   var log = tabMoi_('NT8', 'log_dong_bo');

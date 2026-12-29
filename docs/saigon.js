@@ -1,6 +1,6 @@
 /* CHI NHÁNH SÀI GÒN (V-261223-27). Nạp TRƯỚC app.js, chỉ khai báo hàm. Một lệnh sg_xem trả đủ số cho cả 7 màn nên đổi màn không phải chờ. */
 'use strict';
-const SG_S = { r: null, ai: '', luc: 0, thang: '', xem: 'ch', loc: '', kx: '' };
+const SG_S = { r: null, ai: '', luc: 0, thang: '', xem: 'ch', loc: '', kx: '', ngay: '' };
 const SG_TT = ['Giao', 'Đổi', 'Tặng', 'Thu hồi'];
 const SG_TRA = { ngay: 'Thu tiền ngay', sau: 'Thu sau', ct: 'Siêu thị trả thẳng công ty' };
 const SG_TRALE = { ngay: 'Nhân viên thu', sau: 'Chưa thu', ct: 'Khách chuyển khoản công ty' }; // khách lẻ (V-261225-01)
@@ -8,8 +8,8 @@ const sgTra = (p) => (p.le ? SG_TRALE : SG_TRA)[p.tra];
 const SG_KX = { ch: 'Bán hàng', tang: 'Tặng đối tác', le: 'Đơn lẻ, CTV' }; // 3 loại xuất kho (V-261225-31)
 const sgKX = (p) => (p.kx === 'tang' ? 'tang' : p.le ? 'le' : 'ch');
 const sgThieuAnh = (p) => !p.huy && !p.anh.length && (p.can_anh === undefined ? !p.le : p.can_anh);
-const SG_MUC = { sg_nay: 'Hôm nay', sg_nhap: 'Nhập hàng', sg_ban: 'Xuất kho', sg_thu: 'Thu tiền', sg_kho: 'Kho', sg_ds: 'Doanh số', sg_ch: 'Cửa hàng, giá' };
-const sgDuoc = (m) => { const q = (S.toi && S.toi.sg) || null; return !!q && (m === 'sg_nhap' || (m === 'sg_ch' ? q.ql || q.ban : q.xem)); };
+const SG_MUC = { sg_nay: 'Hôm nay', sg_ql: 'Quản lý', sg_nhap: 'Nhập hàng', sg_ban: 'Xuất kho', sg_thu: 'Thu tiền', sg_kho: 'Kho', sg_ds: 'Doanh số', sg_ch: 'Cửa hàng, giá' };
+const sgDuoc = (m) => { const q = (S.toi && S.toi.sg) || null; return !!q && (m === 'sg_nhap' || (m === 'sg_ql' ? q.ql || q.nhan_tien : m === 'sg_ch' ? q.ql || q.ban : q.xem)); };
 const sgLan = (a, b, c) => `<div class="nti"><span>${a}${c ? `<span class="mut">${c}</span>` : ''}</span><b>${b}</b></div>`;
 const sgNgayGio = (l) => ddmmJ(String(l).slice(0, 10)) + ' ' + String(l).slice(11, 16);
 const sgCong = (ds, f) => ds.reduce((a, x) => a + f(x), 0);
@@ -23,12 +23,12 @@ const sgGia = (r, ch, sp) => (ch && ch.gia[sp]) || (r.gia || {})[sp] || 0;
 
 async function manSaiGon(body, man, ep) {
   const thang = SG_S.thang || homNay().slice(0, 7), ai = S.toi.id;
-  const ve = (r) => { if (!body.isConnected) return; if (!r.ok) { body.innerHTML = `<h2 class="t sgh">${SG_MUC[man]}</h2><div class="panel bad">${esc(r.loi)}</div>`; return; } SG_S.r = r; SG_S.ai = ai; ({ sg_nay: sgVeNay, sg_nhap: sgVeNhap, sg_ban: sgVeBan, sg_thu: sgVeThu, sg_kho: sgVeKho, sg_ds: sgVeDS, sg_ch: sgVeCH })[man](body, r); };
+  const ve = (r) => { if (!body.isConnected) return; if (!r.ok) { body.innerHTML = `<h2 class="t sgh">${SG_MUC[man]}</h2><div class="panel bad">${esc(r.loi)}</div>`; return; } SG_S.r = r; SG_S.ai = ai; ({ sg_nay: sgVeNay, sg_ql: sgVeQL, sg_nhap: sgVeNhap, sg_ban: sgVeBan, sg_thu: sgVeThu, sg_kho: sgVeKho, sg_ds: sgVeDS, sg_ch: sgVeCH })[man](body, r); };
   const cu = SG_S.r && SG_S.ai === ai && SG_S.r.thang === thang ? SG_S.r : null;
   if (cu && !ep) { ve(cu); if (Date.now() - SG_S.luc < 30000) return; }
   if (!cu && !ep) { const r = await apiDem('sg_xem', { thang }, (x) => { if ((SG_S.thang || homNay().slice(0, 7)) === thang) ve(x); }); if (r.ok) SG_S.luc = Date.now(); return; }
-  const r = await api('sg_xem', { thang }); if ((SG_S.thang || homNay().slice(0, 7)) !== thang) return; if (!r.ok) { if (!cu) ve(r); else bao(r.loi); return; }
-  SG_S.luc = Date.now(); try { localStorage.setItem('one_dem|' + ai + '|sg_xem|' + JSON.stringify({ thang }), JSON.stringify(r)); } catch (e) {} ve(r);
+  const ngay = SG_S.ngay, r = await api('sg_xem', ngay ? { thang, ngay } : { thang }); if (ngay !== SG_S.ngay) return; if ((SG_S.thang || homNay().slice(0, 7)) !== thang) return; if (!r.ok) { if (!cu) ve(r); else bao(r.loi); return; }
+  SG_S.luc = Date.now(); if (!ngay) try { localStorage.setItem('one_dem|' + ai + '|sg_xem|' + JSON.stringify({ thang }), JSON.stringify(r)); } catch (e) {} ve(r);
 }
 /* Vẽ lại màn đang mở sau khi ghi */
 const sgLai = () => { const m = S.menuDang && S.menuDang.menu[S.man], b = $('#body'); if (b && m && SG_MUC[m[1]]) manSaiGon(b, m[1], true); };
@@ -79,12 +79,12 @@ function sgVeNay(body, r) {
     ...am.map((x) => ['sg_kho', esc(x.sp), 'Đã xuất nhiều hơn số nhập', `Âm ${soVN(-x.ton)}`, 's3']),
     ...gan.map((x) => ['sg_kho', esc(x.sp), `${soVN(x.sl)} gói, sản xuất ${ddmmJ(x.nsx)}`, sgConHan(r, x.nsx) <= 0 ? 'Hết hạn' : `Còn ${sgConHan(r, x.nsx)} ngày`, sgConHan(r, x.nsx) <= 0 ? 's3' : 's2']),
     ...thieu.map((p) => ['sg_ban', esc(p.ten), `${ddmmJ(p.ngay)} · ${esc(p.ma)}`, 'Thiếu ảnh', 's3'])];
-  body.innerHTML = `<h2 class="t sgh">Sài Gòn hôm nay</h2>
+  body.innerHTML = `<h2 class="t sgh">Sài Gòn hôm nay</h2>${r.phai_dem ? `<div class="panel"><h3>Đếm kho</h3><p>${esc(r.phai_dem.giao)} giao lúc ${sgNgayGio(r.phai_dem.luc)}. Đếm hết từng loại, ghi ra giấy tên hàng và số gói, rồi chụp gửi.</p><button class="btn p sgto" id="sgpd">Chụp tờ đếm</button></div>` : ''}
     ${moi ? `<div class="panel"><b>${!r.ch.length ? 'Chưa có cửa hàng' : 'Chưa có bảng giá'}</b><p class="mut">${q.ql ? 'Nhập ở mục Cửa hàng, giá.' : 'Mở cửa hàng mới ngay khi bán. Bảng giá chung thì nhờ quản lý nhập.'}</p>${q.ql ? '<button class="btn p" data-den="sg_ch">Nhập cửa hàng, giá</button>' : ''}</div>` : ''}
     ${chup ? `<div class="panel"><h3>Chụp giấy tờ gửi công ty</h3>${sgLuoi()}</div>${sgVeDaGui(r)}` : ''}${r.duyet ? sgVeCho(r) : ''}${q.ban && !chup ? '<button class="btn sgto" id="sgb2">Gửi bằng ảnh</button><button class="btn sgto" id="sgb1">+ Xuất kho nhập tay</button>' : ''}
-    <div class="kpis sgk">${k('Doanh số hôm nay', soVN(sgCong(nay, sgDT)), `${nay.filter((p) => p.kx !== 'tang').length} phiếu bán`)}${k(`Doanh số tháng ${r.nay.slice(5, 7)}`, soVN(sgCong(thang, sgDT)), 'sau giảm, chưa VAT')}${k('Tồn kho', soVN(sgCong(r.kho, (x) => x.ton)), 'gói')}${k('Còn phải thu', soVN(sgCong(no, (p) => p.no)), `${new Set(no.map((p) => p.ch)).size} khách`)}${giu && giu.tien ? k('Đang giữ', soVN(giu.tien), 'chưa nộp công ty') : ''}</div>
+    <div class="kpis sgk">${k('Doanh số hôm nay', soVN(sgCong(nay, sgDT)), `${nay.filter((p) => p.kx !== 'tang').length} phiếu bán`)}${k(`Doanh số tháng ${r.nay.slice(5, 7)}`, soVN(sgCong(thang, sgDT)), 'sau giảm, chưa VAT')}${k('Tồn kho', r.phai_dem ? '…' : soVN(sgCong(r.kho, (x) => x.ton)), r.phai_dem ? 'hiện lại khi gửi tờ đếm' : 'gói')}${k('Còn phải thu', soVN(sgCong(no, (p) => p.no)), `${new Set(no.map((p) => p.ch)).size} khách`)}${giu && giu.tien ? k('Đang giữ', soVN(giu.tien), 'chưa nộp công ty') : ''}</div>
     <div class="panel"><h3>Cần làm</h3>${viec.map((v) => `<button class="ntn" data-den="${v[0]}"><span><b>${v[1]}</b><span class="mut">${v[2]}</span></span><span class="st ${v[4]}">${v[3]}</span></button>`).join('') || '<div class="mut">Không có việc tồn.</div>'}</div>`;
-  sgNut(body); sgNoiLuoi(body); sgNoiDong(body); if ($('#sgb2')) $('#sgb2').onclick = sgChonChup; if ($('#sgb1')) $('#sgb1').onclick = sgChonXuat;
+  sgNut(body); sgNoiLuoi(body); sgNoiDong(body); if ($('#sgpd')) $('#sgpd').onclick = () => sgChup('kiem'); if ($('#sgb2')) $('#sgb2').onclick = sgChonChup; if ($('#sgb1')) $('#sgb1').onclick = sgChonXuat;
 }
 
 /* ---------- NHẬP HÀNG ---------- */
@@ -264,11 +264,11 @@ function sgFormNop(giu) {
 /* ---------- KHO ---------- */
 function sgVeKho(body, r) {
   const q = r.q, ds = r.kho, d = (a, v, c) => (v || c ? sgLan(a, (v > 0 && !c ? '+' : '') + soVN(v)) : '');
-  body.innerHTML = `<h2 class="t sgh">Kho Sài Gòn</h2>${q.ban && ds.length ? '<div class="ntnut" style="margin:12px 0"><button class="btn p" id="sgk1">Kiểm kho</button><button class="btn" id="sgk2">Hủy hàng hỏng</button></div>' : ''}
+  body.innerHTML = `<h2 class="t sgh">Kho Sài Gòn</h2>${r.phai_dem ? '<div class="panel"><b>Đang được giao đếm kho</b><p class="mut">Số tồn hiện lại sau khi gửi tờ đếm.</p><button class="btn p" id="sgpd">Chụp tờ đếm</button></div>' : ''}${q.ban && ds.length ? '<div class="ntnut" style="margin:12px 0"><button class="btn p" id="sgk1">Kiểm kho</button><button class="btn" id="sgk2">Hủy hàng hỏng</button></div>' : ''}
     ${ds.map((k) => `<div class="panel"><div class="kldau"><b>${esc(k.sp)}</b><b class="${k.ton < 0 ? 'bad' : ''}">${soVN(k.ton)} gói</b></div>${k.ton < 0 ? '<p class="bad">Đã xuất nhiều hơn số nhập. Kiểm lại chuyến chưa bấm nhận.</p>' : ''}${k.lo.map((l) => `<div class="nti"><span>${soVN(l.sl)} gói</span><span class="sglo">${sgHanChu(r, l.nsx)}</span></div>`).join('')}
-      <details><summary class="mut">Sổ tháng ${r.thang.slice(5)}</summary>${d('Đầu tháng', k.dau, 1)}${d('Nhập từ Thanh Hóa', k.nhap)}${d('Giao bán', k.giao)}${d('Tặng', k.tang)}${d('Đổi', k.doi)}${d('Thu hồi nhập lại', k.thu_hoi)}${d('Hủy hàng', k.huy)}${d('Lệch khi kiểm kho', k.lech)}${d('<b>Cuối tháng</b>', k.cuoi, 1)}</details></div>`).join('') || '<div class="panel mut">Kho chưa có hàng. Bấm nhận chuyến ở mục Nhập hàng.</div>'}${ds.length ? '<p class="mut">Tồn theo ngày sản xuất tính theo cách xuất hàng cũ trước.</p>' : ''}
-    ${sgThangO(r)}<div class="panel"><h3>Kiểm kho, hủy hàng</h3>${r.kiem.map((x) => { const l = x.ct.filter((y) => x.l === 'dem' && y.dem !== y.so); return `<div class="nti"><span><b>${x.l === 'dem' ? 'Kiểm kho' : 'Hủy hàng'}</b><span class="mut">${esc(x.ai)} · ${sgNgayGio(x.luc)}${x.ly ? ' · ' + esc(x.ly) : ''}</span>${x.l === 'huy' ? `<span class="mut">${x.ct.map((y) => `${esc(y.sp)} ${soVN(y.sl)}`).join(', ')}</span>` : l.length ? `<span class="mut">${l.map((y) => `${esc(y.sp)}: sổ ${soVN(y.so)}, đếm ${soVN(y.dem)}`).join(', ')}</span>` : ''}</span>${x.l === 'dem' ? `<span class="st ${l.length ? 's3' : 's1'}">${l.length ? 'Lệch' : 'Khớp'}</span>` : ''}</div>`; }).join('') || '<div class="mut">Tháng này chưa kiểm lần nào.</div>'}</div>`;
-  sgNoiThang(body, 'sg_kho'); if (!$('#sgk1')) return; const msk = taoMsk();
+      <details><summary class="mut">Sổ tháng ${r.thang.slice(5)}</summary>${d('Đầu tháng', k.dau, 1)}${d('Nhập từ Thanh Hóa', k.nhap)}${d('Giao bán', k.giao)}${d('Tặng', k.tang)}${d('Đổi', k.doi)}${d('Thu hồi nhập lại', k.thu_hoi)}${d('Hủy hàng', k.huy)}${d('Lệch khi kiểm kho', k.lech)}${d('<b>Cuối tháng</b>', k.cuoi, 1)}</details></div>`).join('') || (r.phai_dem ? '' : '<div class="panel mut">Kho chưa có hàng. Bấm nhận chuyến ở mục Nhập hàng.</div>')}${ds.length ? '<p class="mut">Tồn theo ngày sản xuất tính theo cách xuất hàng cũ trước.</p>' : ''}
+    ${sgThangO(r)}<div class="panel"><h3>Kiểm kho, hủy hàng</h3>${r.kiem.map((x) => { const l = x.ct.filter((y) => x.l === 'dem' && y.dem !== y.so); return `<div class="nti"><span><b>${x.l === 'dem' ? 'Kiểm kho' : 'Hủy hàng'}</b><span class="mut">${esc(x.ai)} · ${sgNgayGio(x.luc)}${x.ly ? ' · ' + esc(x.ly) : ''}</span>${x.l === 'huy' ? `<span class="mut">${x.ct.map((y) => `${esc(y.sp)} ${soVN(y.sl)}`).join(', ')}</span>` : l.length ? `<span class="mut">${l.map((y) => `${esc(y.sp)}: sổ ${soVN(y.so)}, đếm ${soVN(y.dem)}`).join(', ')}</span>` : ''}</span>${x.l === 'dem' ? `<span class="st ${l.length ? 's3' : 's1'}">${l.length ? 'Lệch' : 'Khớp'}</span>` : ''}</div>`; }).join('') || `<div class="mut">${r.phai_dem ? 'Hiện lại sau khi gửi tờ đếm.' : 'Tháng này chưa kiểm lần nào.'}</div>`}</div>`;
+  sgNoiThang(body, 'sg_kho'); if ($('#sgpd')) $('#sgpd').onclick = () => sgChup('kiem'); if (!$('#sgk1')) return; const msk = taoMsk();
   $('#sgk1').onclick = () => (q.ql ? sgFormKiem(r) : sgChup('kiem'));
   $('#sgk2').onclick = () => { const co = ds.filter((k) => k.ton > 0); if (!co.length) return bao('Kho không còn hàng.'); sgHop('Hủy hàng hỏng, hết hạn', `<label for="kh1">Sản phẩm *</label><select class="o" id="kh1">${co.map((k) => `<option value="${esc(k.sp)}">${esc(k.sp)} (còn ${soVN(k.ton)})</option>`).join('')}</select><label for="kh2">Số gói hủy *</label><input class="o" id="kh2" inputmode="numeric"><label for="sgly">Lý do *</label><textarea class="o" id="sgly" rows="2" maxlength="300"></textarea>`, 'Ghi hủy');
     $('#hok').onclick = (e) => { const n = ntSo($('#kh2').value), ly = $('#sgly').value.trim(), k = co.find((x) => x.sp === $('#kh1').value); if (!n) return sgL('Nhập số gói hủy.'); if (n > k.ton) return sgL(`Trong kho chỉ còn ${soVN(k.ton)}.`); if (ly.length < 5) return sgL('Ghi lý do (từ 5 chữ).'); sgGui(e.target, 'sg_kiem', { loai_phieu: 'huy', ct: [{ sp: k.sp, sl: n }], ly_do: ly, ma_su_kien: msk }, 'Đã ghi hủy hàng'); }; };

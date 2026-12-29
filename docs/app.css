@@ -345,3 +345,5 @@ button.ctd{cursor:pointer}button.ctd:hover{background:var(--o1)}.ctd .so{text-al
 .sgchup{min-height:52px;font-size:17px;padding:10px 22px}.sgchon{border:0;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:8px}.sgchon legend{padding:0;margin-bottom:6px;font-weight:600}.sgchon .btn{min-height:46px}.sgchon .btn[aria-pressed="true"]{background:#1f7a3f;border-color:#1f7a3f;color:#fff}
 .sgvang,input.o.sgvang,select.o.sgvang,textarea.o.sgvang{background:#fff3b0;border-color:#c99700;box-shadow:0 0 0 1px #c99700}.nti.sgvang{padding-left:8px;padding-right:8px;border-radius:8px}
 #sgka{position:sticky;top:0;z-index:2;background:#fff;max-height:36vh;overflow:auto;border-radius:8px;border-bottom:1px solid var(--line);margin-bottom:10px}@media (min-width:900px){.hop .k2.rong{max-width:1080px}.sgkm{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}#sgka{max-height:74vh;border-bottom:0}}
+/* Quản lý Sài Gòn (V-261229-SG2) */
+.qlt+.qlt{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}

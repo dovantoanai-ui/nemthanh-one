@@ -33,7 +33,8 @@ function sgCan_(nv, k) { var q = sgQ_(nv); if (!q || !q[k]) throw slLoi_('Không
 function sgDinhTuyen_(nv, p) {
   var f = { sg_xem: sgXem_, sg_tep: sgTep_, sg_gui: sgGui_, sg_gui_huy: sgGuiHuy_, sg_nhan: sgNhan_, sg_nhap: sgTuNhap_, sg_doi: sgDoiChieu_, sg_ban: sgBan_, sg_ban_huy: sgBanHuy_, sg_ban_anh: sgBanAnh_, sg_thu: sgThu_, sg_thu_huy: sgThuHuy_,
     sg_nop: sgNop_, sg_nop_nhan: sgNopNhan_, sg_nop_huy: sgNopHuy_, sg_kiem: sgKiem_, sg_ch: sgCuaHang_, sg_ch_ds: sgCuaHangDS_, sg_cai: sgCaiDat_, sg_bang: sgBangGoi_,
-    sg_a_gui: sgAGui_, sg_a_huy: sgAHuy_, sg_a_lai: sgALai_, sg_a_ghi: sgAGhi_, sg_chi_huy: sgChiHuy_, sg_chi_tra: sgChiTra_, sg_may_khoa: sgMayKhoa_ }[p.loai];
+    sg_a_gui: sgAGui_, sg_a_huy: sgAHuy_, sg_a_lai: sgALai_, sg_a_ghi: sgAGhi_, sg_chi_huy: sgChiHuy_, sg_chi_tra: sgChiTra_, sg_may_khoa: sgMayKhoa_,
+    sg_giao_dem: sgGiaoDem_, sg_dem_tien: sgDemTien_, sg_chot: sgChot_ }[p.loai];
   if (!f) return { ok: false, loi: 'Lệnh không hỗ trợ.' };
   if (!sgQ_(nv)) return { ok: false, loi: 'Không có quyền xem Sài Gòn.' };
   try { return f(nv, p); } catch (e) { if (e.sl) return { ok: false, loi: e.message }; throw e; }
@@ -43,7 +44,7 @@ function sgDinhTuyen_(nv, p) {
 function sgJ_(s, md) { try { return JSON.parse(s || '') || md; } catch (e) { return md; } }
 /** Bảng thô. moi = đọc thẳng Sheet (khi đang ghi), không thì lấy đệm theo phiên bản NT9. */
 function sgDoc_(moi) {
-  var k = 'sg3|' + demBan_('NT9'), dem = moi ? null : demLay_(k); if (dem) { dem.cua_hang = sgDM_(); return dem; }
+  var k = 'sg4|' + demBan_('NT9'), dem = moi ? null : demLay_(k); if (dem) { dem.cua_hang = sgDM_(); return dem; }
   var D = {}; Object.keys(SG.COT).forEach(function (t) { D[t] = docBangSheet_('NT9', t).filter(function (r) { return r.ma; }); });
   if (!moi) demGhi_(k, D, 21600); D.cua_hang = sgDM_(moi); return D; // danh mục cửa hàng anh sửa thẳng trên Sheet nên đệm riêng, ngắn
 }
@@ -98,8 +99,9 @@ function sgXem_(nv, p) {
   kq.thu = D.thu.filter(function (r) { return trong(r.ngay); }).map(function (r) { return { ma: r.ma, ngay: r.ngay, cach: r.cach, tien: Number(r.tien), ct: sgJ_(r.chi_tiet, []), ten: r.cua_hang, nv: r.nv_id, ai: r.nguoi, luc: r.luc, huy: r.trang_thai === 'huy', tu_anh: sgTuAnh_(D, ['thu'], r.ma), nk: nk(r) }; }).sort(cu);
   kq.nop = D.nop.filter(function (r) { return (r.trang_thai === 'cho' || trong(r.ngay)) && (q.ql || q.nhan_tien || r.nv_id === nv.id); }).map(function (r) { return { ma: r.ma, ngay: r.ngay, cach: r.cach, tien: Number(r.tien), anh: sgAnh_(r.anh), gc: r.ghi_chu, nv: r.nv_id, ai: r.nguoi, luc: r.luc, tt: r.trang_thai, nt: r.trang_thai === 'nhan' ? Number(r.nhan_tien) : null, nly: r.nhan_ly_do, nboi: r.nhan_boi, nluc: r.nhan_luc, nk: nk(r) }; }).sort(cu);
   kq.giu = Object.keys(T.giu).map(function (k) { return T.giu[k]; }).filter(function (x) { return (x.tien || x.cho) && (q.ql || q.nhan_tien || x.id === nv.id); });
-  kq.kho = sgKho_(D, thang); kq.duyet = sgDuyet_(q); kq.anh = sgAnhDS_(nv, q, D, trong); kq.chi = sgChiDS_(nv, q, D, trong); if (kq.duyet) kq.may_luc = PropertiesService.getScriptProperties().getProperty('SG_MAY_LUC') || '';
+  kq.kho = sgKho_(D, thang); kq.duyet = sgDuyet_(q); kq.anh = sgAnhDS_(nv, q, D, trong); kq.chi = sgChiDS_(nv, q, D, trong); if (kq.duyet) kq.may_luc = PropertiesService.getScriptProperties().getProperty('SG_MAY_LUC') || ''; if (kq.duyet) kq.soat = sgQuanLy_(D, nay, p.ngay);
   kq.kiem = D.kiem.filter(function (r) { return trong(r.ngay); }).map(function (r) { return { ma: r.ma, ngay: r.ngay, l: r.loai, ct: sgJ_(r.chi_tiet, []), ly: r.ly_do, ai: r.nguoi, luc: r.luc, huy: r.trang_thai === 'huy' }; }).sort(cu);
+  if (q.ban && !q.ql && (kq.phai_dem = sgPhaiDem_(D, nv.id))) { kq.kho = []; kq.kiem = []; } // đang được giao đếm: ẩn số tồn để đếm thật
   var th = {}; D.phieu.forEach(function (r) { if (r.trang_thai !== 'huy') { var m = String(r.ngay).slice(0, 7); th[m] = (th[m] || 0) + Number(r.tien_hang) - Number(r.giam); } });
   kq.thangs = Object.keys(th).sort().slice(-12).map(function (m) { return [m, th[m]]; });
   return kq;

@@ -5,7 +5,7 @@
  *  - Tab chi: chi phí phát sinh. nguon 'giu' = lấy từ tiền bán đang giữ (trừ vào số phải nộp), 'rieng' = tự bỏ tiền, công ty trả lại.
  *  - Máy đọc (may-doc-sai-gon/, chạy trên máy anh) gọi 'sg_may' bằng khóa riêng: chỉ lấy ảnh chờ đọc và trả kết quả, không ghi được sổ nào khác.
  */
-SG.COT.anh_cho = ['ma', 'loai', 'phu', 'ghi_chu', 'anh', 'nv_id', 'nguoi', 'luc', 'trang_thai', 'doc', 'doc_luc', 'ly_do', 'ma_phieu', 'xl_nguoi', 'xl_luc', 'ma_su_kien', 'nhat_ky'];
+SG.COT.anh_cho = ['ma', 'loai', 'phu', 'ghi_chu', 'anh', 'nv_id', 'nguoi', 'luc', 'trang_thai', 'doc', 'doc_luc', 'ly_do', 'ma_phieu', 'xl_nguoi', 'xl_luc', 'ma_su_kien', 'nhat_ky', 'may_sai'];
 SG.COT.chi = ['ma', 'ngay', 'loai', 'noi_dung', 'tien', 'nguon', 'anh', 'nv_id', 'nguoi', 'luc', 'trang_thai', 'tra_boi', 'tra_luc', 'ma_su_kien', 'nhat_ky'];
 var SGA = { CHO: ['cho_doc', 'cho_kiem', 'chup_lai'], MAY_LAY: 2, LOI: 3,
   LOAI: { nhap: ['Nhập hàng', ['sg_nhap', 'sg_nhan']], ban: ['Hóa đơn bán siêu thị', ['sg_ban']], le: ['Đơn lẻ, CTV', ['sg_ban']], tang: ['Tặng đối tác', ['sg_ban']], thu: ['Thu tiền, nộp tiền', ['sg_thu', 'sg_nop']], chi: ['Chi phí phát sinh', ['sg_chi']], kiem: ['Kiểm kho', ['sg_kiem']], ch: ['Cửa hàng mới', ['sg_ch']] } };
@@ -67,13 +67,13 @@ function sgALai_(nv, p) {
 /** Người kiểm xác nhận số đúng → ghi sổ. p: ma, goi (lệnh ghi hợp loại ảnh), d (dữ liệu như form nhập tay). trung / vuot trả nguyên để hỏi lại. */
 function sgAGhi_(nv, p) {
   sgCanDuyet_(nv);
-  var r = sgLay_(sgDoc_(true), 'anh_cho', p.ma), goi = String(p.goi || ''); if (r.trang_thai === 'xong') return { ok: true, lap_lai: true, ma: r.ma_phieu }; if (r.trang_thai === 'huy') throw slLoi_('Ảnh này đã hủy.');
+  var D0 = sgDoc_(true), r = sgLay_(D0, 'anh_cho', p.ma), goi = String(p.goi || ''); if (r.trang_thai === 'xong') return { ok: true, lap_lai: true, ma: r.ma_phieu }; if (r.trang_thai === 'huy') throw slLoi_('Ảnh này đã hủy.');
   if (SGA.LOAI[r.loai][1].indexOf(goi) < 0) throw slLoi_('Loại ảnh không khớp loại phiếu.');
   var d = Object.assign({}, p.d), ids = sgAnh_(r.anh), phu = sgJ_(r.phu, {}), ct = goi === 'sg_thu' && d.cach === 'ct', nguoi = ct ? nv : timNV_(r.nv_id); if (!nguoi) throw slLoi_('Không thấy người chụp trong danh sách nhân viên.');
   if (goi !== 'sg_nhan') delete d.ma; Object.assign(d, { anh: ids, khong_anh: '', sua: '', ma_su_kien: 'anh-' + r.ma }); if (goi === 'sg_ban') { d.kx = r.loai === 'ban' ? 'ch' : r.loai === 'tang' ? 'tang' : d.kx === 'ctv' ? 'ctv' : 'le'; d.le = r.loai === 'ban' ? '' : 1; } if (goi === 'sg_ch') d.toa_do = phu.toa_do || '';
   var thay = Object.assign({}, nguoi, { _luc: r.luc, _anh: ids, _duyet: vcTen_(nv), _duyet_id: nv.id });
   var kq = { sg_nhap: sgTuNhap_, sg_nhan: sgNhan_, sg_ban: sgBan_, sg_thu: sgThu_, sg_nop: sgNop_, sg_chi: sgChi_, sg_kiem: sgKiem_, sg_ch: sgCuaHang_ }[goi](thay, d); if (!kq.ok) return kq;
-  var g = dlKhoa_(function () { var x = sgLay_(sgDoc_(true), 'anh_cho', r.ma); x.trang_thai = 'xong'; x.ma_phieu = kq.ma || ''; x.ly_do = ''; x.xl_nguoi = vcTen_(nv); x.xl_luc = bayGio_(); sgLuu_(nv, 'anh_cho', x, { viec: 'kiểm, ghi sổ' }); return { ok: true }; });
+  var g = dlKhoa_(function () { var x = sgLay_(sgDoc_(true), 'anh_cho', r.ma); x.trang_thai = 'xong'; x.ma_phieu = kq.ma || ''; x.ly_do = ''; x.xl_nguoi = vcTen_(nv); x.xl_luc = bayGio_(); x.may_sai = sgMaySai_(r, goi, d, D0); sgLuu_(nv, 'anh_cho', x, { viec: 'kiểm, ghi sổ' }); return { ok: true }; });
   return g.ok ? kq : { ok: false, loi: 'Đã ghi ' + (kq.ma || 'sổ') + ' nhưng chưa đóng được ảnh. Bấm lại lần nữa, sổ không ghi đôi.' };
 }
 
