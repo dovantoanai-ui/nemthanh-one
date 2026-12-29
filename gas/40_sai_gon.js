@@ -32,7 +32,8 @@ function sgQ_(nv) {
 function sgCan_(nv, k) { var q = sgQ_(nv); if (!q || !q[k]) throw slLoi_('Không có quyền.'); return q; }
 function sgDinhTuyen_(nv, p) {
   var f = { sg_xem: sgXem_, sg_tep: sgTep_, sg_gui: sgGui_, sg_gui_huy: sgGuiHuy_, sg_nhan: sgNhan_, sg_nhap: sgTuNhap_, sg_doi: sgDoiChieu_, sg_ban: sgBan_, sg_ban_huy: sgBanHuy_, sg_ban_anh: sgBanAnh_, sg_thu: sgThu_, sg_thu_huy: sgThuHuy_,
-    sg_nop: sgNop_, sg_nop_nhan: sgNopNhan_, sg_nop_huy: sgNopHuy_, sg_kiem: sgKiem_, sg_ch: sgCuaHang_, sg_ch_ds: sgCuaHangDS_, sg_cai: sgCaiDat_, sg_bang: sgBangGoi_ }[p.loai];
+    sg_nop: sgNop_, sg_nop_nhan: sgNopNhan_, sg_nop_huy: sgNopHuy_, sg_kiem: sgKiem_, sg_ch: sgCuaHang_, sg_ch_ds: sgCuaHangDS_, sg_cai: sgCaiDat_, sg_bang: sgBangGoi_,
+    sg_a_gui: sgAGui_, sg_a_huy: sgAHuy_, sg_a_lai: sgALai_, sg_a_ghi: sgAGhi_, sg_chi_huy: sgChiHuy_, sg_chi_tra: sgChiTra_, sg_may_khoa: sgMayKhoa_ }[p.loai];
   if (!f) return { ok: false, loi: 'Lệnh không hỗ trợ.' };
   if (!sgQ_(nv)) return { ok: false, loi: 'Không có quyền xem Sài Gòn.' };
   try { return f(nv, p); } catch (e) { if (e.sl) return { ok: false, loi: e.message }; throw e; }
@@ -42,7 +43,7 @@ function sgDinhTuyen_(nv, p) {
 function sgJ_(s, md) { try { return JSON.parse(s || '') || md; } catch (e) { return md; } }
 /** Bảng thô. moi = đọc thẳng Sheet (khi đang ghi), không thì lấy đệm theo phiên bản NT9. */
 function sgDoc_(moi) {
-  var k = 'sg2|' + demBan_('NT9'), dem = moi ? null : demLay_(k); if (dem) { dem.cua_hang = sgDM_(); return dem; }
+  var k = 'sg3|' + demBan_('NT9'), dem = moi ? null : demLay_(k); if (dem) { dem.cua_hang = sgDM_(); return dem; }
   var D = {}; Object.keys(SG.COT).forEach(function (t) { D[t] = docBangSheet_('NT9', t).filter(function (r) { return r.ma; }); });
   if (!moi) demGhi_(k, D, 21600); D.cua_hang = sgDM_(moi); return D; // danh mục cửa hàng anh sửa thẳng trên Sheet nên đệm riêng, ngắn
 }
@@ -57,7 +58,7 @@ function sgSuKien_(D) {
   return ds.map(function (e, i) { e.i = i; return e; }).sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : (a.l === 'dem') - (b.l === 'dem') || a.i - b.i; });
 }
 /** Tồn theo lô + sổ kho của 1 tháng. */
-function sgKho_(D, thang) {
+function sgKho_(D, thang, den) { // den: chỉ tính tới giờ đó
   var K = {}, o = function (sp) { return K[sp] || (K[sp] = { sp: sp, ton: 0, lo: [], dau: 0, nhap: 0, giao: 0, tang: 0, doi: 0, huy: 0, thu_hoi: 0, lech: 0 }); };
   var vao = function (x, nsx, n) { // có âm thì bù phần âm trước
     var am = Math.max(0, -x.ton); x.ton += n; n -= am; if (n <= 0) return; var l = x.lo.filter(function (y) { return y.nsx === nsx; })[0]; if (l) l.sl += n; else { x.lo.push({ nsx: nsx, sl: n }); x.lo.sort(function (a, b) { return (a.nsx || '0') < (b.nsx || '0') ? -1 : 1; }); }
@@ -65,6 +66,7 @@ function sgKho_(D, thang) {
   var ra = function (x, n) { x.ton -= n; while (n > 0 && x.lo.length) { var t = Math.min(n, x.lo[0].sl); x.lo[0].sl -= t; n -= t; if (!x.lo[0].sl) x.lo.shift(); } };
   var MUC = { nhap: 'nhap', Giao: 'giao', 'Tặng': 'tang', 'Đổi': 'doi', huy: 'huy', 'Thu hồi': 'thu_hoi', dem: 'lech' };
   sgSuKien_(D).forEach(function (e) {
+    if (den && e.k > den) return;
     var x = o(e.sp), d = e.l === 'nhap' || e.l === 'Thu hồi' ? e.sl : e.l === 'dem' ? e.sl - x.ton : -e.sl, th = e.ngay.slice(0, 7);
     if (d > 0) vao(x, e.nsx || '', d); else if (d < 0) ra(x, -d);
     if (th < thang) x.dau += d; else if (th === thang) x[MUC[e.l]] += d;
@@ -77,6 +79,7 @@ function sgTien_(D) {
   D.phieu.forEach(function (r) { if (r.trang_thai !== 'huy' && r.tra === 'ngay') { da[r.ma] = Number(r.tong); g(r.nv_id, r.nguoi).tien += Number(r.tong); } });
   D.thu.forEach(function (r) { if (r.trang_thai === 'huy') return; sgJ_(r.chi_tiet, []).forEach(function (x) { da[x.ma] = (da[x.ma] || 0) + x.tien; cham[x.ma] = 1; }); if (r.cach === 'nv') g(r.nv_id, r.nguoi).tien += Number(r.tien); });
   D.nop.forEach(function (r) { if (r.trang_thai === 'huy') return; var x = g(r.nv_id, r.nguoi); if (r.trang_thai === 'nhan') x.tien -= Number(r.nhan_tien); else { x.tien -= Number(r.tien); x.cho += Number(r.tien); } });
+  D.chi.forEach(function (r) { if (r.trang_thai !== 'huy' && r.nguon === 'giu') g(r.nv_id, r.nguoi).tien -= Number(r.tien); });
   return { da: da, giu: giu, cham: cham };
 }
 function sgCai_(D) { var o = {}; D.cai_dat.forEach(function (r) { o[r.ma] = sgJ_(r.gia_tri, null); }); return { gia: o.gia || {}, gia_le: o.gia_le || {}, hsd: Number(o.hsd) || SG.HSD, giam: Number(o.giam) || 0 }; }
@@ -85,17 +88,17 @@ function sgXem_(nv, p) {
   var q = sgQ_(nv), D = sgDoc_(), nay = homNay_(), thang = /^\d{4}-\d{2}$/.test(p.thang || '') ? p.thang : nay.slice(0, 7), C = sgCai_(D), nk = function (r) { return sgJ_(r.nhat_ky, []); };
   var trong = function (d) { return String(d).slice(0, 7) === thang; }, cu = function (a, b) { return a.luc < b.luc ? 1 : -1; };
   var kq = { ok: true, q: q, toi: nv.id, nay: nay, thang: thang, hsd: C.hsd, sp: dsSanPham_(), lui: ngayCong_(nay, -SG.LUI) };
-  kq.chuyen = D.chuyen.filter(function (r) { return r.trang_thai === 'gui' || sgCho_(r) || trong(r.ngay) || trong(r.ngay_nhan); }).map(function (r) { var kin = sgCho_(r) && !q.xem; return { ma: r.ma, ngay: r.ngay, cho: sgCho_(r), ct: sgJ_(r.chi_tiet, []).map(function (x) { return kin ? { sp: x.sp, nsx: x.nsx } : x; }), gc: r.ghi_chu, tt: r.trang_thai, gui: r.nguoi_gui, luc: r.gui_luc, cua_toi: r.gui_id === nv.id, toi_nhan: r.nhan_id === nv.id, nn: r.ngay_nhan, nhan: r.nguoi_nhan, nl: r.nhan_luc, ly: kin ? '' : r.ly_do, anh: sgAnh_(r.anh), nk: kin ? [] : nk(r) }; }).sort(function (a, b) { var x = a.luc || a.nl, y = b.luc || b.nl; return x < y ? 1 : -1; });
+  kq.chuyen = D.chuyen.filter(function (r) { return r.trang_thai === 'gui' || sgCho_(r) || trong(r.ngay) || trong(r.ngay_nhan); }).map(function (r) { var kin = sgCho_(r) && !q.xem; return { ma: r.ma, ngay: r.ngay, cho: sgCho_(r), ct: sgJ_(r.chi_tiet, []).map(function (x) { return kin ? { sp: x.sp, nsx: x.nsx } : x; }), gc: r.ghi_chu, tt: r.trang_thai, gui: r.nguoi_gui, luc: r.gui_luc, cua_toi: r.gui_id === nv.id, toi_nhan: r.nhan_id === nv.id && !sgTuAnh_(D, ['nhap'], r.ma), nn: r.ngay_nhan, nhan: r.nguoi_nhan, nl: r.nhan_luc, ly: kin ? '' : r.ly_do, anh: sgAnh_(r.anh), nk: kin ? [] : nk(r) }; }).sort(function (a, b) { var x = a.luc || a.nl, y = b.luc || b.nl; return x < y ? 1 : -1; });
   if (!q.xem) return kq;
   var T = sgTien_(D);
   kq.gia = C.gia; kq.gia_le = C.gia_le; kq.giam = C.giam; if (q.ql) kq.dm = { loi: D.cua_hang.filter(function (r) { return r.loi; }).map(function (r) { return r.loi; }), url: q.chu ? 'https://docs.google.com/spreadsheets/d/' + ONE.SO.NT9 : '' };
   kq.ch = D.cua_hang.filter(function (r) { return r.ma && r.ten; }).map(function (r) { return { ma: r.ma, ten: r.ten, dc: r.dia_chi, sdt: r.sdt, chu: r.chu, vat: r.vat, tra: r.tra, giam: r.giam_pt === '' ? null : Number(r.giam_pt), gia: sgJ_(r.gia, {}), nghi: r.trang_thai === 'nghi' }; }).sort(function (a, b) { return a.ten.localeCompare(b.ten, 'vi'); });
-  kq.phieu = D.phieu.map(function (r) { var tong = Number(r.tong), da = T.da[r.ma] || 0; return { ma: r.ma, ngay: r.ngay, ch: r.ma_ch, ten: r.cua_hang, le: sgLe_(r), kx: sgKieu_(r), can_anh: sgCanAnh_(r), khach: r.khach || '', sdt: r.sdt || '', dc: r.dia_chi || '', lsdt: r.ly_do_sdt || '', ct: sgJ_(r.chi_tiet, []), hang: Number(r.tien_hang), gpt: Number(r.giam_pt), giam: Number(r.giam), vpt: Number(r.vat_pt), vat: Number(r.vat), tong: tong, da: da, no: r.trang_thai === 'huy' ? 0 : tong - da, tra: r.tra, gc: r.ghi_chu, anh: sgAnh_(r.anh), kanh: r.khong_anh, nv: r.nv_id, ai: r.nguoi, luc: r.luc, huy: r.trang_thai === 'huy', da_thu: !!T.cham[r.ma], nk: nk(r) }; })
+  kq.phieu = D.phieu.map(function (r) { var tong = Number(r.tong), da = T.da[r.ma] || 0; return { ma: r.ma, ngay: r.ngay, ch: r.ma_ch, ten: r.cua_hang, le: sgLe_(r), kx: sgKieu_(r), can_anh: sgCanAnh_(r), khach: r.khach || '', sdt: r.sdt || '', dc: r.dia_chi || '', lsdt: r.ly_do_sdt || '', ct: sgJ_(r.chi_tiet, []), hang: Number(r.tien_hang), gpt: Number(r.giam_pt), giam: Number(r.giam), vpt: Number(r.vat_pt), vat: Number(r.vat), tong: tong, da: da, no: r.trang_thai === 'huy' ? 0 : tong - da, tra: r.tra, gc: r.ghi_chu, anh: sgAnh_(r.anh), kanh: r.khong_anh, nv: r.nv_id, ai: r.nguoi, luc: r.luc, huy: r.trang_thai === 'huy', da_thu: !!T.cham[r.ma], tu_anh: sgTuAnh_(D, ['ban', 'le', 'tang'], r.ma), nk: nk(r) }; })
     .filter(function (r) { return trong(r.ngay) || r.no || (!r.huy && r.can_anh && !r.anh.length); }).sort(function (a, b) { return a.ngay < b.ngay ? 1 : a.ngay > b.ngay ? -1 : cu(a, b); });
-  kq.thu = D.thu.filter(function (r) { return trong(r.ngay); }).map(function (r) { return { ma: r.ma, ngay: r.ngay, cach: r.cach, tien: Number(r.tien), ct: sgJ_(r.chi_tiet, []), ten: r.cua_hang, nv: r.nv_id, ai: r.nguoi, luc: r.luc, huy: r.trang_thai === 'huy', nk: nk(r) }; }).sort(cu);
+  kq.thu = D.thu.filter(function (r) { return trong(r.ngay); }).map(function (r) { return { ma: r.ma, ngay: r.ngay, cach: r.cach, tien: Number(r.tien), ct: sgJ_(r.chi_tiet, []), ten: r.cua_hang, nv: r.nv_id, ai: r.nguoi, luc: r.luc, huy: r.trang_thai === 'huy', tu_anh: sgTuAnh_(D, ['thu'], r.ma), nk: nk(r) }; }).sort(cu);
   kq.nop = D.nop.filter(function (r) { return (r.trang_thai === 'cho' || trong(r.ngay)) && (q.ql || q.nhan_tien || r.nv_id === nv.id); }).map(function (r) { return { ma: r.ma, ngay: r.ngay, cach: r.cach, tien: Number(r.tien), anh: sgAnh_(r.anh), gc: r.ghi_chu, nv: r.nv_id, ai: r.nguoi, luc: r.luc, tt: r.trang_thai, nt: r.trang_thai === 'nhan' ? Number(r.nhan_tien) : null, nly: r.nhan_ly_do, nboi: r.nhan_boi, nluc: r.nhan_luc, nk: nk(r) }; }).sort(cu);
   kq.giu = Object.keys(T.giu).map(function (k) { return T.giu[k]; }).filter(function (x) { return (x.tien || x.cho) && (q.ql || q.nhan_tien || x.id === nv.id); });
-  kq.kho = sgKho_(D, thang);
+  kq.kho = sgKho_(D, thang); kq.duyet = sgDuyet_(q); kq.anh = sgAnhDS_(nv, q, D, trong); kq.chi = sgChiDS_(nv, q, D, trong); if (kq.duyet) kq.may_luc = PropertiesService.getScriptProperties().getProperty('SG_MAY_LUC') || '';
   kq.kiem = D.kiem.filter(function (r) { return trong(r.ngay); }).map(function (r) { return { ma: r.ma, ngay: r.ngay, l: r.loai, ct: sgJ_(r.chi_tiet, []), ly: r.ly_do, ai: r.nguoi, luc: r.luc, huy: r.trang_thai === 'huy' }; }).sort(cu);
   var th = {}; D.phieu.forEach(function (r) { if (r.trang_thai !== 'huy') { var m = String(r.ngay).slice(0, 7); th[m] = (th[m] || 0) + Number(r.tien_hang) - Number(r.giam); } });
   kq.thangs = Object.keys(th).sort().slice(-12).map(function (m) { return [m, th[m]]; });
@@ -103,8 +106,8 @@ function sgXem_(nv, p) {
 }
 /** Ảnh: chỉ trả file có tên trong sổ Sài Gòn. */
 function sgTep_(nv, p) {
-  var id = String(p.id || ''), q = sgQ_(nv), D = sgDoc_(), co = function (t) { return D[t].some(function (r) { return sgAnh_(r.anh).indexOf(id) >= 0 && (t !== 'nop' || q.ql || q.nhan_tien || r.nv_id === nv.id); }); };
-  if (!id || !(co('chuyen') || (q.xem && (co('phieu') || co('nop'))))) return { ok: false, loi: 'Không thấy ảnh.' };
+  var id = String(p.id || ''), q = sgQ_(nv), D = sgDoc_(), co = function (t) { return D[t].some(function (r) { return sgAnh_(r.anh).indexOf(id) >= 0 && (!/^(nop|chi|anh_cho)$/.test(t) || q.ql || q.nhan_tien || r.nv_id === nv.id); }); };
+  if (!id || !(co('chuyen') || (q.xem && (co('phieu') || co('nop') || co('anh_cho') || co('chi'))))) return { ok: false, loi: 'Không thấy ảnh.' };
   var b = DriveApp.getFileById(id).getBlob(); return { ok: true, mime: b.getContentType(), b64: Utilities.base64Encode(b.getBytes()) };
 }
 
@@ -115,9 +118,9 @@ function sgLuu_(nv, tab, r, nk) {
   var cot = SG.COT[tab], sh = sgTab_(tab), v = sh.getDataRange().getValues(), h = v.length + 1, ds = sgJ_(r.nhat_ky, []);
   for (var i = v.length - 1; i > 0; i--) if (String(v[i][0]) === r.ma) { h = i + 1; break; }
   if (v[0].length < cot.length) sh.getRange(1, 1, 1, cot.length).setValues([cot]); // tab cũ thiếu cột mới thêm
-  ds.push(Object.assign({ luc: bayGio_(), ai: vcTen_(nv) }, nk)); r.nhat_ky = JSON.stringify(ds.slice(-30)); if (h > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 200);
+  ds.push(Object.assign({ luc: bayGio_(), ai: vcTen_(nv) + (nv._duyet ? ' (' + nv._duyet + ' kiểm ảnh)' : '') }, nk)); r.nhat_ky = JSON.stringify(ds.slice(-30)); if (h > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 200);
   sh.getRange(h, 1, 1, cot.length).setNumberFormat('@').setValues([cot.map(function (c) { return r[c] == null ? '' : String(r[c]); })]); SpreadsheetApp.flush(); demMoi_('NT9'); if (/^(phieu|chuyen|kiem)$/.test(tab)) sgBangHen_(tab === 'phieu' ? [r.ngay, nk.cu && nk.cu.ngay] : []);
-  nhatKy_(nv.id, 'sg_' + nk.viec, 'NT9.' + tab, r.ma, nk.cu || null, r.tom_tat || r.tien || null);
+  nhatKy_(nv._duyet_id || nv.id, 'sg_' + nk.viec, 'NT9.' + tab, r.ma, nk.cu || null, r.tom_tat || r.tien || null);
 }
 /** Khóa + đọc sổ mới nhất + chống ghi đôi theo ma_su_kien. */
 function sgGhi_(nv, p, tab, fn) {
@@ -136,6 +139,7 @@ function sgSP_(sp) { if (dsSanPham_().indexOf(sp) < 0) throw slLoi_('Sản phẩ
 function sgMa_(D, tab, dau) { var n = 0; D[tab].forEach(function (r) { if (r.ma.indexOf(dau) === 0) n = Math.max(n, Number(r.ma.slice(dau.length)) || 0); }); var s = String(n + 1); while (s.length < (dau === 'SG-' ? 3 : 2)) s = '0' + s; return dau + s; }
 function sgNgan_(ngay) { return ngay.slice(8) + ngay.slice(5, 7) + ngay.slice(2, 4) + '-'; }
 function sgLuuAnh_(nv, ds, ten) {
+  if (nv._anh) return nv._anh.slice(); // ghi sổ từ ảnh đã gửi (49_sai_gon_anh.js)
   return (Array.isArray(ds) ? ds : []).slice(0, 3).map(function (t, i) { if (!t || !/^image\//.test(t.mime || '')) throw slLoi_('Chỉ nhận ảnh.'); var f = bcLuuTep_({ b64: t.b64, mime: t.mime, ten: 'SaiGon ' + ten + ' ' + (i + 1) + '.jpg' }, nv); if (!f.ok) throw slLoi_(f.loi); return f.id; });
 }
 function sgBao_(nv, loc, td, nd, lien) { try { var ds = docBang_('NT1', 'nhan_vien').filter(function (n) { return n.id !== nv.id && n.trang_thai !== 'nghi' && loc(n, sgQ_(n)); }); if (ds.length) tbThem_(vcTen_(nv), td, nd, 'nv', ds.map(function (n) { return n.id; }), ds.map(vcTen_).join(', '), lien); } catch (e) {} }
@@ -173,7 +177,7 @@ function sgGui_(nv, p) {
 }
 function sgGuiHuy_(nv, p) {
   var q = sgQ_(nv); if (!q.gui && !q.ban) throw slLoi_('Không có quyền.');
-  return dlKhoa_(function () { var r = sgLay_(sgDoc_(true), 'chuyen', p.ma), ly = sgLy_(p); if (sgCho_(r)) { if (!q.ql && !(q.ban && r.nhan_id === nv.id && String(r.nhan_luc).slice(0, 10) === homNay_())) throw slLoi_('Chỉ người nhập (trong ngày) hoặc quản lý hủy được.'); r.trang_thai = 'huy'; sgLuu_(nv, 'chuyen', r, { viec: 'hủy', ly: ly }); return { ok: true }; } if (!q.gui) throw slLoi_('Không có quyền.'); if (r.trang_thai !== 'gui') throw slLoi_('Chuyến đã nhận hoặc đã hủy.'); if (!q.ql && r.gui_id !== nv.id) throw slLoi_('Chỉ người ghi hoặc quản lý hủy được.'); r.trang_thai = 'huy'; sgLuu_(nv, 'chuyen', r, { viec: 'hủy', ly: ly }); return { ok: true }; });
+  return dlKhoa_(function () { var r = sgLay_(sgDoc_(true), 'chuyen', p.ma), ly = sgLy_(p); if (sgCho_(r)) { if (!q.ql && !(q.ban && !sgTuAnh_(sgDoc_(), ['nhap'], r.ma) && r.nhan_id === nv.id && String(r.nhan_luc).slice(0, 10) === homNay_())) throw slLoi_('Chỉ người nhập (trong ngày) hoặc quản lý hủy được.'); r.trang_thai = 'huy'; sgLuu_(nv, 'chuyen', r, { viec: 'hủy', ly: ly }); return { ok: true }; } if (!q.gui) throw slLoi_('Không có quyền.'); if (r.trang_thai !== 'gui') throw slLoi_('Chuyến đã nhận hoặc đã hủy.'); if (!q.ql && r.gui_id !== nv.id) throw slLoi_('Chỉ người ghi hoặc quản lý hủy được.'); r.trang_thai = 'huy'; sgLuu_(nv, 'chuyen', r, { viec: 'hủy', ly: ly }); return { ok: true }; });
 }
 /** Nhận chuyến. p: ma, ct [{nhan, hong}] đúng thứ tự, ly_do, anh [tệp], khong_anh. Đã nhận rồi: chỉ quản lý sửa, phải có lý do. */
 function sgNhan_(nv, p) {
@@ -185,7 +189,7 @@ function sgNhan_(nv, p) {
     ct.forEach(function (x, i) { x.nhan = sgInt_(p.ct[i].nhan, 'Số nhận ' + x.sp); x.hong = sgInt_(p.ct[i].hong || 0, 'Số hỏng ' + x.sp); if (x.hong > x.nhan) throw slLoi_(x.sp + ': số hỏng nhiều hơn số nhận.'); if (x.nhan < x.gui) lech.push(x.sp + ' thiếu ' + (x.gui - x.nhan)); if (x.nhan > x.gui) lech.push(x.sp + ' thừa ' + (x.nhan - x.gui)); if (x.hong) lech.push(x.sp + ' hỏng ' + x.hong); });
     if ((lech.length || sua) && ly.length < 5) throw slLoi_(sua ? 'Ghi lý do sửa (từ 5 chữ).' : lech.join(', ') + '. Ghi lý do (từ 5 chữ).');
     var ka = ntChu_(p.khong_anh, 200); if (!sua && !(p.anh || []).length && ka.length < 5) throw slLoi_('Chụp ảnh thùng hàng, hoặc ghi lý do không chụp được.');
-    var anh = sgLuuAnh_(nv, p.anh, r.ma), luc = bayGio_();
+    var anh = sgLuuAnh_(nv, p.anh, r.ma), luc = sgLuc_(nv);
     if (anh.length) r.anh = anh.join(','); if (!sua) { r.trang_thai = 'nhan'; r.nhan_luc = luc; r.ngay_nhan = luc.slice(0, 10); r.nguoi_nhan = vcTen_(nv); r.nhan_id = nv.id; }
     r.ly_do = [ly, ka ? 'Không ảnh: ' + ka : ''].filter(String).join('. '); r.chi_tiet = JSON.stringify(ct); r.tom_tat = 'Nhận: ' + ct.map(function (x) { return x.sp + ' ' + (x.nhan - x.hong) + (x.gui == null ? '' : '/' + x.gui); }).join(', ');
     sgLuu_(nv, 'chuyen', r, { viec: sua ? 'sửa số nhận' : 'nhận', ly: ly, cu: cu }); return { ok: true, ma: r.ma, lech: lech, gui: r.gui_id };
@@ -205,7 +209,7 @@ function sgTuNhap_(nv, p) {
     if (!ct.length) throw slLoi_('Chọn sản phẩm nhập.');
     var ka = ntChu_(p.khong_anh, 200); if (!(p.anh || []).length && ka.length < 5) throw slLoi_('Chụp ảnh thùng hàng, hoặc ghi lý do không chụp được.');
     var tr = sgHoiTrung_(D.chuyen.filter(function (r) { return (r.trang_thai === 'gui' && r.ngay <= ngay) || (sgCho_(r) && r.ngay_nhan === ngay); }), p, 'Đã có # đang về hoặc vừa nhập cùng ngày.'); if (tr) return tr;
-    var ma = sgMa_(D, 'chuyen', 'SG-'), anh = sgLuuAnh_(nv, p.anh, ma), luc = bayGio_();
+    var ma = sgMa_(D, 'chuyen', 'SG-'), anh = sgLuuAnh_(nv, p.anh, ma), luc = sgLuc_(nv);
     sgLuu_(nv, 'chuyen', { ma: ma, ngay: ngay, tom_tat: 'Nhận: ' + ct.map(function (x) { return x.sp + ' ' + (x.nhan - x.hong); }).join(', '), chi_tiet: JSON.stringify(ct), ghi_chu: ntChu_(p.ghi_chu, 300), trang_thai: 'nhan', ngay_nhan: ngay, nguoi_nhan: vcTen_(nv), nhan_luc: luc, nhan_id: nv.id, ly_do: anh.length ? '' : 'Không ảnh: ' + ka, anh: anh.join(','), ma_su_kien: msk }, { viec: 'tự nhập' });
     return { ok: true, ma: ma, ngay: ngay };
   });
@@ -254,7 +258,7 @@ function sgBan_(nv, p) {
   var q = sgCan_(nv, 'ban');
   return sgGhi_(nv, p, 'phieu', function (D, msk) {
     var cu = p.ma ? sgLay_(D, 'phieu', p.ma) : null, T = sgTien_(D), ly = cu ? sgLy_(p) : '';
-    if (cu) { if (cu.trang_thai === 'huy') throw slLoi_('Phiếu này đã hủy.'); if (!q.ql && (cu.nv_id !== nv.id || cu.luc.slice(0, 10) !== homNay_())) throw slLoi_('Phiếu của ngày khác hoặc người khác: nhờ quản lý sửa.'); if (T.cham[cu.ma]) throw slLoi_('Phiếu đã thu tiền. Hủy lượt thu trước rồi sửa.'); }
+    if (cu) { if (cu.trang_thai === 'huy') throw slLoi_('Phiếu này đã hủy.'); if (!q.ql && (cu.nv_id !== nv.id || cu.luc.slice(0, 10) !== homNay_() || sgTuAnh_(D, ['ban', 'le', 'tang'], cu.ma))) throw slLoi_('Phiếu của ngày khác, người khác hoặc đã kiểm: nhờ quản lý sửa.'); if (T.cham[cu.ma]) throw slLoi_('Phiếu đã thu tiền. Hủy lượt thu trước rồi sửa.'); }
     var kx = cu ? sgKieu_(cu) : SG_KIEU[p.kx] ? p.kx : p.le ? 'le' : 'ch', le = kx !== 'ch', tang = kx === 'tang', K = le ? sgKhach_(p, kx) : { khach: '', sdt: '', dia_chi: '', ly_do_sdt: '' }, maMoi = '';
     var ngay = cu && p.ngay === cu.ngay ? cu.ngay : sgNgay_(p.ngay), ch = le ? { ten: K.khach + SG_KIEU[kx][1] } : D.cua_hang.filter(function (r) { return r.ma && r.ma === p.ma_ch; })[0]; if (!cu) maMoi = sgMa_(D, 'phieu', 'B' + sgNgan_(ngay)); if (le) ch.ma = SG_KIEU[kx][0] + (K.sdt || (cu ? cu.ma : maMoi)); if (!ch || (ch.trang_thai === 'nghi' && !cu)) throw slLoi_('Chọn cửa hàng trong danh sách.');
     var ct = (Array.isArray(p.ct) ? p.ct : []).slice(0, 40).map(function (x) {
@@ -267,7 +271,7 @@ function sgBan_(nv, p) {
     if (Number(p.tong) !== M.tong) throw slLoi_('Tổng tiền app hiện khác máy chủ. Tải lại màn rồi nhập lại.');
     var ky = function (a) { return a.map(function (x) { return [x.sp, x.tt, x.sl].join('|'); }).sort().join('/'); }, trung = !cu && !p.van_luu && D.phieu.filter(function (r) { return r.trang_thai !== 'huy' && (r.ma_ch === ch.ma || (tang && sgKieu_(r) === 'tang' && bo_dau_(r.cua_hang) === bo_dau_(ch.ten))) && r.ngay === ngay && ky(sgJ_(r.chi_tiet, [])) === ky(ct); })[0];
     if (trung) return { ok: false, trung: trung.ma, loi: (tang ? 'Đối tác' : le ? 'Khách' : 'Cửa hàng') + ' này đã có phiếu ' + trung.ma + ' cùng ngày, cùng hàng (' + trung.nguoi + ' nhập).' };
-    var r = cu ? Object.assign({}, cu) : { ma: maMoi, nv_id: nv.id, nguoi: vcTen_(nv), luc: bayGio_(), trang_thai: 'ok', anh: '', khong_anh: '' }, ka = ntChu_(p.khong_anh, 200);
+    var r = cu ? Object.assign({}, cu) : { ma: maMoi, nv_id: nv.id, nguoi: vcTen_(nv), luc: sgLuc_(nv), trang_thai: 'ok', anh: '', khong_anh: '' }, ka = ntChu_(p.khong_anh, 200);
     Object.assign(r, { ngay: ngay, ma_ch: ch.ma, cua_hang: ch.ten, chi_tiet: JSON.stringify(ct), tom_tat: ct.map(function (x) { return x.tt + ' ' + x.sp + ' ' + x.sl; }).join(', '), tien_hang: M.hang, giam_pt: gpt, giam: M.giam, vat_pt: vpt, vat: M.vat, tong: M.tong, tra: tra, ghi_chu: ntChu_(p.ghi_chu, 300), ma_su_kien: msk }, K);
     var D2 = Object.assign({}, D, { phieu: D.phieu.filter(function (x) { return x.ma !== r.ma; }).concat([r]) }), t0 = sgTon_(D), t1 = sgTon_(D2), am = Object.keys(t1).filter(function (sp) { return t1[sp] < 0 && t1[sp] < (t0[sp] || 0); });
     if (am.length && !p.vuot) return { ok: false, vuot: true, loi: 'Kho không đủ: ' + am.map(function (sp) { return sp + ' còn ' + (t0[sp] || 0); }).join(', ') + '. Kiểm lại chuyến đã nhận chưa, hoặc bấm Lưu lần nữa để vẫn ghi.' };
@@ -281,7 +285,7 @@ function sgGiuAm_(D, id) { var x = sgTien_(D).giu[id]; return !!x && x.tien < 0;
 function sgBanHuy_(nv, p) {
   var q = sgCan_(nv, 'ban');
   return dlKhoa_(function () {
-    var D = sgDoc_(true), r = sgLay_(D, 'phieu', p.ma), ly = sgLy_(p); if (r.trang_thai === 'huy') throw slLoi_('Phiếu này đã hủy.'); if (!q.ql && (r.nv_id !== nv.id || r.luc.slice(0, 10) !== homNay_())) throw slLoi_('Phiếu của ngày khác hoặc người khác: nhờ quản lý hủy.');
+    var D = sgDoc_(true), r = sgLay_(D, 'phieu', p.ma), ly = sgLy_(p); if (r.trang_thai === 'huy') throw slLoi_('Phiếu này đã hủy.'); if (!q.ql && (r.nv_id !== nv.id || r.luc.slice(0, 10) !== homNay_() || sgTuAnh_(D, ['ban', 'le', 'tang'], r.ma))) throw slLoi_('Phiếu của ngày khác, người khác hoặc đã kiểm: nhờ quản lý hủy.');
     if (sgTien_(D).cham[r.ma]) throw slLoi_('Phiếu đã thu tiền. Hủy lượt thu trước.'); r.trang_thai = 'huy'; if (r.tra === 'ngay' && sgGiuAm_(D, r.nv_id)) throw slLoi_('Tiền của phiếu này đã nộp về công ty. Hủy lượt nộp trước.');
     sgLuu_(nv, 'phieu', r, { viec: 'hủy', ly: ly }); return { ok: true };
   });
@@ -300,7 +304,7 @@ function sgThu_(nv, p) {
     if (!ct.length) throw slLoi_('Chọn hóa đơn cần thu.'); var no = ct.reduce(function (a, x) { return a + x.tien; }, 0), tien = p.tien === '' || p.tien == null ? NaN : Number(p.tien); if (no < 0) throw slLoi_('Thu hồi nhiều hơn tiền hàng, chọn thêm hóa đơn để trừ.');
     if (!(tien >= 0) || tien !== Math.floor(tien)) throw slLoi_('Nhập số tiền thu.'); if (tien > no) throw slLoi_('Chỉ còn nợ ' + slSo_(no) + ' đ.');
     if (tien < no) { if (ct.length > 1) throw slLoi_('Thu một phần thì chọn từng hóa đơn.'); if (!tien) throw slLoi_('Nhập số tiền thu.'); ct[0].tien = tien; }
-    var ngay = homNay_(), r = { ma: sgMa_(D, 'thu', 'T' + sgNgan_(ngay)), ngay: ngay, cach: cach, tien: tien, chi_tiet: JSON.stringify(ct), cua_hang: ten, nv_id: nv.id, nguoi: vcTen_(nv), luc: bayGio_(), trang_thai: 'ok', ma_su_kien: msk };
+    var ngay = sgHom_(nv), r = { ma: sgMa_(D, 'thu', 'T' + sgNgan_(ngay)), ngay: ngay, cach: cach, tien: tien, chi_tiet: JSON.stringify(ct), cua_hang: ten, nv_id: nv.id, nguoi: vcTen_(nv), luc: sgLuc_(nv), trang_thai: 'ok', ma_su_kien: msk };
     sgLuu_(nv, 'thu', r, { viec: cach === 'ct' ? 'công ty nhận' : 'thu' }); return { ok: true, ma: r.ma };
   });
 }
@@ -308,7 +312,7 @@ function sgThuHuy_(nv, p) {
   var q = sgQ_(nv);
   return dlKhoa_(function () {
     var D = sgDoc_(true), r = sgLay_(D, 'thu', p.ma), ly = sgLy_(p); if (r.trang_thai === 'huy') throw slLoi_('Lượt thu này đã hủy.');
-    if (r.cach === 'ct' ? !q.nhan_tien : !(q.ql || (q.ban && r.nv_id === nv.id && r.ngay === homNay_()))) throw slLoi_('Không có quyền hủy lượt thu này.');
+    if (r.cach === 'ct' ? !q.nhan_tien : !(q.ql || (q.ban && r.nv_id === nv.id && r.ngay === homNay_() && !sgTuAnh_(D, ['thu'], r.ma)))) throw slLoi_('Không có quyền hủy lượt thu này.');
     r.trang_thai = 'huy'; if (r.cach === 'nv' && sgGiuAm_(D, r.nv_id)) throw slLoi_('Tiền này đã nộp về công ty. Hủy lượt nộp trước.'); sgLuu_(nv, 'thu', r, { viec: 'hủy', ly: ly }); return { ok: true };
   });
 }
@@ -318,8 +322,8 @@ function sgNop_(nv, p) {
   var kq = sgGhi_(nv, p, 'nop', function (D, msk) {
     var x = sgTien_(D).giu[nv.id], giu = x ? x.tien : 0, tien = ntTien_(p.tien, 'Số tiền nộp'), cach = p.cach === 'tm' ? 'tm' : 'ck'; if (!tien) throw slLoi_('Nhập số tiền nộp.'); if (tien > giu) throw slLoi_('Đang giữ ' + slSo_(giu) + ' đ, không nộp nhiều hơn được.');
     if (cach === 'ck' && !(p.anh || []).length) throw slLoi_('Thêm ảnh chuyển khoản.');
-    var ngay = homNay_(), ma = sgMa_(D, 'nop', 'N' + sgNgan_(ngay)), anh = sgLuuAnh_(nv, p.anh, ma);
-    sgLuu_(nv, 'nop', { ma: ma, ngay: ngay, cach: cach, tien: tien, anh: anh.join(','), ghi_chu: ntChu_(p.ghi_chu, 300), nv_id: nv.id, nguoi: vcTen_(nv), luc: bayGio_(), trang_thai: 'cho', ma_su_kien: msk }, { viec: 'nộp' }); return { ok: true, ma: ma, tien: tien };
+    var ngay = sgHom_(nv), ma = sgMa_(D, 'nop', 'N' + sgNgan_(ngay)), anh = sgLuuAnh_(nv, p.anh, ma);
+    sgLuu_(nv, 'nop', { ma: ma, ngay: ngay, cach: cach, tien: tien, anh: anh.join(','), ghi_chu: ntChu_(p.ghi_chu, 300), nv_id: nv.id, nguoi: vcTen_(nv), luc: sgLuc_(nv), trang_thai: 'cho', ma_su_kien: msk }, { viec: 'nộp' }); return { ok: true, ma: ma, tien: tien };
   });
   if (kq.ok && !kq.lap_lai) sgBao_(nv, function (n, q) { return q && q.nhan_tien; }, 'Sài Gòn nộp ' + slSo_(kq.tien) + ' đ', vcTen_(nv) + ' nộp, chờ bấm nhận.', 'sg_thu');
   return kq;
@@ -344,15 +348,15 @@ function sgNopHuy_(nv, p) {
 function sgKiem_(nv, p) {
   sgCan_(nv, 'ban');
   return sgGhi_(nv, p, 'kiem', function (D, msk) {
-    var dem = p.loai_phieu === 'dem', ton = sgTon_(D), ly = ntChu_(p.ly_do, 300), lech = [], co = {}; if (!dem && p.loai_phieu !== 'huy') throw slLoi_('Chọn kiểm kho hoặc hủy hàng.');
+    var dem = p.loai_phieu === 'dem', ton = nv._luc ? sgTonLuc_(D, nv._luc) : sgTon_(D), ly = ntChu_(p.ly_do, 300), lech = [], co = {}; if (!dem && p.loai_phieu !== 'huy') throw slLoi_('Chọn kiểm kho hoặc hủy hàng.');
     var ct = (Array.isArray(p.ct) ? p.ct : []).slice(0, 60).map(function (x) {
       var sp = sgSP_(x.sp), t = ton[sp] || 0; if (co[sp]) throw slLoi_(sp + ' bị nhập 2 dòng.'); co[sp] = 1;
-      if (dem) { if (Number(x.so) !== t) throw slLoi_('Kho vừa đổi số (' + sp + '). Tải lại màn rồi đếm.'); var n = sgInt_(x.dem, 'Số đếm ' + sp); if (n !== t) lech.push(sp + ' ' + (n < t ? 'thiếu ' : 'thừa ') + Math.abs(n - t)); return { sp: sp, so: t, dem: n }; }
+      if (dem) { if (!nv._luc && Number(x.so) !== t) throw slLoi_('Kho vừa đổi số (' + sp + '). Tải lại màn rồi đếm.'); var n = sgInt_(x.dem, 'Số đếm ' + sp); if (n !== t) lech.push(sp + ' ' + (n < t ? 'thiếu ' : 'thừa ') + Math.abs(n - t)); return { sp: sp, so: t, dem: n }; }
       var s = sgInt_(x.sl, 'Số hủy ' + sp); if (!s) throw slLoi_('Nhập số hủy ' + sp + '.'); if (s > t) throw slLoi_(sp + ' trong kho chỉ còn ' + t + '.'); return { sp: sp, sl: s };
     });
     if (!ct.length) throw slLoi_('Chọn sản phẩm.'); if ((lech.length || !dem) && ly.length < 5) throw slLoi_((lech.length ? lech.join(', ') + '. ' : '') + 'Ghi lý do (từ 5 chữ).');
-    var ngay = homNay_(), ma = sgMa_(D, 'kiem', 'K' + sgNgan_(ngay));
-    sgLuu_(nv, 'kiem', { ma: ma, ngay: ngay, loai: dem ? 'dem' : 'huy', tom_tat: dem ? (lech.length ? 'Lệch: ' + lech.join(', ') : 'Khớp ' + ct.length + ' sản phẩm') : 'Hủy: ' + ct.map(function (x) { return x.sp + ' ' + x.sl; }).join(', '), chi_tiet: JSON.stringify(ct), ly_do: ly, nv_id: nv.id, nguoi: vcTen_(nv), luc: bayGio_(), trang_thai: 'ok', ma_su_kien: msk }, { viec: dem ? 'kiểm kho' : 'hủy hàng', ly: ly });
+    var ngay = sgHom_(nv), ma = sgMa_(D, 'kiem', 'K' + sgNgan_(ngay));
+    sgLuu_(nv, 'kiem', { ma: ma, ngay: ngay, loai: dem ? 'dem' : 'huy', tom_tat: dem ? (lech.length ? 'Lệch: ' + lech.join(', ') : 'Khớp ' + ct.length + ' sản phẩm') : 'Hủy: ' + ct.map(function (x) { return x.sp + ' ' + x.sl; }).join(', '), chi_tiet: JSON.stringify(ct), ly_do: ly, nv_id: nv.id, nguoi: vcTen_(nv), luc: sgLuc_(nv), trang_thai: 'ok', ma_su_kien: msk }, { viec: dem ? 'kiểm kho' : 'hủy hàng', ly: ly });
     return { ok: true, ma: ma, lech: lech };
   });
 }

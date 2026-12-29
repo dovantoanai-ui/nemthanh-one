@@ -76,7 +76,7 @@ function sgCuaHang_(nv, p) {
     if (cu) {
       if (!SGDM.TRA[p.tra]) throw slLoi_('Chọn cách thu tiền.'); var pt = p.giam_pt === '' || p.giam_pt == null ? '' : sgPt_(p.giam_pt);
       if (p.tra !== cu.tra) o.thanh_toan = SGDM.TRA[p.tra]; if (pt !== cu.giam_pt) o.ck_thuong_mai = pt === '' ? '' : String(pt).replace('.', ',') + '%'; if (!!p.vat !== !!cu.vat) o.xuat_vat = p.vat ? 'Xuất Vat' : 'Không'; if (!!p.nghi !== (cu.trang_thai === 'nghi')) o.tinh_trang = p.nghi ? 'Dừng bán' : 'Đang bán';
-    } else Object.assign(o, { ma_khach_hang: ma, tinh_trang: 'Đang bán', thang_mo: 'T' + Number(luc.slice(5, 7)) + '/' + luc.slice(0, 4), nv_quan_ly: 'Sài Gòn', thanh_toan: SGDM.TRA.sau, ban_do: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(dc), ma_app: ma });
+    } else Object.assign(o, { ma_khach_hang: ma, tinh_trang: 'Đang bán', thang_mo: 'T' + Number(luc.slice(5, 7)) + '/' + luc.slice(0, 4), nv_quan_ly: 'Sài Gòn', thanh_toan: SGDM.TRA.sau, ban_do: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.toa_do || dc), ma_app: ma }, p.toa_do ? { toa_do: ntChu_(p.toa_do, 60) } : {});
     sgDMGhi_(cu ? cu.h : 0, o, gia); nhatKy_(nv.id, cu ? 'sg_sửa cửa hàng' : 'sg_thêm cửa hàng', 'NT9.' + SGDM.TAB, ma, cu || null, Object.assign({ gia: gia }, o)); return { ok: true, ma: ma, ten: ten, dc: dc };
   });
   if (kq.ok && !p.ma && !kq.lap_lai && !q.ql) sgBao_(nv, function (n, q2) { return n.vai === 'chu' || (q2 && q2.ql && q2.ban); }, 'Sài Gòn mở cửa hàng mới: ' + kq.ten, vcTen_(nv) + ' thêm. ' + kq.dc, 'sg_ch');

@@ -17,6 +17,7 @@ function xuLy_(p) {
     case 'dang_nhap': return dangNhap_(p);
     case 'khoi_tao': return khoiTao_(p);
     case 'push_cho': return pushCho_(p); // máy chủ chuông: chỉ trả mã, không nội dung
+    case 'sg_may': return sgMay_(p); // máy đọc ảnh Sài Gòn: khóa riêng, chỉ lấy ảnh chờ và trả kết quả đọc
   }
   var nv = kiemToken_(p.token);
   if (!nv) return { ok: false, can_dang_nhap: true, loi: 'Phiên hết hạn, đăng nhập lại.' };
