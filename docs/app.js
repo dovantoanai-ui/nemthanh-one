@@ -3006,7 +3006,7 @@ function veDonLe(body) {
   const ds = r.ds.filter((x) => (DL_S.loc === 'no' ? !x.huy && !x.thu : DL_S.loc === 'thu' ? !x.huy && x.thu : true)), thangs = Array.from({ length: 6 }, (_, i) => { const d = new Date(homNay().slice(0, 7) + '-15T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() - i); return d.toISOString().slice(0, 7); });
   body.innerHTML = `<div class="loc" style="margin-top:0"><h2 class="t" style="margin:0">Đơn lẻ Hà Nội</h2><span class="sp"></span>${chiXem() ? '' : '<button class="btn p" id="dlmoi">+ Đơn lẻ</button>'}</div>
     <div class="klloc"><select class="o" id="dlth" aria-label="Tháng">${thangs.map((t) => `<option value="${t}" ${t === r.thang ? 'selected' : ''}>Tháng ${t.slice(5)}/${t.slice(0, 4)}</option>`).join('')}</select>
-      <select class="o" id="dlloc" aria-label="Lọc đơn"><option value="">Mọi đơn</option><option value="no" ${DL_S.loc === 'no' ? 'selected' : ''}>Còn công nợ</option><option value="thu" ${DL_S.loc === 'thu' ? 'selected' : ''}>Đã thu tiền</option></select></div>
+      <select class="o" id="dlloc" aria-label="Lọc đơn"><option value="">Mọi đơn</option><option value="no" ${DL_S.loc === 'no' ? 'selected' : ''}>Còn công nợ</option><option value="thu" ${DL_S.loc === 'thu' ? 'selected' : ''}>Đã thu tiền</option></select><button class="btn" id="dlz">Chép Zalo</button></div>
     <div class="panel dltong"><div><span class="mut">Công nợ:</span> ${gom(no, 'no')}</div><div><span class="mut">Tiền mặt đã thu:</span> ${gom(tm, 'thu')}</div>${r.het ? '' : '<div class="mut">Chỉ gồm đơn bạn nhập, đơn khách của bạn, đơn bạn nợ hoặc thu tiền.</div>'}</div>
     ${ds.map((x) => `<div class="panel dlthe" data-dl="${esc(x.ma)}"><div class="kldau"><b>${esc(x.khach)}${x.loai === 'nv' ? ' (nhân viên mua)' : ''}</b><b>${dlTien(x.tong)}</b></div>
       <div class="mut">${esc(ddmmJ(x.ngay))}${x.loai === 'nv' ? '' : ' · khách của ' + esc(x.nv)} · ${esc(x.nhap)} nhập</div>
@@ -3016,6 +3016,7 @@ function veDonLe(body) {
       <div class="dlcuoi"><span class="st ${x.huy || x.loi ? 's3' : x.thu ? 's1' : 's2'}">${x.huy ? 'Đã hủy bởi ' + esc(x.huy) : x.loi ? 'Chưa ghi xong vào sổ kho' : x.thu ? esc(x.thu) + ' đã thu, ' + esc(x.tt.toLowerCase()) : 'Công nợ của ' + esc(x.no)}</span>${chiXem() ? '' : `${x.duoc_thu && !S.toi.xem_thay ? '<button class="btn nho p" data-dt>Đã thu tiền</button>' : ''}${x.duoc_huy ? '<button class="btn nho" data-dh>Hủy đơn</button>' : ''}${x.loi ? '<button class="btn nho p" data-dg>Ghi nốt</button>' : ''}`}</div></div>`).join('') || '<div class="panel mut">Chưa có đơn nào.</div>'}
     <p class="mut">Danh sách gồm đơn nhập trên One. Đơn nhập ở app kho cũ xem ở mục Kho Hà Nội.</p>`;
   if ($('#dlmoi')) $('#dlmoi').onclick = () => moDonLe(body);
+  $('#dlz').onclick = () => moZalo([...new Set(song.map((x) => x.ngay))].sort().reverse().slice(0, 5).map((d) => [ddmmJ(d), zlLe(r.ds, d)]));
   $('#dlth').onchange = (e) => { DL_S.thang = e.target.value; manDonLe(body); };
   $('#dlloc').onchange = (e) => { DL_S.loc = e.target.value; veDonLe(body); };
   const tim = (b) => r.ds.find((x) => x.ma === b.closest('[data-dl]').dataset.dl);
@@ -3114,12 +3115,13 @@ function veKhoHN(body, cu) { // cu: đang hiện số lần trước, chờ số
       ${x.huy || x.loi || (ghi && x.duoc_sua) ? `<div class="dlcuoi">${x.huy ? `<span class="st s3">Đã hủy bởi ${esc(x.huy)}</span>` : x.loi ? '<span class="st s3">Chưa ghi xong vào sổ kho, mở ra bấm Lưu lại</span>' : ''}${ghi && x.duoc_sua ? `<button class="btn nho p" data-ks>${g ? 'Ghi tiếp / sửa' : 'Sửa'}</button><button class="btn nho" data-kx>Hủy phiếu</button>` : ''}</div>` : ''}</div>`; };
   const giao = r.ds.filter((x) => x.kieu === 'giao'), nx = r.ds.filter((x) => x.kieu !== 'giao');
   body.innerHTML = `<div class="loc" style="margin-top:0"><h2 class="t" style="margin:0">Nhập kho Hà Nội</h2></div>
-    <div class="klloc"><input type="date" class="o" id="khng" value="${r.ngay}" max="${homNay()}" aria-label="Ngày">${ghi ? '<button class="btn p" id="khg">+ Hàng giao</button><button class="btn p" id="khn">+ Nhập, hủy, tặng</button>' : ''}</div>
+    <div class="klloc"><input type="date" class="o" id="khng" value="${r.ngay}" max="${homNay()}" aria-label="Ngày">${ghi ? '<button class="btn p" id="khg">+ Hàng giao</button><button class="btn p" id="khn">+ Nhập, hủy, tặng</button>' : ''}${cu ? '' : '<button class="btn" id="khz">Chép Zalo</button>'}</div>
     <div id="knkhung"></div>
     <h3 class="slde">Phiếu hàng giao</h3>${giao.map(the).join('') || '<div class="panel mut">Chưa có phiếu.</div>'}
     <h3 class="slde">Phiếu nhập, hủy, tặng</h3>${nx.map(the).join('') || '<div class="panel mut">Chưa có phiếu.</div>'}
     <p class="mut">Gồm cả phiếu nhập ở app kho cũ (chỉ xem). Đơn lẻ nhập ở mục Đơn lẻ Hà Nội.</p>`;
   $('#khng').onchange = (e) => { if (!e.target.value) return; KH_S.ngay = e.target.value; manKhoHN(body); };
+  if ($('#khz')) $('#khz').onclick = zlKho;
   if ($('#khg')) { $('#khg').onclick = () => moKhoHN(body, null, 'giao'); $('#khn').onclick = () => moKhoHN(body, null, 'nhap'); }
   const tim = (b) => { const k = b.closest('[data-kh]').dataset.kh; return r.ds.find((x) => x.ma + '|' + x.kieu === k); };
   body.querySelectorAll('[data-ks]').forEach((b) => (b.onclick = () => { const x = tim(b); moKhoHN(body, x, x.kieu); }));
@@ -3181,6 +3183,26 @@ async function moKhoHN(body, x, kieu0, san) { // san: số điền sẵn cho phi
     if (khung.isConnected) dongHop(); bao('Đã lưu phiếu vào sổ kho'); if (!oMan()) return; if (!x) KH_S.ngay = d.ngay; manKhoHN(body);
   };
 }
+/* ---------- CHÉP TIN ZALO như app kho cũ (V-261230-03): soạn sẵn tin từ phiếu đang xem, sửa được rồi chép ---------- */
+const zlVach = '\n----------\n', zlSo = (sp, n) => { const g = khGoi(sp, n); return soVN(n) + (g ? ` cái (${g})` : ' gói'); };
+function zlGiao(r) { const ds = r.ds.filter((x) => x.kieu === 'giao' && !x.huy), T = { di1: 'đi', di2: 'đi chuyến 2', ve_moi: 'về mới', ve_cu: 'về cũ', thu: 'thu hồi' };
+  return ds.length ? `HÀNG GIAO NGÀY ${ddmmJ(r.ngay)}${zlVach}` + ds.map((x, i) => [`${i + 1}. ${x.nguoi}`].concat(x.so.map((c) => `  ${c.sp}: ${KH_O.filter(([k]) => c[k]).map(([k]) => `${T[k]} ${zlSo(c.sp, c[k])}`).join(', ')}`), x.ghi ? '  ' + x.ghi : []).join('\n')).join('\n') : ''; }
+function zlNhap(r) { const ds = r.ds.filter((x) => x.kieu !== 'giao' && !x.huy);
+  return ds.length ? `NHẬP, HỦY, TẶNG NGÀY ${ddmmJ(r.ngay)}${zlVach}` + ds.map((x, i) => [`${i + 1}. ${KH_KIEU[x.kieu]}, ${x.nguoi}`].concat(x.so.map((c) => `  ${c.sp}: ${zlSo(c.sp, c.sl)}`), x.ghi ? '  ' + x.ghi : []).join('\n')).join('\n') : ''; }
+function zlTon(r, x) { const dem = x && x.ok ? x.ton.filter((t) => t.dem != null) : []; if (!dem.length) return '';
+  const lech = dem.filter((t) => t.lech), con = x.ton.length - dem.length, moc = dem.some((t) => t.tinh != null);
+  return `KIỂM TỒN KHO HÀ NỘI NGÀY ${ddmmJ(r.ngay)}\n${dem[0].nguoi} kiểm lúc ${dem[0].luc}, tính theo gói${zlVach}` + dem.map((t) => `  ${t.sp}${t.loai === 'cu' ? ' (cũ)' : ''}: ${knG(t.sp, t.dem)}${t.lech ? `, ${t.lech > 0 ? 'thừa' : 'thiếu'} ${knG(t.sp, Math.abs(t.lech))}` : ''}`).join('\n') + (moc ? `${zlVach}${lech.length ? `Lệch ${lech.length} dòng` : 'Không lệch'}` : '') + (con ? `\nChưa đếm: ${con} dòng` : ''); }
+function zlLe(ds, ngay) { const l = ds.filter((x) => x.ngay === ngay && !x.huy); return l.length ? `ĐƠN LẺ NGÀY ${ddmmJ(ngay)}${zlVach}` + l.map((x, i) => [`${i + 1}. ${x.khach}${x.sdt ? ' - ' + x.sdt : ''}`, `  NV: ${x.nv || x.nhap} | ${x.thu ? `${x.thu} đã thu, ${x.tt.toLowerCase()}` : 'Công nợ của ' + x.no}`].concat(x.ct.map((c) => `  ${c.sp}: ${soVN(c.sl)} x ${soVN(c.gia)}`), x.giam ? `  Giảm: ${dlTien(x.giam)}` : [], x.ship ? `  Ship: ${dlTien(x.ship)}, ${x.ship_ai === 'minh' ? 'mình trả' : 'khách trả'}` : [], `  Tổng: ${dlTien(x.tong)}`, x.dc ? '  ĐC: ' + x.dc : []).join('\n')).join('\n') + `${zlVach}${l.length} đơn, tổng ${dlTien(l.reduce((a, x) => a + x.tong, 0))}` : ''; }
+/** muc: [[tên nút, tin soạn sẵn]] */
+function moZalo(muc) {
+  const co = muc.filter((m) => m[1]); if (!co.length) return bao('Ngày này chưa có phiếu để chép.');
+  hop(`<h3>Chép tin gửi Zalo</h3>${co.length > 1 ? `<div class="seg khseg" id="zlk">${co.map((m, i) => `<button type="button" data-z="${i}" class="${i ? '' : 'on'}" aria-pressed="${!i}">${esc(m[0])}</button>`).join('')}</div>` : ''}<label for="zlt">Nội dung tin (sửa được)</label><textarea class="o" id="zlt" rows="14"></textarea><div class="hang"><button class="btn" onclick="dongHop()">Đóng</button><button class="btn p" id="zlc">Chép tin</button></div>`);
+  const o = $('#zlt'); o.value = co[0][1];
+  if ($('#zlk')) $('#zlk').onclick = (e) => { const b = e.target.closest('[data-z]'); if (!b) return; $('#zlk').querySelectorAll('button').forEach((n) => { n.classList.toggle('on', n === b); n.setAttribute('aria-pressed', n === b); }); o.value = co[b.dataset.z][1]; o.scrollTop = 0; };
+  $('#zlc').onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(o.value); ok = true; } catch (e) { o.focus(); o.select(); try { ok = document.execCommand('copy'); } catch (x) {} }
+    if (ok) { dongHop(); bao('Đã chép, mở Zalo rồi dán'); } else bao('Máy không cho chép. Giữ tay vào ô rồi chọn Sao chép.'); };
+}
+function zlKho() { if (!KN_S.x) return bao('Đang tải số kiểm tồn, đợi vài giây rồi bấm lại.'); const r = KH_S.r, g = zlGiao(r), n = zlNhap(r), t = zlTon(r, KN_S.x); moZalo([['Cả ngày', [g, n, t].filter(Boolean).length > 1 ? [g, n, t].filter(Boolean).join('\n\n') : ''], ['Hàng giao', g], ['Nhập, hủy, tặng', n], ['Kiểm tồn', t]]); }
 /* ---------- KHO THEO NGÀY (V-261226-20): nhận hàng · kiểm tồn · lệch, nằm trên màn Nhập kho Hà Nội. Máy chủ tính theo cái, màn hình hiện theo gói. ---------- */
 const KN_S = { x: null, l: null, mo: {} };
 const knCpt = (sp) => ((KN_S.x && KN_S.x.cpt) || {})[boDauJ(sp)] || 1, knSo = (n) => soVN(Math.round(n * 100) / 100), knG = (sp, n) => knSo(n / knCpt(sp));
