@@ -111,7 +111,7 @@ function klQuet_() {
 /** Gọi từ lượt đồng bộ 10 phút: tới giờ thì hẹn 1 lượt chạy riêng (không chiếm giờ của đồng bộ). */
 function klHen_() {
   var gio = Number(Utilities.formatDate(new Date(), ONE_TZ_(), 'H')), moc = KL.GIO.filter(function (g) { return g <= gio; }).pop(); if (moc == null) return;
-  var p = PropertiesService.getScriptProperties(), k = homNay_() + '|' + moc + (GTR.MO ? '' : '|thu'); // đổi GTR.MO thì chạy lại 1 lượt ngay
+  var p = PropertiesService.getScriptProperties(), k = homNay_() + '|' + moc + (GTR.MO ? '|dgl' : '|thu'); // đổi GTR.MO thì chạy lại 1 lượt ngay
   if (p.getProperty('ONE_KL_LUOT') === k) return;
   if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'klChayHen'; })) ScriptApp.newTrigger('klChayHen').timeBased().after(60 * 1000).create();
   p.setProperty('ONE_KL_LUOT', k);

@@ -5,7 +5,7 @@
  */
 var THAY = {
   MO: ['ghi', 'sua', 'hd_anh', 'hd_gui', 'don_gui', 'don_len', 'gt_gui', 'ch_moi_gui', 'ch_note_ghi', 'chdm_gui', 'ghim_toa_do', 'ghim_sai', 'vd_trang_thai', 'vd_hoan', 'vd_hoan_xong', 'nv_cu_bam',
-    'bc_gui', 'bc_ky_gui', 'viec_cu_sua', 'viec_sua_nhieu', 'td_gui', 'gtr_ghi', 'dl_ghi', 'dl_sua', 'kh_ghi', 'kh_huy', 'kng_kiem', 'sg_gui', 'sg_gui_huy', 'sg_nhan', 'sg_nhap', 'sg_ban', 'sg_ban_huy', 'sg_kiem', 'sg_ch', 'sg_a_gui', 'sg_a_huy'],
+    'bc_gui', 'bc_ky_gui', 'viec_cu_sua', 'viec_sua_nhieu', 'td_gui', 'gtr_ghi', 'gtr_lai', 'dl_ghi', 'dl_sua', 'kh_ghi', 'kh_huy', 'kng_kiem', 'sg_gui', 'sg_gui_huy', 'sg_nhan', 'sg_nhap', 'sg_ban', 'sg_ban_huy', 'sg_kiem', 'sg_ch', 'sg_a_gui', 'sg_a_huy'],
   KHOA_BANG: ['so_quy_one', 'thu_tien_ch_one', 'de_xuat_chi_one'], XEM: 60
 };
 var _thayMat = false; // true trong lúc chạy lệnh thay: tbThem_ không gửi

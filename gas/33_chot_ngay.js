@@ -80,7 +80,7 @@ function cnTinh_(ngay, nay, H, kho, S) {
   // hàng: dòng quản lý đã đóng "Không phải lỗi" thì không tính lệch nữa
   var hang = null;
   if (kho) {
-    var bo = {}, gt = {}; S.kl.forEach(function (x) { if (x.ngay === ngay) { if (x.tt === 'Không phải lỗi') bo[x.khoa] = 1; if (x.giai_trinh) gt[x.khoa] = x.giai_trinh; } });
+    var bo = {}, gt = {}; S.kl.forEach(function (x) { if (x.ngay === ngay) { if (x.tt === 'Không phải lỗi' || x.tt === DGL.CC) bo[x.khoa] = 1; if (x.giai_trinh) gt[x.khoa] = x.giai_trinh; } });
     var con = kho.ds.filter(function (x) { return !bo[x.khoa] && !S.sua.bo['hang|' + x.khoa]; }).map(function (x) {
       var m = {}, an = {}; H.forEach(function (r) { if (x.loai !== 'Kho lệch' && bo_dau_(r.tinh_trang).replace(/\s+/g, '') === (x.loai === 'Đổi khác kho' ? 'doi' : 'thuhoi') && bo_dau_(r.nguoi_giao) === bo_dau_(x.nv) && bo_dau_(r.san_pham) === bo_dau_(x.sp)) { cong_(m, r.cua_hang, soTien_(r.so_luong)); if (!an[r.cua_hang]) an[r.cua_hang] = (phieu[r.inv_id || r.row_id] || {}).anh; } });
       return { khoa: x.khoa, cpt: x.cpt, loai: x.loai, nv: x.nv, sp: x.sp, vd: x.vd, kho: x.kho, chenh: x.chenh, gc: x.ghi_chu, gt: gt[x.khoa] || '', ch: sapGiam_(m).map(function (c) { return [c[0], c[1], an[c[0]] || '']; }) };

@@ -4,7 +4,7 @@
  *    Đơn giá trên phiếu khác bảng giá cửa hàng → cũng sale phụ trách + quản lý giao hàng (anh OK code 25/12/2026, lần 2). Dòng chưa có trong bảng giá vẫn ở Chốt ngày.
  *  - kho: Kho lệch / Đổi khác kho / Thu hồi khác kho → kho Hà Nội + quản lý Vận hành (32_kho_lech.js tính, màn Kho lệch).
  *  - anh: phiếu có hàng giao / thu hồi thiếu ảnh, ảnh mờ, ảnh không phải phiếu → kế toán bổ sung ảnh là xong, không phải giải trình, không chờ duyệt (anh 25/12/2026).
- * tien + kho: Chờ giải trình → Đã phản hồi → Đã xong. CHỈ Giám đốc đóng dòng hoặc hỏi thêm. Không kết luận về người, không tự sửa vận đơn, không trừ lương từ đây.
+ * tien + kho: Chờ giải trình → Đã phản hồi → Đã xong. CHỈ Giám đốc đóng dòng hoặc hỏi thêm; riêng kho, máy so lại và tự đóng dòng đã hết lệch / hàng đổi lệch ít (51_danh_gia_lai.js, anh 30/12/2026). Không kết luận về người, không tự sửa vận đơn, không trừ lương từ đây.
  * Mọi câu trả lời của cả ba nhóm ở NT7.giai_trinh_one, mỗi dòng lệch 1 hàng; chat Kiểm soát hóa đơn bán đọc tab này nên chỉ THÊM cột ở cuối.
  * Sheet cũ: chỉ đổi cột "Tình trạng" tab LoiDoiChieu khi anh đóng dòng; ảnh mới đi qua cửa anh_hoadon của app cũ (link mới nối thêm, link cũ còn nguyên).
  * GTR.MO = false: chỉ Giám đốc thấy nhóm tien + anh, không gửi thông báo.
@@ -12,7 +12,7 @@
 var GTR = { MO: true, TAB: 'giai_trinh_one', TINH: 'lech_so_quy_one', TU: '2026-12-01', HAN: 2, ANH: 'Ảnh không phải phiếu', QUY: 'Sổ quỹ chưa khớp', LUON: 'Thu luôn mà ghi nợ', GIA: 'Khác bảng giá', THIEU: 'Phiếu chưa có ảnh',
   TT: { cho: 'Chờ giải trình', tra: 'Đã phản hồi', hoi: 'Cần bổ sung', xong: 'Đã xong' }, TEN: { tien: 'Thanh toán và giá', kho: 'Kho', anh: 'Ảnh hóa đơn' },
   LY: { tien: ['Khách chưa trả hết', 'Phiếu ghi sai', 'Nộp sang ngày khác', 'Lý do khác'], gia: ['Phiếu ghi sai', 'Bảng giá cũ', 'Giá khuyến mãi', 'Lý do khác'], kho: ['Sổ kho ghi sai', 'Vận đơn ghi sai', 'Hàng về sang ngày khác', 'Lý do khác'] },
-  COT: ['khoa', 'nhom', 'ngay', 'loai', 'nguoi_giao', 'cua_hang', 'san_pham', 'ma_phieu', 'so_lieu', 'trang_thai', 'han', 'bao_luc', 'ly_do', 'giai_trinh', 'gt_nguoi', 'gt_luc', 'anh_moi', 'hoi_them', 'hoi_luc', 'trach_nhiem', 'ket_qua', 'dong_nguoi', 'dong_luc', 'ghi_tab', 'nhat_ky'],
+  COT: ['khoa', 'nhom', 'ngay', 'loai', 'nguoi_giao', 'cua_hang', 'san_pham', 'ma_phieu', 'so_lieu', 'trang_thai', 'han', 'bao_luc', 'ly_do', 'giai_trinh', 'gt_nguoi', 'gt_luc', 'anh_moi', 'hoi_them', 'hoi_luc', 'trach_nhiem', 'ket_qua', 'dong_nguoi', 'dong_luc', 'ghi_tab', 'nhat_ky', 'so_moi', 'dg_luc', 'dg_kq'],
   COT_TINH: ['khoa', 'ngay', 'ten', 'phai', 'so', 'lech', 'don', 'ghi_chu', 'luc'] };
 
 /* ---------- AI XEM NHÓM NÀO ---------- */
@@ -45,8 +45,7 @@ function gtrNguon_(nhom, so) {
 /** Các dòng đang lệch của 1 nhóm, chưa kèm giải trình. so: [[nhãn, giá trị]…]; kq: đã đóng trên Sheet LoiDoiChieu. */
 function gtrNguon0_(nhom, so) {
   if (nhom === 'kho') { var bo = slNguon_(so).bo; return klTatCa_(so).map(function (x) {
-    var t = { 'Kho lệch': ['Kho: đi − về', 'Giao + Tặng'], 'Đổi khác kho': ['Kho nhận cũ', 'Vận đơn đổi'], 'Thu hồi khác kho': ['Kho thu hồi', 'Vận đơn thu hồi'] }[x.loai];
-    return { k: x.khoa, n: nhom, l: x.loai, ng: x.ngay, nv: x.nv, ch: '', sp: x.sp, so: [[t[0], slSo_(x.kho)], [t[1], slSo_(x.vd)], ['Chênh', gtrDau_(x.chenh) + ' gói']], gc: x.ghi_chu, tn: x.nv, tab: x.tab, kq: x.tt !== 'Mở' ? x.tt : bo['hang|' + x.khoa] ? 'Không phải lỗi' : '' }; // anh đóng ở Chốt ngày cũng tính
+    return { k: x.khoa, n: nhom, l: x.loai, ng: x.ngay, nv: x.nv, ch: '', sp: x.sp, so: dglSo_(x.loai, x.kho, x.vd, x.chenh), gc: x.ghi_chu, tn: x.nv, tab: x.tab, kq: x.tt !== 'Mở' ? x.tt : bo['hang|' + x.khoa] ? 'Không phải lỗi' : '' }; // anh đóng ở Chốt ngày cũng tính
   }); }
   if (nhom === 'tien') {
     var ds = docBangSheet_('NT5', GTR.TINH).filter(function (r) { return r.khoa; }).map(function (r) {
@@ -78,14 +77,14 @@ function gtrNguon0_(nhom, so) {
 function gtrDong_(nhoms) {
   var so = gtrSo_(), co = {}, tu = ngayLui_(30), nay = homNay_(), ma = {}; Object.keys(GTR.TT).forEach(function (k) { ma[GTR.TT[k]] = k; });
   var gan = function (x, s) {
-    x.kq = x.kq || s.ket_qua || ''; x.tt = x.kq ? 'xong' : ma[s.trang_thai] || 'cho'; x.han = s.han || ''; x.qua = (x.tt === 'cho' || x.tt === 'hoi') && !!x.han && x.han < nay;
+    x.kq = s.ket_qua === DGL.CC ? DGL.CC : x.kq || s.ket_qua || ''; if (x.n === 'kho') { x.sm = dglTach_(s.so_moi); x.sl = String(s.dg_luc || '').replace('T', ' ').slice(0, 16); x.dk = s.dg_kq || ''; x.ghi = String(s.ghi_tab || ''); } x.tt = x.kq ? 'xong' : ma[s.trang_thai] || 'cho'; x.han = s.han || ''; x.qua = (x.tt === 'cho' || x.tt === 'hoi') && !!x.han && x.han < nay;
     x.ly = s.ly_do || ''; x.gt = s.giai_trinh || ''; x.gn = s.gt_nguoi || ''; x.gl = String(s.gt_luc || '').replace('T', ' ').slice(0, 16); x.am = s.anh_moi || ''; x.hoi = s.hoi_them || ''; x.hl = String(s.hoi_luc || '').replace('T', ' ').slice(0, 16);
     x.lg = x.l === GTR.GIA ? 'gia' : ''; x.tn = s.trach_nhiem || x.tn || ''; x.dn = x.kq ? s.dong_nguoi || '' : ''; x.bao = s.bao_luc || ''; return x;
   }, ds = [];
   nhoms.forEach(function (n) { gtrNguon_(n, so).forEach(function (x) { co[x.k] = 1; ds.push(gan(x, so[x.k] || {})); }); });
   Object.keys(so).forEach(function (k) {
     var s = so[k]; if (co[k] || nhoms.indexOf(s.nhom) < 0 || (!s.ket_qua && !s.gt_luc)) return;
-    var x = gan({ k: k, n: s.nhom, l: s.loai, ng: ngayISO_(s.ngay), nv: s.nguoi_giao, ch: s.cua_hang, sp: s.san_pham, hd: s.ma_phieu, so: String(s.so_lieu || '').split('; ').filter(String).map(function (t) { var i = t.lastIndexOf(': '); return [t.slice(0, i), t.slice(i + 2)]; }), gc: '', anh: '' }, s);
+    var x = gan({ k: k, n: s.nhom, l: s.loai, ng: ngayISO_(s.ngay), nv: s.nguoi_giao, ch: s.cua_hang, sp: s.san_pham, hd: s.ma_phieu, so: dglTach_(s.so_lieu), gc: '', anh: '' }, s);
     if (x.tt !== 'xong') { x.tt = 'tra'; x.qua = false; x.het = 1; } ds.push(x);
   });
   return ds.filter(function (x) { return x.tt !== 'xong' || x.ng >= tu; }).sort(function (a, b) { return a.ng < b.ng ? 1 : a.ng > b.ng ? -1 : a.nv < b.nv ? -1 : a.nv > b.nv ? 1 : a.k < b.k ? -1 : 1; });
@@ -95,18 +94,20 @@ function gtrDs_(nv, p) {
   var ns = gtrNhom_(nv).filter(function (n) { return !p.nhom || n === p.nhom; }); if (!ns.length) return { ok: false, loi: 'Không có quyền.' };
   var kho = {}; if (ns.indexOf('kho') >= 0) try { kho = JSON.parse(PropertiesService.getScriptProperties().getProperty('ONE_KL_SO') || '{}'); } catch (e) {}
   var ds = gtrLoc_(nv, gtrDong_(ns)), xong = 0;
-  return { ok: true, nhom: ns, ten: GTR.TEN, ly: GTR.LY, mo: GTR.MO, duyet: nv.vai === 'chu', doi_nguoi: nv.vai === 'chu' || (nv.vai === 'ql' && klVanHanh_(nv)), nay: homNay_(), chua_so: kho.ds || [], luc: String(kho.luc || '').replace('T', ' ').slice(0, 16),
-    dong: ds.filter(function (x) { return x.tt !== 'xong' || ++xong <= 150; }).map(function (x) { delete x.bao; delete x.tab; return x; }) };
+  return { ok: true, nhom: ns, ten: GTR.TEN, ly: GTR.LY, mo: GTR.MO, duyet: nv.vai === 'chu', doi_nguoi: nv.vai === 'chu' || (nv.vai === 'ql' && klVanHanh_(nv)), nay: homNay_(), chua_so: kho.ds || [], cham: ns.indexOf('kho') >= 0 && nv.vai !== 'nv' ? dglTong_() : [], cham_goi: DGL.CHAM, luc: String(kho.luc || '').replace('T', ' ').slice(0, 16),
+    dong: ds.filter(function (x) { return x.tt !== 'xong' || ++xong <= 150; }).map(dglGon_) };
 }
 
 /* ---------- GHI ---------- */
 /** ds: [{x: dòng lệch, moi: {cột: giá trị}, nk: việc}]. Hàng chưa có thì thêm kèm số liệu lúc đó. */
 function gtrLuu_(ds, ai) {
   if (!ds.length) return; var sh = tabMoi_('NT7', GTR.TAB); if (sh.getLastRow() === 0) { sh.getRange(1, 1, sh.getMaxRows(), GTR.COT.length).setNumberFormat('@'); sh.appendRow(GTR.COT); }
-  var v = sh.getDataRange().getValues(), o = {}, them = [], luc = bayGio_(); for (var h = 1; h < v.length; h++) o[String(v[h][0])] = h;
+  var v = sh.getDataRange().getValues(), o = {}, them = [], luc = bayGio_();
+  if (v[0].length < GTR.COT.length) { var rong = sh.getMaxColumns(); if (rong < GTR.COT.length) sh.insertColumnsAfter(rong, GTR.COT.length - rong); sh.getRange(1, 1, 1, GTR.COT.length).setValues([GTR.COT]); }
+  for (var h = 1; h < v.length; h++) o[String(v[h][0])] = h;
   ds.forEach(function (d) {
     var x = d.x, h = o[x.k], r = {};
-    if (h) GTR.COT.forEach(function (c, i) { r[c] = giaTri_(v[h][i]); });
+    if (h) GTR.COT.forEach(function (c, i) { r[c] = v[h][i] == null ? '' : giaTri_(v[h][i]); });
     else r = { khoa: x.k, nhom: x.n, ngay: x.ng, loai: x.l, nguoi_giao: x.nv, cua_hang: x.ch, san_pham: x.sp, ma_phieu: x.hd, so_lieu: x.so.map(function (s) { return s[0] + ': ' + s[1]; }).join('; '), trang_thai: GTR.TT.cho, trach_nhiem: x.tn };
     if (d.nk) { var nk = [], cu = {}; try { nk = JSON.parse(r.nhat_ky || '[]'); } catch (e) {} Object.keys(d.moi).forEach(function (c) { if (r[c]) cu[c] = r[c]; }); nk.push({ luc: luc, ai: ai, viec: d.nk, cu: cu, moi: d.moi }); r.nhat_ky = JSON.stringify(nk.slice(-20)); }
     Object.assign(r, d.moi); var a = GTR.COT.map(function (c) { return r[c] == null ? '' : String(r[c]); });
@@ -125,26 +126,27 @@ function gtrAnh_(nv, x, tep, msk) {
 }
 /** p: nhom, khoa [..], viec: tra (ly_do, noi_dung, tep, ma_su_kien) | hoi (noi_dung) | dong (ket_qua) | nguoi (noi_dung). tra + nguoi: bộ phận; hoi + dong: chỉ Giám đốc. */
 function gtrGhi_(nv, p) {
-  var chu = nv.vai === 'chu', viec = p.viec, nhom = String(p.nhom || ''), ten = vcTen_(nv), nd = ntChu_(p.noi_dung, 500), ks = [].concat(p.khoa || []).map(String).filter(function (k, i, a) { return k && a.indexOf(k) === i; }).slice(0, 100), viecTen = { tra: 'giải trình', hoi: 'hỏi thêm', dong: 'đóng dòng', nguoi: 'đổi người chịu trách nhiệm' };
+  var chu = nv.vai === 'chu', viec = p.viec, nhom = String(p.nhom || ''), ten = vcTen_(nv), nd = ntChu_(p.noi_dung, 500), ks = [].concat(p.khoa || []).map(String).filter(function (k, i, a) { return k && a.indexOf(k) === i; }).slice(0, 100), viecTen = { mo: 'mở lại', tra: 'giải trình', hoi: 'hỏi thêm', dong: 'đóng dòng', nguoi: 'đổi người chịu trách nhiệm' };
   if (gtrNhom_(nv).indexOf(nhom) < 0) return { ok: false, loi: 'Không có quyền.' }; if (!viecTen[viec] || !ks.length) return { ok: false, loi: 'Lệnh sai.' };
-  if ((viec === 'hoi' || viec === 'dong') && !chu) return { ok: false, loi: 'Chỉ Giám đốc duyệt và đóng dòng.' };
+  if ((viec === 'hoi' || viec === 'dong' || viec === 'mo') && !chu) return { ok: false, loi: 'Chỉ Giám đốc duyệt và đóng dòng.' };
   if (viec === 'nguoi' && (nhom !== 'kho' || !(chu || (nv.vai === 'ql' && klVanHanh_(nv))))) return { ok: false, loi: 'Chỉ quản lý làm được việc này.' };
+  if (viec === 'mo') { if (nhom !== 'kho') return { ok: false, loi: 'Lệnh sai.' }; var km = dglMo_(ks, ten); if (km.ok) nhatKy_(nv.id, 'giai_trinh_mo', 'NT7.' + GTR.TAB, ks.join(', ').slice(0, 2000), null, km.moi); return km; }
   var kiem = function () { var ds = gtrLoc_(nv, gtrDong_([nhom])).filter(function (x) { return ks.indexOf(x.k) >= 0; }); if (ds.length !== ks.length) throw slLoi_('Có dòng không còn trong danh sách. Tải lại rồi làm tiếp.'); if (ds.some(function (x) { return x.tt === 'xong'; })) throw slLoi_('Có dòng đã đóng rồi. Tải lại rồi làm tiếp.'); return ds; };
   try {
     var moi, luc = bayGio_(), link = '';
     if (viec === 'tra') {
       if (p.tep) { if (nhom !== 'anh' || ks.length !== 1) throw slLoi_('Mỗi lần gắn ảnh cho 1 phiếu.'); link = gtrAnh_(nv, kiem()[0], p.tep, String(p.ma_su_kien || '').replace(/[^\w-]/g, '').slice(0, 40)); } // gửi ảnh ngoài khóa
       else if (nhom === 'anh') throw slLoi_('Chọn ảnh phiếu.'); else { if (GTR.LY[nhom].concat(nhom === 'tien' ? GTR.LY.gia : []).indexOf(p.ly_do) < 0) throw slLoi_('Chọn lý do.'); if (nd.length < 5) throw slLoi_('Ghi rõ thêm (ít nhất 5 chữ).'); }
-      moi = { trang_thai: GTR.TT.tra, ly_do: link ? 'Đã gắn ảnh mới' : p.ly_do, giai_trinh: nd, gt_nguoi: ten, gt_luc: luc }; if (link) Object.assign(moi, { anh_moi: link, trang_thai: GTR.TT.xong, ket_qua: 'Đã sửa', dong_nguoi: ten, dong_luc: luc });
+      moi = { trang_thai: GTR.TT.tra, ly_do: link ? 'Đã gắn ảnh mới' : p.ly_do, giai_trinh: nd, gt_nguoi: ten, gt_luc: luc }; if (nhom === 'kho') Object.assign(moi, { so_moi: '', dg_luc: '', dg_kq: '' }); if (link) Object.assign(moi, { anh_moi: link, trang_thai: GTR.TT.xong, ket_qua: 'Đã sửa', dong_nguoi: ten, dong_luc: luc });
     } else if (viec === 'hoi') { if (nd.length < 5) throw slLoi_('Ghi rõ cần hỏi gì (ít nhất 5 chữ).'); moi = { trang_thai: GTR.TT.hoi, hoi_them: nd, hoi_luc: luc, han: ngayCong_(homNay_(), GTR.HAN) }; }
     else if (viec === 'nguoi') { if (dsChon_().nguoi.indexOf(nd) < 0) throw slLoi_('Chọn người trong danh sách nhân viên.'); moi = { trach_nhiem: nd }; }
-    else { if (KL.DONG.indexOf(p.ket_qua) < 0) throw slLoi_('Chọn cách đóng dòng.'); moi = { trang_thai: GTR.TT.xong, ket_qua: p.ket_qua, dong_nguoi: ten, dong_luc: luc }; }
+    else { if (KL.DONG.concat(nhom === 'kho' ? [DGL.CC, DGL.LOI] : []).indexOf(p.ket_qua) < 0) throw slLoi_('Chọn cách đóng dòng.'); moi = { trang_thai: GTR.TT.xong, ket_qua: p.ket_qua, dong_nguoi: ten, dong_luc: luc }; }
     var kq = dlKhoa_(function () {
       var ds = kiem(), loi = []; if (viec === 'tra' && !link && ds.some(function (x) { return GTR.LY[x.lg || nhom].indexOf(p.ly_do) < 0; })) throw slLoi_('Lý do này không dùng cho dòng đang chọn.');
-      if (viec === 'dong' || link) loi = gtrDongTab_(ds.filter(function (x) { return x.tab; }), moi.ket_qua); // ghi Sheet trước: hai nơi không lệch nhau
+      if (viec === 'dong' || link) loi = moi.ket_qua === DGL.LOI ? [] : gtrDongTab_(ds.filter(function (x) { return x.tab; }), dglTab_(moi.ket_qua)); // ghi Sheet trước: hai nơi không lệch nhau
       if (link && loi.length) { Object.assign(moi, { trang_thai: GTR.TT.tra, ket_qua: '', dong_nguoi: '', dong_luc: '' }); loi = []; } // Sheet vừa đổi: ảnh đã lên, để chờ Giám đốc đóng
       var dc = ds.filter(function (x) { return loi.indexOf(x.k) < 0; });
-      gtrLuu_(dc.map(function (x) { return { x: x, moi: moi.ket_qua && x.tab ? Object.assign({ ghi_tab: '1' }, moi) : moi, nk: viecTen[viec] }; }), ten);
+      gtrLuu_(dc.map(function (x) { return { x: x, moi: moi.ket_qua && moi.ket_qua !== DGL.LOI && x.tab ? Object.assign({ ghi_tab: '1' }, moi) : moi, nk: viecTen[viec] }; }), ten);
       nhatKy_(nv.id, 'giai_trinh_' + viec, 'NT7.' + GTR.TAB, dc.map(function (x) { return x.k; }).join(', ').slice(0, 2000), null, moi);
       return { ok: true, xong: dc.map(function (x) { return x.k; }), hong: loi, ds: dc, moi: moi };
     });
@@ -198,7 +200,7 @@ function gtrBao_() {
   if (loi) throw new Error(loi); return n;
 }
 function gtrQuet_() {
-  var bd = Date.now(), n = '', loi = '', tin = ''; try { demMoi_('NT4.kho_lech_tinh_one'); n = gtrTinhQuy_(); tin = gtrBao_() + ' nhóm có tin'; } catch (e) { loi = String(e && e.message || e); }
+  var bd = Date.now(), n = '', loi = '', tin = ''; try { demMoi_('NT4.kho_lech_tinh_one'); n = gtrTinhQuy_(); try { var dg = dglChay_(null, 10); tin = dg.ok ? 'so lại kho: đóng ' + dg.dem.het + ', châm chước ' + dg.dem.cham + ', còn ' + (dg.dem.con + dg.dem.chua) + (dg.loi ? ', lỗi ' + dg.loi + ' ngày' : '') + ' · ' : dg.loi + ' · '; } catch (e) { tin = 'so lại kho lỗi: ' + String(e && e.message || e).slice(0, 150) + ' · '; } tin += gtrBao_() + ' nhóm có tin'; } catch (e) { loi = String(e && e.message || e); }
   tabMoi_('NT8', 'log_dong_bo').appendRow([bayGio_(), 'giai_trinh', 'NT5.' + SQ.DOC, 'NT5.' + GTR.TINH, n, Math.round((Date.now() - bd) / 1000), loi, tin]);
 }
 /** "Không phải lỗi" ở Chốt ngày cho lệch kho, giá khác bảng giá, hoặc cửa hàng thu luôn mà ghi nợ = đóng dòng giải trình → chỉ Giám đốc. k: slKeHoach_ */

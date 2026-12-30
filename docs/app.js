@@ -66,7 +66,7 @@ async function api(loai, d = {}) {
   const lanToiDa = DOC_LAI_DUOC.has(loai) ? 3 : 1;
   for (let lan = 1; lan <= lanToiDa && !r; lan++) {
     try {
-      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), ['ghi', 'kh_ghi', 'kh_huy', 'kng_kiem', 'kng_lech', 'gtr_ghi', 'sq_gui', 'hd_anh', 'gt_gui', 'ch_moi_gui', 'don_gui', 'td_gui', 'vd_hoan', 'ghim_toa_do', 'ghim_sai', 'ghim_sai_duyet', 'sl_sua', 'dl_ghi', 'dl_sua', 'sll_bao', 'sll_xl', 'tt_xl', 'tt_ph', 'tt_them', 'nt_nop', 'nt_nhan', 'nt_huy', 'qt_ghi', 'qt_dem', 'qt_huy'].includes(loai) || /^(sg_(?!xem)|chdm_|kt_)/.test(loai) ? 90000 : 30000); // không chờ mãi khi mạng / máy chủ treo
+      const ac = new AbortController(), hen = setTimeout(() => ac.abort(), ['ghi', 'kh_ghi', 'kh_huy', 'kng_kiem', 'kng_lech', 'gtr_ghi', 'gtr_lai', 'sq_gui', 'hd_anh', 'gt_gui', 'ch_moi_gui', 'don_gui', 'td_gui', 'vd_hoan', 'ghim_toa_do', 'ghim_sai', 'ghim_sai_duyet', 'sl_sua', 'dl_ghi', 'dl_sua', 'sll_bao', 'sll_xl', 'tt_xl', 'tt_ph', 'tt_them', 'nt_nop', 'nt_nhan', 'nt_huy', 'qt_ghi', 'qt_dem', 'qt_huy'].includes(loai) || /^(sg_(?!xem)|chdm_|kt_)/.test(loai) ? 90000 : 30000); // không chờ mãi khi mạng / máy chủ treo
       try { const res = await fetch(API_URL, { method: 'POST', redirect: 'follow', signal: ac.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ loai, token: S.tok, ...d }) });
         r = await res.json(); } finally { clearTimeout(hen); }
     } catch (e) { if (lan < lanToiDa) await new Promise((ok) => setTimeout(ok, 500 * lan)); }
@@ -2517,6 +2517,12 @@ async function veGhimSai(body) {
 const GX = { chi: '', nhom: '', ngay: '', loai: '', tab: 'mo', chon: new Set(), r: null };
 const GX_TT = { cho: ['s2', 'Chờ giải trình'], hoi: ['s2', 'Cần bổ sung'], tra: ['s4', 'Đã phản hồi'], xong: ['s1', 'Đã xong'] };
 const gxTab = (x) => (x.tt === 'cho' || x.tt === 'hoi' ? 'mo' : x.tt);
+/* Kho trả lời xong máy so lại (V-261230-07): hết lệch / hàng đổi lệch ít thì máy tự đóng, còn lại Giám đốc quyết */
+function gxLai(x) {
+  if (x.n !== 'kho' || !(x.sm || []).length && x.dk !== 'chua') return '';
+  const chu = x.dk === 'chua' ? 'Chưa có sổ kho của người này, chưa so lại được.' : x.dk === 'mo' ? 'Giám đốc đã mở lại dòng này.' : x.dk === 'con' ? 'Kho đã trả lời nhưng số chưa khớp.' : x.dk === 'cham' ? 'Hàng đổi lệch ít, được châm chước.' : 'Số đã khớp.';
+  return `<div class="klgt gxlai${x.dk === 'con' && x.tt !== 'xong' ? ' gxh' : ''}">🔁 <b>${chu}</b>${(x.sm || []).length ? `<div>Số bây giờ: ${x.sm.map(([a, b]) => esc(a) + ' <b>' + esc(b) + '</b>').join(' · ')}</div>` : ''}<div class="mut">Máy so lại ${esc(x.sl)}</div></div>`;
+}
 const gxTen = (x) => [x.nv, x.ch, x.n === 'kho' ? x.sp : ''].filter(Boolean).join(' · ');
 async function manGiaiTrinh(body, chi) {
   if (GX.chi !== chi) { GX.nhom = GX.loai = ''; GX.tab = 'mo'; } GX.chi = chi; GX.chon.clear(); const ten = chi ? 'Kho lệch · Hà Nội' : 'Cần giải trình';
@@ -2536,7 +2542,9 @@ function gxDong(x, r) {
     ${x.n !== 'anh' && x.tn && x.l !== 'Sổ quỹ chưa khớp' ? `<div class="gxtn">${x.n === 'kho' ? 'Người liên quan' : 'Sale phụ trách'}: <b>${esc(x.tn)}</b>${mo && x.n === 'kho' && r.doi_nguoi ? ' <button class="btn nho" data-gn>Đổi người</button>' : ''}</div>` : ''}
     ${x.ly || x.gt ? `<div class="klgt">💬 <b>${esc(x.ly)}</b>${x.gt ? (x.ly ? ': ' : '') + esc(x.gt) : ''}${x.am ? ` · <a href="${esc(x.am)}" target="_blank" rel="noopener">Xem ảnh mới</a>` : ''}<div class="mut">${esc(x.gn)} · ${esc(x.gl)}</div></div>` : ''}
     ${x.hoi ? `<div class="klgt gxh">❓ Giám đốc hỏi: ${esc(x.hoi)}<div class="mut">${esc(x.hl)}</div></div>` : ''}
-    ${mo ? `<div class="hang" style="flex-wrap:wrap">${r.duyet ? '<button class="btn nho p" data-gd>Đóng dòng</button>' + (x.n === 'anh' ? '' : '<button class="btn nho" data-gh>Hỏi thêm</button>') : ''}<button class="btn nho ${r.duyet ? '' : 'p'}" data-gt>${x.n === 'anh' ? 'Bổ sung ảnh' : x.gt || x.ly ? 'Sửa trả lời' : 'Giải trình'}</button></div>` : ''}</div>`;
+    ${gxLai(x)}
+    ${!mo && r.duyet && x.n === 'kho' && x.dn ? '<div class="hang"><button class="btn nho" data-gm>Mở lại</button></div>' : ''}
+    ${mo && r.duyet && x.n === 'kho' ? '<div class="hang" style="flex-wrap:wrap"><button class="btn nho p" data-gcc>Châm chước</button><button class="btn nho" data-gh>Hỏi thêm</button><button class="btn nho" data-gtl>Tính lỗi</button></div>' : mo ? `<div class="hang" style="flex-wrap:wrap">${r.duyet ? '<button class="btn nho p" data-gd>Đóng dòng</button>' + (x.n === 'anh' ? '' : '<button class="btn nho" data-gh>Hỏi thêm</button>') : ''}<button class="btn nho ${r.duyet ? '' : 'p'}" data-gt>${x.n === 'anh' ? 'Bổ sung ảnh' : x.gt || x.ly ? 'Sửa trả lời' : 'Giải trình'}</button></div>` : ''}</div>`;
 }
 function veGiaiTrinh(body) {
   const r = GX.r, ten = GX.chi ? 'Kho lệch · Hà Nội' : r.nhom.join() === 'anh' ? 'Bổ sung ảnh hóa đơn' : 'Cần giải trình', nhieu = r.nhom.length > 1, trong = r.dong.filter((x) => !GX.nhom || x.n === GX.nhom), dem = (t) => trong.filter((x) => gxTab(x) === t).length;
@@ -2544,18 +2552,21 @@ function veGiaiTrinh(body) {
   if (GX.ngay && !ngays.includes(GX.ngay)) ngays.unshift(GX.ngay); if (GX.loai && !loais.includes(GX.loai)) GX.loai = '';
   const ds = tabs.filter((x) => (!GX.ngay || x.ng === GX.ngay) && (!GX.loai || x.l === GX.loai)); [...GX.chon].forEach((k) => { if (!ds.some((x) => x.k === k)) GX.chon.delete(k); });
   const ve = () => veGiaiTrinh(body), co = new Map(r.dong.map((x) => [x.k, x])), tim = (e) => co.get(e.closest('[data-gx]').dataset.gx);
-  body.innerHTML = `<h2 class="t">${ten}</h2><p class="mut">${GX.nhom === 'kho' ? `Đơn vị: gói. Sổ kho so với vận đơn.${r.luc ? ' Kiểm lần cuối ' + esc(r.luc) + '.' : ''} ` : ''}${r.duyet ? 'Chỉ anh đóng được dòng.' : GX.nhom === 'anh' ? 'Bổ sung ảnh trong 2 ngày. Có ảnh là xong.' : 'Trả lời trong 2 ngày. Giám đốc xem rồi đóng dòng.'}</p>
+  body.innerHTML = `<h2 class="t">${ten}</h2><p class="mut">${GX.nhom === 'kho' ? `Đơn vị: gói. Sổ kho so với vận đơn.${r.luc ? ' Kiểm lần cuối ' + esc(r.luc) + '.' : ''} ` : ''}${GX.nhom === 'kho' ? `Kho trả lời xong máy so lại: hết lệch thì tự đóng, hàng đổi lệch từ ${r.cham_goi} gói trở xuống được châm chước, ${r.duyet ? 'còn lại anh quyết.' : 'còn lại Giám đốc xem. Trả lời trong 2 ngày.'}` : r.duyet ? 'Chỉ anh đóng được dòng.' : GX.nhom === 'anh' ? 'Bổ sung ảnh trong 2 ngày. Có ảnh là xong.' : 'Trả lời trong 2 ngày. Giám đốc xem rồi đóng dòng.'}</p>
     ${!r.mo && !GX.chi && r.duyet ? '<div class="panel ntthu">Đang chạy thử, bộ phận Thanh toán và Ảnh hóa đơn chưa thấy mục này.</div>' : ''}
     ${nhieu ? `<div class="gxb">${r.nhom.map((n) => { const a = r.dong.filter((x) => x.n === n), q = a.filter((x) => x.qua).length, c = a.filter((x) => gxTab(x) === 'mo').length, t = a.filter((x) => x.tt === 'tra').length; return `<button data-gn1="${n}" class="${GX.nhom === n ? 'on' : ''}" aria-pressed="${GX.nhom === n}"><b>${esc(r.ten[n])}</b><span>Chờ trả lời <b>${c}</b></span><span class="${q ? 'bad' : ''}">Quá hạn <b>${q}</b></span><span>Chờ duyệt <b>${t}</b></span></button>`; }).join('')}</div>` : ''}
     ${!GX.nhom || GX.nhom === 'kho' ? r.chua_so.map((c) => `<div class="klso">${esc(ddmmJ(c.ngay))}: ${c.ca_ngay ? 'chưa có sổ kho, chưa so được' : 'chưa có sổ kho của ' + esc(c.nv.join(', '))}</div>`).join('') : ''}
     <div class="seg">${[['mo', 'Chờ trả lời'], ['tra', 'Chờ duyệt'], ['xong', 'Đã xong']].map(([k, t]) => `<button data-gb="${k}" class="${GX.tab === k ? 'on' : ''}">${t} (${dem(k)})</button>`).join('')}</div>
+    ${GX.nhom === 'kho' && r.cham.length ? `<details class="cnd panel"><summary>Đã châm chước theo người</summary>${[...new Set(r.cham.map((c) => c.th))].map((th) => `<div class="mut">Tháng ${esc(th.slice(5) + '/' + th.slice(0, 4))}</div>${r.cham.filter((c) => c.th === th).map((c) => `<div class="cni"><div><b>${esc(c.nv)}</b><span>${c.n} lần · ${soVN(c.goi)} gói</span></div></div>`).join('')}`).join('')}</details>` : ''}
+    ${GX.nhom === 'kho' && GX.tab === 'tra' && r.duyet && ds.length ? '<button class="btn nho" id="gxsl">🔁 So lại ngay</button>' : ''}
     <div class="klloc">${loais.length > 1 ? loais.map((l) => `<button class="btn nho ${GX.loai === l ? 'p' : ''}" data-gl="${esc(l)}">${esc(l)} ${tabs.filter((x) => x.l === l).length}</button>`).join('') : ''}
       <select class="o" id="gxng" aria-label="Lọc theo ngày"><option value="">Mọi ngày</option>${ngays.map((d) => `<option value="${esc(d)}" ${d === GX.ngay ? 'selected' : ''}>${esc(ddmmJ(d))}</option>`).join('')}</select></div>
     ${ds.length > 1 && GX.tab !== 'xong' && (r.duyet || GX.nhom !== 'anh') ? `<label class="gxc gxall"><input type="checkbox" id="gxall"> Chọn cả ${ds.length} dòng</label>` : ''}
     ${ds.map((x) => gxDong(x, r)).join('') || `<div class="panel mut">${{ mo: 'Không có dòng nào chờ trả lời.', tra: 'Không có dòng nào chờ duyệt.', xong: 'Chưa có dòng nào đóng trong 30 ngày qua.' }[GX.tab]}</div>`}<div id="gxtb"></div>`;
   const thanh = () => { const n = GX.chon.size, a = $('#gxall'); if (a) { a.checked = n === ds.length; a.indeterminate = n > 0 && n < ds.length; }
     const c = [...GX.chon].map((k) => co.get(k)), mot = new Set(c.map((x) => x.lg || x.n)).size === 1 && c[0].n !== 'anh';
-    $('#gxtb').innerHTML = n ? `<div class="gxbar"><b>${n} dòng</b>${r.duyet ? '<button class="btn nho p" id="gxd">Đóng dòng</button>' + (c.some((x) => x.n === 'anh') ? '' : '<button class="btn nho" id="gxh">Hỏi thêm</button>') : ''}${mot ? '<button class="btn nho" id="gxt">Giải trình chung</button>' : ''}</div>` : '';
+    $('#gxtb').innerHTML = n ? `<div class="gxbar"><b>${n} dòng</b>${r.duyet && c.every((x) => x.n === 'kho') ? '<button class="btn nho p" id="gxcc">Châm chước</button><button class="btn nho" id="gxh">Hỏi thêm</button><button class="btn nho" id="gxtl">Tính lỗi</button>' : r.duyet ? '<button class="btn nho p" id="gxd">Đóng dòng</button>' + (c.some((x) => x.n === 'anh') ? '' : '<button class="btn nho" id="gxh">Hỏi thêm</button>') : ''}${mot && !(r.duyet && c[0].n === 'kho') ? '<button class="btn nho" id="gxt">Giải trình chung</button>' : ''}</div>` : '';
+    if ($('#gxcc')) { $('#gxcc').onclick = () => gxHopKho(c, 'Châm chước', ve); $('#gxtl').onclick = () => gxHopKho(c, 'Tính lỗi', ve); }
     if ($('#gxd')) $('#gxd').onclick = () => gxHopDong(c, ve); if ($('#gxh')) $('#gxh').onclick = () => gxHopHoi(c, ve); if ($('#gxt')) $('#gxt').onclick = () => gxHopTra(c, ve); };
   const bam = (s, f) => body.querySelectorAll(s).forEach((b) => (b.onclick = () => f(b)));
   bam('[data-gn1]', (b) => { GX.nhom = GX.nhom === b.dataset.gn1 ? '' : b.dataset.gn1; GX.loai = GX.ngay = ''; ve(); });
@@ -2563,6 +2574,8 @@ function veGiaiTrinh(body) {
   $('#gxng').onchange = (e) => { GX.ngay = e.target.value; ve(); };
   body.querySelectorAll('[data-gc]').forEach((i) => (i.onchange = () => { const k = tim(i).k; if (i.checked) GX.chon.add(k); else GX.chon.delete(k); thanh(); }));
   if ($('#gxall')) $('#gxall').onchange = (e) => { GX.chon.clear(); if (e.target.checked) ds.forEach((x) => GX.chon.add(x.k)); body.querySelectorAll('[data-gc]').forEach((i) => (i.checked = e.target.checked)); thanh(); };
+  bam('[data-gcc]', (b) => gxHopKho([tim(b)], 'Châm chước', ve)); bam('[data-gtl]', (b) => gxHopKho([tim(b)], 'Tính lỗi', ve)); bam('[data-gm]', (b) => { b.disabled = true; gxGui([tim(b)], { viec: 'mo' }, ve).then((ok) => { if (!ok && b.isConnected) b.disabled = false; }); });
+  if ($('#gxsl')) $('#gxsl').onclick = (e) => { e.target.disabled = true; e.target.textContent = 'Đang so lại…'; gxSoLai(ds, ve, true); };
   bam('[data-gd]', (b) => gxHopDong([tim(b)], ve)); bam('[data-gh]', (b) => gxHopHoi([tim(b)], ve)); bam('[data-gt]', (b) => gxHopTra([tim(b)], ve)); bam('[data-gn]', (b) => gxHopNguoi(tim(b), ve)); thanh();
 }
 /** Gửi theo từng nhóm, mỗi lượt tối đa 100 dòng. Dòng nào máy chủ báo xong mới đổi trên màn. */
@@ -2574,13 +2587,24 @@ async function gxGui(ds, p, ve) {
       const m = k.moi; n += k.xong.length; chuaBao = chuaBao || k.chua_bao;
       a.filter((x) => k.xong.includes(x.k)).forEach((x) => { GX.chon.delete(x.k);
         if (p.viec === 'tra') Object.assign(x, { tt: 'tra', qua: false, ly: m.ly_do, gt: m.giai_trinh, gn: m.gt_nguoi, gl: 'vừa xong' }, m.anh_moi ? { am: m.anh_moi } : {}, m.ket_qua ? { tt: 'xong', kq: m.ket_qua, dn: m.dong_nguoi } : {}); if (p.viec === 'hoi') Object.assign(x, { tt: 'hoi', qua: false, hoi: m.hoi_them, hl: 'vừa xong', han: m.han });
-        if (p.viec === 'dong') Object.assign(x, { tt: 'xong', qua: false, kq: m.ket_qua, dn: m.dong_nguoi }); if (p.viec === 'nguoi') x.tn = m.trach_nhiem; });
+        if (p.viec === 'dong') Object.assign(x, { tt: 'xong', qua: false, kq: m.ket_qua, dn: m.dong_nguoi }); if (p.viec === 'mo') Object.assign(x, { tt: 'tra', kq: '', dn: '', dk: 'mo' }); if (p.viec === 'tra' && x.n === 'kho') Object.assign(x, { sm: [], sl: '', dk: '' }); if (p.viec === 'nguoi') x.tn = m.trach_nhiem; });
       if (k.hong.length) loi = `${k.hong.length} dòng chưa đóng được vì Sheet vừa đổi. Mở lại mục này rồi thử tiếp.`;
     } }
   if (n && $('#body') === body && body.querySelector('#gxng')) ve();
   if (n) taiTB(true);
   if (loi) { bao(n ? `Xong ${n} dòng. ${loi}` : loi); return false; }
-  bao(chuaBao ? 'Đã lưu, nhưng chưa gửi được thông báo.' : { tra: p.tep ? 'Đã bổ sung ảnh' : 'Đã gửi trả lời', hoi: 'Đã hỏi lại bộ phận', dong: `Đã đóng ${n} dòng`, nguoi: 'Đã đổi người' }[p.viec]); return true;
+  bao(chuaBao ? 'Đã lưu, nhưng chưa gửi được thông báo.' : { tra: p.tep ? 'Đã bổ sung ảnh' : 'Đã gửi trả lời', hoi: 'Đã hỏi lại bộ phận', dong: `Đã đóng ${n} dòng`, nguoi: 'Đã đổi người', mo: 'Đã mở lại, nằm ở Chờ duyệt' }[p.viec]);
+  if (p.viec === 'tra' && ds[0].n === 'kho') gxSoLai(ds, ve); return true;
+}
+/** Máy so lại các dòng kho đã trả lời, mỗi lượt tối đa 4 ngày. Lỗi thì lượt chạy 7h, 13h, 19h của máy chủ làm tiếp. */
+async function gxSoLai(ds, ve, tay) {
+  const body = $('#body'), ng = [...new Set(ds.map((x) => x.ng))], d = { het: 0, cham: 0, con: 0, chua: 0 }; let loi = '', thieu = '';
+  for (let i = 0; i < ng.length && !loi; i += 4) {
+    const a = ds.filter((x) => ng.slice(i, i + 4).includes(x.ng)), k = await api('gtr_lai', { khoa: a.map((x) => x.k) }); if (!k.ok) { loi = k.loi; break; } if (k.loi) thieu = 'Có ngày chưa đọc được sổ.';
+    Object.keys(d).forEach((n) => (d[n] += k.dem[n])); const m = new Map(k.dong.map((x) => [x.k, x])); a.forEach((x) => { if (m.has(x.k)) Object.assign(x, m.get(x.k)); });
+  }
+  loi = loi || thieu; if ($('#body') === body && body.querySelector('#gxng')) ve(); taiTB(true); const n = d.het + d.cham + d.con + d.chua;
+  if (n) bao(`Máy so lại ${n} dòng: ${[d.het && d.het + ' đã khớp', d.cham && d.cham + ' châm chước', d.con && d.con + ' còn lệch', d.chua && d.chua + ' chưa có sổ kho'].filter(Boolean).join(', ')}.${loi ? ' ' + loi : ''}`); else if (loi || tay) bao(loi || 'Không có dòng nào cần so lại.');
 }
 const gxDau = (ds) => (ds.length === 1 ? `<p><b>${esc(gxTen(ds[0]))}</b><br><span class="mut">${esc(ddmmJ(ds[0].ng))} · ${ds[0].so.map(([a, b]) => esc(a + ' ' + b)).join(' · ') || esc(ds[0].l)}</span></p>` : `<p class="mut">Áp cho ${ds.length} dòng đang chọn.</p>`);
 /** nut: id nút gửi. lam() trả true khi xong → đóng hộp. */
@@ -2590,6 +2614,12 @@ function gxHopDong(ds, ve) {
   hop(`<h3>Đóng ${ds.length} dòng</h3>${gxDau(ds)}${chua ? `<p class="bad">${chua} dòng chưa có trả lời của bộ phận.</p>` : ''}<p class="mut">"Đã sửa": số đã được sửa hoặc đã rõ. "Không phải lỗi": bỏ khỏi danh sách lệch.</p>
     <div class="hang" style="flex-wrap:wrap"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn" id="gxk">Không phải lỗi</button><button class="btn p" id="gxs">Đã sửa</button></div>`);
   [['#gxs', 'Đã sửa'], ['#gxk', 'Không phải lỗi']].forEach(([i, v]) => gxNut(i, () => gxGui(ds, { viec: 'dong', ket_qua: v }, ve)));
+}
+function gxHopKho(ds, kq, ve) {
+  const chua = ds.filter((x) => gxTab(x) === 'mo').length, cc = kq === 'Châm chước', kl = ds.some((x) => x.l === 'Kho lệch'), khac = ds.some((x) => x.l !== 'Kho lệch');
+  hop(`<h3>${kq} ${ds.length} dòng</h3>${gxDau(ds)}${chua ? `<p class="bad">${chua} dòng kho chưa trả lời.</p>` : ''}<p class="mut">${cc ? 'Đóng dòng, không trừ tiền. Số lệch vẫn được cộng vào bảng châm chước theo người.' : [khac ? 'Tạo khoản trừ lệch kho cho người liên quan, chờ anh duyệt ở mục Thưởng / trừ.' : '', kl ? 'Dòng Kho lệch: khoản trừ có sẵn ở mục Thưởng / trừ được giữ nguyên.' : ''].filter(Boolean).join(' ')}</p>
+    <div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="gxok">${kq}</button></div>`);
+  gxNut('#gxok', () => gxGui(ds, { viec: 'dong', ket_qua: kq }, ve));
 }
 function gxHopHoi(ds, ve) {
   hop(`<h3>Hỏi thêm</h3>${gxDau(ds)}<textarea class="o" id="gxv" rows="3" maxlength="500" placeholder="Cần bộ phận nói rõ điều gì?" aria-label="Nội dung hỏi thêm"></textarea><p class="mut">Bộ phận nhận thông báo, có thêm 2 ngày để trả lời.</p><div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="gxok">Gửi</button></div>`);
@@ -3557,7 +3587,7 @@ function moThaoTac() {
   $('#hok').onclick = (e) => { e.target.disabled = true; xemThay(S.toi.id, true).then((ok) => { if (!ok) e.target.disabled = false; }); };
 }
 const THAY_TEN = { don_dat_one: 'Đơn đặt', ghe_tham_one: 'Ghé thăm', hoa_don_one: 'Hóa đơn giao', kiem_ton_one: 'Kiểm tồn cửa hàng', phieu_kho_one: 'Phiếu kho', so_ngay_one: 'Sổ ngày', cuoi_ngay_one: 'Cuối ngày', ke_hoach_one: 'Kế hoạch', viec_one: 'Giao việc', phan_hoi_one: 'Phản hồi khách', khach_one: 'Khách mới', don_le_one: 'Đơn khách lẻ', cham_soc_one: 'Chăm sóc khách', de_xuat_one: 'Đề xuất', nhan_xet_one: 'Nhận xét',
-  don_gui: 'Gửi đơn đặt', don_len: 'Lên đơn', gt_gui: 'Ghé thăm', ch_moi_gui: 'Cửa hàng mới', ch_note_ghi: 'Ghi chú cửa hàng', chdm_gui: 'Phiếu cửa hàng', ghim_toa_do: 'Ghim vị trí', ghim_sai: 'Báo ghim sai', vd_trang_thai: 'Trạng thái giao', vd_hoan: 'Hoãn giao', vd_hoan_xong: 'Xong hoãn giao', nv_cu_bam: 'Nhiệm vụ', bc_gui: 'Báo cáo ngày', bc_ky_gui: 'Báo cáo tuần, tháng', viec_cu_sua: 'Sửa việc', viec_sua_nhieu: 'Sửa nhiều việc', td_gui: 'Tiến độ việc', gtr_ghi: 'Giải trình', dl_ghi: 'Đơn lẻ Hà Nội', dl_sua: 'Sửa đơn lẻ Hà Nội', kh_ghi: 'Phiếu kho Hà Nội', kh_huy: 'Hủy phiếu kho Hà Nội', kng_kiem: 'Kiểm tồn kho Hà Nội', hd_anh: 'Ảnh hóa đơn', hd_gui: 'Gửi lại hóa đơn' };
+  don_gui: 'Gửi đơn đặt', don_len: 'Lên đơn', gt_gui: 'Ghé thăm', ch_moi_gui: 'Cửa hàng mới', ch_note_ghi: 'Ghi chú cửa hàng', chdm_gui: 'Phiếu cửa hàng', ghim_toa_do: 'Ghim vị trí', ghim_sai: 'Báo ghim sai', vd_trang_thai: 'Trạng thái giao', vd_hoan: 'Hoãn giao', vd_hoan_xong: 'Xong hoãn giao', nv_cu_bam: 'Nhiệm vụ', bc_gui: 'Báo cáo ngày', bc_ky_gui: 'Báo cáo tuần, tháng', viec_cu_sua: 'Sửa việc', viec_sua_nhieu: 'Sửa nhiều việc', td_gui: 'Tiến độ việc', gtr_ghi: 'Giải trình', gtr_lai: 'So lại lệch kho', dl_ghi: 'Đơn lẻ Hà Nội', dl_sua: 'Sửa đơn lẻ Hà Nội', kh_ghi: 'Phiếu kho Hà Nội', kh_huy: 'Hủy phiếu kho Hà Nội', kng_kiem: 'Kiểm tồn kho Hà Nội', hd_anh: 'Ảnh hóa đơn', hd_gui: 'Gửi lại hóa đơn' };
 async function xemVuaThu() {
   hop('<h3>Vừa thử</h3><div class="tai">Đang tải…</div>'); const r = await api('xt_ds'), o = $('#hop .tai'); if (!o) return;
   const ds = r.ds || [];

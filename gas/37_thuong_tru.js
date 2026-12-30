@@ -45,6 +45,9 @@ function ttTinh_(thang) {
     if (x.ngay <= ngayLui_(TT.NGAY_TIEN)) b.sai_thu.forEach(function (y) { if (y.sang) them('tien', tim(y.nv), x.ngay, y.hd, y.ch + ': ' + y.ly, { anh: y.anh }); });
     if (h) h.ds.forEach(function (y) { if (y.loai === 'Kho lệch') them('kho', tim(y.nv), x.ngay, bo_dau_(y.sp), y.sp + ': vận đơn ' + slSo_(y.vd) + ', kho ' + slSo_(y.kho) + (y.gt ? ' · giải trình: ' + String(y.gt).slice(0, 150) : '')); });
   });
+  var sg = gtrSo_(); Object.keys(sg).forEach(function (k) { // Giám đốc bấm Tính lỗi cho hàng đổi / thu hồi (V-261230-07); Kho lệch đã có ở trên
+    var r = sg[k], d = ngayISO_(r.ngay) || ''; if (r.nhom === 'kho' && r.ket_qua === DGL.LOI && r.loai !== 'Kho lệch' && d.slice(0, 7) === thang) them('kho', tim(r.trach_nhiem || r.nguoi_giao), d, k.split('|')[1] + '|' + bo_dau_(r.san_pham), r.loai + ' · ' + r.san_pham + ': ' + (r.so_moi || r.so_lieu));
+  });
   var dp = {}, so = null; klDongTab_().forEach(function (x) {
     if (x.loai !== GTR.ANH || !/^doi pho *:/.test(bo_dau_(x.ghi_chu)) || x.ngay < TT.DOI_PHO_TU || x.ngay.slice(0, 7) !== thang) return;
     so = so || gtrSo_(); if (x.tt === 'Không phải lỗi' || (so[x.khoa] || {}).ket_qua === 'Không phải lỗi') return;
