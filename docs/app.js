@@ -2517,10 +2517,10 @@ async function veGhimSai(body) {
 const GX = { chi: '', nhom: '', ngay: '', loai: '', tab: 'mo', chon: new Set(), r: null };
 const GX_TT = { cho: ['s2', 'Chờ giải trình'], hoi: ['s2', 'Cần bổ sung'], tra: ['s4', 'Đã phản hồi'], xong: ['s1', 'Đã xong'] };
 const gxTab = (x) => (x.tt === 'cho' || x.tt === 'hoi' ? 'mo' : x.tt);
-/* Kho trả lời xong máy so lại (V-261230-07): hết lệch / hàng đổi lệch ít thì máy tự đóng, còn lại Giám đốc quyết */
+/* Kho trả lời xong máy so lại (V-261230-07): khớp hẳn thì máy tự đóng, còn lệch dù 1 gói thì để mở */
 function gxLai(x) {
   if (x.n !== 'kho' || !(x.sm || []).length && x.dk !== 'chua') return '';
-  const chu = x.dk === 'chua' ? 'Chưa có sổ kho của người này, chưa so lại được.' : x.dk === 'mo' ? 'Giám đốc đã mở lại dòng này.' : x.dk === 'con' ? 'Kho đã trả lời nhưng số chưa khớp.' : x.dk === 'cham' ? 'Hàng đổi lệch ít, được châm chước.' : 'Số đã khớp.';
+  const chu = x.dk === 'chua' ? 'Chưa có sổ kho của người này, chưa so lại được.' : x.dk === 'mo' ? 'Giám đốc đã mở lại dòng này.' : x.dk === 'con' ? 'Kho đã trả lời nhưng số chưa khớp.' : 'Số đã khớp.';
   return `<div class="klgt gxlai${x.dk === 'con' && x.tt !== 'xong' ? ' gxh' : ''}">🔁 <b>${chu}</b>${(x.sm || []).length ? `<div>Số bây giờ: ${x.sm.map(([a, b]) => esc(a) + ' <b>' + esc(b) + '</b>').join(' · ')}</div>` : ''}<div class="mut">Máy so lại ${esc(x.sl)}</div></div>`;
 }
 const gxTen = (x) => [x.nv, x.ch, x.n === 'kho' ? x.sp : ''].filter(Boolean).join(' · ');
@@ -2544,7 +2544,7 @@ function gxDong(x, r) {
     ${x.hoi ? `<div class="klgt gxh">❓ Giám đốc hỏi: ${esc(x.hoi)}<div class="mut">${esc(x.hl)}</div></div>` : ''}
     ${gxLai(x)}
     ${!mo && r.duyet && x.n === 'kho' && x.dn ? '<div class="hang"><button class="btn nho" data-gm>Mở lại</button></div>' : ''}
-    ${mo && r.duyet && x.n === 'kho' ? '<div class="hang" style="flex-wrap:wrap"><button class="btn nho p" data-gcc>Châm chước</button><button class="btn nho" data-gh>Hỏi thêm</button><button class="btn nho" data-gtl>Tính lỗi</button></div>' : mo ? `<div class="hang" style="flex-wrap:wrap">${r.duyet ? '<button class="btn nho p" data-gd>Đóng dòng</button>' + (x.n === 'anh' ? '' : '<button class="btn nho" data-gh>Hỏi thêm</button>') : ''}<button class="btn nho ${r.duyet ? '' : 'p'}" data-gt>${x.n === 'anh' ? 'Bổ sung ảnh' : x.gt || x.ly ? 'Sửa trả lời' : 'Giải trình'}</button></div>` : ''}</div>`;
+    ${mo && r.duyet && x.n === 'kho' ? '<div class="hang" style="flex-wrap:wrap"><button class="btn nho" data-gh>Hỏi thêm</button><button class="btn nho" data-gtl>Tính lỗi</button></div>' : mo ? `<div class="hang" style="flex-wrap:wrap">${r.duyet ? '<button class="btn nho p" data-gd>Đóng dòng</button>' + (x.n === 'anh' ? '' : '<button class="btn nho" data-gh>Hỏi thêm</button>') : ''}<button class="btn nho ${r.duyet ? '' : 'p'}" data-gt>${x.n === 'anh' ? 'Bổ sung ảnh' : x.gt || x.ly ? 'Sửa trả lời' : 'Giải trình'}</button></div>` : ''}</div>`;
 }
 function veGiaiTrinh(body) {
   const r = GX.r, ten = GX.chi ? 'Kho lệch · Hà Nội' : r.nhom.join() === 'anh' ? 'Bổ sung ảnh hóa đơn' : 'Cần giải trình', nhieu = r.nhom.length > 1, trong = r.dong.filter((x) => !GX.nhom || x.n === GX.nhom), dem = (t) => trong.filter((x) => gxTab(x) === t).length;
@@ -2552,12 +2552,11 @@ function veGiaiTrinh(body) {
   if (GX.ngay && !ngays.includes(GX.ngay)) ngays.unshift(GX.ngay); if (GX.loai && !loais.includes(GX.loai)) GX.loai = '';
   const ds = tabs.filter((x) => (!GX.ngay || x.ng === GX.ngay) && (!GX.loai || x.l === GX.loai)); [...GX.chon].forEach((k) => { if (!ds.some((x) => x.k === k)) GX.chon.delete(k); });
   const ve = () => veGiaiTrinh(body), co = new Map(r.dong.map((x) => [x.k, x])), tim = (e) => co.get(e.closest('[data-gx]').dataset.gx);
-  body.innerHTML = `<h2 class="t">${ten}</h2><p class="mut">${GX.nhom === 'kho' ? `Đơn vị: gói. Sổ kho so với vận đơn.${r.luc ? ' Kiểm lần cuối ' + esc(r.luc) + '.' : ''} ` : ''}${GX.nhom === 'kho' ? `Kho trả lời xong máy so lại: hết lệch thì tự đóng, hàng đổi lệch từ ${r.cham_goi} gói trở xuống được châm chước, ${r.duyet ? 'còn lại anh quyết.' : 'còn lại Giám đốc xem. Trả lời trong 2 ngày.'}` : r.duyet ? 'Chỉ anh đóng được dòng.' : GX.nhom === 'anh' ? 'Bổ sung ảnh trong 2 ngày. Có ảnh là xong.' : 'Trả lời trong 2 ngày. Giám đốc xem rồi đóng dòng.'}</p>
+  body.innerHTML = `<h2 class="t">${ten}</h2><p class="mut">${GX.nhom === 'kho' ? `Đơn vị: gói. Sổ kho so với vận đơn.${r.luc ? ' Kiểm lần cuối ' + esc(r.luc) + '.' : ''} ` : ''}${GX.nhom === 'kho' ? `Kho và vận đơn phải khớp số lượng từng ngày. Số khớp thì máy tự đóng dòng.${r.duyet ? '' : ' Trả lời trong 2 ngày.'}` : r.duyet ? 'Chỉ anh đóng được dòng.' : GX.nhom === 'anh' ? 'Bổ sung ảnh trong 2 ngày. Có ảnh là xong.' : 'Trả lời trong 2 ngày. Giám đốc xem rồi đóng dòng.'}</p>
     ${!r.mo && !GX.chi && r.duyet ? '<div class="panel ntthu">Đang chạy thử, bộ phận Thanh toán và Ảnh hóa đơn chưa thấy mục này.</div>' : ''}
     ${nhieu ? `<div class="gxb">${r.nhom.map((n) => { const a = r.dong.filter((x) => x.n === n), q = a.filter((x) => x.qua).length, c = a.filter((x) => gxTab(x) === 'mo').length, t = a.filter((x) => x.tt === 'tra').length; return `<button data-gn1="${n}" class="${GX.nhom === n ? 'on' : ''}" aria-pressed="${GX.nhom === n}"><b>${esc(r.ten[n])}</b><span>Chờ trả lời <b>${c}</b></span><span class="${q ? 'bad' : ''}">Quá hạn <b>${q}</b></span><span>Chờ duyệt <b>${t}</b></span></button>`; }).join('')}</div>` : ''}
     ${!GX.nhom || GX.nhom === 'kho' ? r.chua_so.map((c) => `<div class="klso">${esc(ddmmJ(c.ngay))}: ${c.ca_ngay ? 'chưa có sổ kho, chưa so được' : 'chưa có sổ kho của ' + esc(c.nv.join(', '))}</div>`).join('') : ''}
     <div class="seg">${[['mo', 'Chờ trả lời'], ['tra', 'Chờ duyệt'], ['xong', 'Đã xong']].map(([k, t]) => `<button data-gb="${k}" class="${GX.tab === k ? 'on' : ''}">${t} (${dem(k)})</button>`).join('')}</div>
-    ${GX.nhom === 'kho' && r.cham.length ? `<details class="cnd panel"><summary>Đã châm chước theo người</summary>${[...new Set(r.cham.map((c) => c.th))].map((th) => `<div class="mut">Tháng ${esc(th.slice(5) + '/' + th.slice(0, 4))}</div>${r.cham.filter((c) => c.th === th).map((c) => `<div class="cni"><div><b>${esc(c.nv)}</b><span>${c.n} lần · ${soVN(c.goi)} gói</span></div></div>`).join('')}`).join('')}</details>` : ''}
     ${GX.nhom === 'kho' && GX.tab === 'tra' && r.duyet && ds.length ? '<button class="btn nho" id="gxsl">🔁 So lại ngay</button>' : ''}
     <div class="klloc">${loais.length > 1 ? loais.map((l) => `<button class="btn nho ${GX.loai === l ? 'p' : ''}" data-gl="${esc(l)}">${esc(l)} ${tabs.filter((x) => x.l === l).length}</button>`).join('') : ''}
       <select class="o" id="gxng" aria-label="Lọc theo ngày"><option value="">Mọi ngày</option>${ngays.map((d) => `<option value="${esc(d)}" ${d === GX.ngay ? 'selected' : ''}>${esc(ddmmJ(d))}</option>`).join('')}</select></div>
@@ -2565,8 +2564,8 @@ function veGiaiTrinh(body) {
     ${ds.map((x) => gxDong(x, r)).join('') || `<div class="panel mut">${{ mo: 'Không có dòng nào chờ trả lời.', tra: 'Không có dòng nào chờ duyệt.', xong: 'Chưa có dòng nào đóng trong 30 ngày qua.' }[GX.tab]}</div>`}<div id="gxtb"></div>`;
   const thanh = () => { const n = GX.chon.size, a = $('#gxall'); if (a) { a.checked = n === ds.length; a.indeterminate = n > 0 && n < ds.length; }
     const c = [...GX.chon].map((k) => co.get(k)), mot = new Set(c.map((x) => x.lg || x.n)).size === 1 && c[0].n !== 'anh';
-    $('#gxtb').innerHTML = n ? `<div class="gxbar"><b>${n} dòng</b>${r.duyet && c.every((x) => x.n === 'kho') ? '<button class="btn nho p" id="gxcc">Châm chước</button><button class="btn nho" id="gxh">Hỏi thêm</button><button class="btn nho" id="gxtl">Tính lỗi</button>' : r.duyet ? '<button class="btn nho p" id="gxd">Đóng dòng</button>' + (c.some((x) => x.n === 'anh') ? '' : '<button class="btn nho" id="gxh">Hỏi thêm</button>') : ''}${mot && !(r.duyet && c[0].n === 'kho') ? '<button class="btn nho" id="gxt">Giải trình chung</button>' : ''}</div>` : '';
-    if ($('#gxcc')) { $('#gxcc').onclick = () => gxHopKho(c, 'Châm chước', ve); $('#gxtl').onclick = () => gxHopKho(c, 'Tính lỗi', ve); }
+    $('#gxtb').innerHTML = n ? `<div class="gxbar"><b>${n} dòng</b>${r.duyet && c.every((x) => x.n === 'kho') ? '<button class="btn nho" id="gxh">Hỏi thêm</button><button class="btn nho" id="gxtl">Tính lỗi</button>' : r.duyet ? '<button class="btn nho p" id="gxd">Đóng dòng</button>' + (c.some((x) => x.n === 'anh') ? '' : '<button class="btn nho" id="gxh">Hỏi thêm</button>') : ''}${mot && !(r.duyet && c[0].n === 'kho') ? '<button class="btn nho" id="gxt">Giải trình chung</button>' : ''}</div>` : '';
+    if ($('#gxtl')) $('#gxtl').onclick = () => gxHopLoi(c, ve);
     if ($('#gxd')) $('#gxd').onclick = () => gxHopDong(c, ve); if ($('#gxh')) $('#gxh').onclick = () => gxHopHoi(c, ve); if ($('#gxt')) $('#gxt').onclick = () => gxHopTra(c, ve); };
   const bam = (s, f) => body.querySelectorAll(s).forEach((b) => (b.onclick = () => f(b)));
   bam('[data-gn1]', (b) => { GX.nhom = GX.nhom === b.dataset.gn1 ? '' : b.dataset.gn1; GX.loai = GX.ngay = ''; ve(); });
@@ -2574,7 +2573,7 @@ function veGiaiTrinh(body) {
   $('#gxng').onchange = (e) => { GX.ngay = e.target.value; ve(); };
   body.querySelectorAll('[data-gc]').forEach((i) => (i.onchange = () => { const k = tim(i).k; if (i.checked) GX.chon.add(k); else GX.chon.delete(k); thanh(); }));
   if ($('#gxall')) $('#gxall').onchange = (e) => { GX.chon.clear(); if (e.target.checked) ds.forEach((x) => GX.chon.add(x.k)); body.querySelectorAll('[data-gc]').forEach((i) => (i.checked = e.target.checked)); thanh(); };
-  bam('[data-gcc]', (b) => gxHopKho([tim(b)], 'Châm chước', ve)); bam('[data-gtl]', (b) => gxHopKho([tim(b)], 'Tính lỗi', ve)); bam('[data-gm]', (b) => { b.disabled = true; gxGui([tim(b)], { viec: 'mo' }, ve).then((ok) => { if (!ok && b.isConnected) b.disabled = false; }); });
+  bam('[data-gtl]', (b) => gxHopLoi([tim(b)], ve)); bam('[data-gm]', (b) => { b.disabled = true; gxGui([tim(b)], { viec: 'mo' }, ve).then((ok) => { if (!ok && b.isConnected) b.disabled = false; }); });
   if ($('#gxsl')) $('#gxsl').onclick = (e) => { e.target.disabled = true; e.target.textContent = 'Đang so lại…'; gxSoLai(ds, ve, true); };
   bam('[data-gd]', (b) => gxHopDong([tim(b)], ve)); bam('[data-gh]', (b) => gxHopHoi([tim(b)], ve)); bam('[data-gt]', (b) => gxHopTra([tim(b)], ve)); bam('[data-gn]', (b) => gxHopNguoi(tim(b), ve)); thanh();
 }
@@ -2598,13 +2597,13 @@ async function gxGui(ds, p, ve) {
 }
 /** Máy so lại các dòng kho đã trả lời, mỗi lượt tối đa 4 ngày. Lỗi thì lượt chạy 7h, 13h, 19h của máy chủ làm tiếp. */
 async function gxSoLai(ds, ve, tay) {
-  const body = $('#body'), ng = [...new Set(ds.map((x) => x.ng))], d = { het: 0, cham: 0, con: 0, chua: 0 }; let loi = '', thieu = '';
+  const body = $('#body'), ng = [...new Set(ds.map((x) => x.ng))], d = { het: 0, con: 0, chua: 0 }; let loi = '', thieu = '';
   for (let i = 0; i < ng.length && !loi; i += 4) {
     const a = ds.filter((x) => ng.slice(i, i + 4).includes(x.ng)), k = await api('gtr_lai', { khoa: a.map((x) => x.k) }); if (!k.ok) { loi = k.loi; break; } if (k.loi) thieu = 'Có ngày chưa đọc được sổ.';
     Object.keys(d).forEach((n) => (d[n] += k.dem[n])); const m = new Map(k.dong.map((x) => [x.k, x])); a.forEach((x) => { if (m.has(x.k)) Object.assign(x, m.get(x.k)); });
   }
-  loi = loi || thieu; if ($('#body') === body && body.querySelector('#gxng')) ve(); taiTB(true); const n = d.het + d.cham + d.con + d.chua;
-  if (n) bao(`Máy so lại ${n} dòng: ${[d.het && d.het + ' đã khớp', d.cham && d.cham + ' châm chước', d.con && d.con + ' còn lệch', d.chua && d.chua + ' chưa có sổ kho'].filter(Boolean).join(', ')}.${loi ? ' ' + loi : ''}`); else if (loi || tay) bao(loi || 'Không có dòng nào cần so lại.');
+  loi = loi || thieu; if ($('#body') === body && body.querySelector('#gxng')) ve(); taiTB(true); const n = d.het + d.con + d.chua;
+  if (n) bao(`Máy so lại ${n} dòng: ${[d.het && d.het + ' đã khớp', d.con && d.con + ' còn lệch', d.chua && d.chua + ' chưa có sổ kho'].filter(Boolean).join(', ')}.${loi ? ' ' + loi : ''}`); else if (loi || tay) bao(loi || 'Không có dòng nào cần so lại.');
 }
 const gxDau = (ds) => (ds.length === 1 ? `<p><b>${esc(gxTen(ds[0]))}</b><br><span class="mut">${esc(ddmmJ(ds[0].ng))} · ${ds[0].so.map(([a, b]) => esc(a + ' ' + b)).join(' · ') || esc(ds[0].l)}</span></p>` : `<p class="mut">Áp cho ${ds.length} dòng đang chọn.</p>`);
 /** nut: id nút gửi. lam() trả true khi xong → đóng hộp. */
@@ -2615,11 +2614,11 @@ function gxHopDong(ds, ve) {
     <div class="hang" style="flex-wrap:wrap"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn" id="gxk">Không phải lỗi</button><button class="btn p" id="gxs">Đã sửa</button></div>`);
   [['#gxs', 'Đã sửa'], ['#gxk', 'Không phải lỗi']].forEach(([i, v]) => gxNut(i, () => gxGui(ds, { viec: 'dong', ket_qua: v }, ve)));
 }
-function gxHopKho(ds, kq, ve) {
-  const chua = ds.filter((x) => gxTab(x) === 'mo').length, cc = kq === 'Châm chước', kl = ds.some((x) => x.l === 'Kho lệch'), khac = ds.some((x) => x.l !== 'Kho lệch');
-  hop(`<h3>${kq} ${ds.length} dòng</h3>${gxDau(ds)}${chua ? `<p class="bad">${chua} dòng kho chưa trả lời.</p>` : ''}<p class="mut">${cc ? 'Đóng dòng, không trừ tiền. Số lệch vẫn được cộng vào bảng châm chước theo người.' : [khac ? 'Tạo khoản trừ lệch kho cho người liên quan, chờ anh duyệt ở mục Thưởng / trừ.' : '', kl ? 'Dòng Kho lệch: khoản trừ có sẵn ở mục Thưởng / trừ được giữ nguyên.' : ''].filter(Boolean).join(' ')}</p>
-    <div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="gxok">${kq}</button></div>`);
-  gxNut('#gxok', () => gxGui(ds, { viec: 'dong', ket_qua: kq }, ve));
+function gxHopLoi(ds, ve) {
+  const chua = ds.filter((x) => gxTab(x) === 'mo').length, kl = ds.some((x) => x.l === 'Kho lệch'), khac = ds.some((x) => x.l !== 'Kho lệch');
+  hop(`<h3>Tính lỗi ${ds.length} dòng</h3>${gxDau(ds)}${chua ? `<p class="bad">${chua} dòng kho chưa trả lời.</p>` : ''}<p class="mut">${[khac ? 'Tạo khoản trừ lệch kho cho người liên quan, chờ anh duyệt ở mục Thưởng / trừ.' : '', kl ? 'Dòng Kho lệch: khoản trừ có sẵn ở mục Thưởng / trừ được giữ nguyên.' : ''].filter(Boolean).join(' ')}</p>
+    <div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="gxok">Tính lỗi</button></div>`);
+  gxNut('#gxok', () => gxGui(ds, { viec: 'dong', ket_qua: 'Tính lỗi' }, ve));
 }
 function gxHopHoi(ds, ve) {
   hop(`<h3>Hỏi thêm</h3>${gxDau(ds)}<textarea class="o" id="gxv" rows="3" maxlength="500" placeholder="Cần bộ phận nói rõ điều gì?" aria-label="Nội dung hỏi thêm"></textarea><p class="mut">Bộ phận nhận thông báo, có thêm 2 ngày để trả lời.</p><div class="hang"><button class="btn" onclick="dongHop()">Hủy</button><button class="btn p" id="gxok">Gửi</button></div>`);
